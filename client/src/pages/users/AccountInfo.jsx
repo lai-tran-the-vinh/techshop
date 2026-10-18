@@ -625,7 +625,7 @@ const AccountInfoPage = () => {
             type="primary"
             className="my-10! h-40!"
             icon={<PlusOutlined />}
-            onClick={async () => {
+            onClick={() => {
               setEditingAddress({
                 specificAddress: '',
                 addressDetail: '',
@@ -634,10 +634,12 @@ const AccountInfoPage = () => {
                 deletedAt: null,
               });
               setEditingAddressIndex(null); // báo đây là "thêm mới" chứ không phải sửa
-              await fetchProvinces();
               setSelectedProvince(null);
               setSelectedCommune(null);
               setIsAddressModalVisible(true);
+              if (!provinces || provinces.length === 0) {
+                fetchProvinces();
+              }
             }}
           >
             Thêm địa chỉ
