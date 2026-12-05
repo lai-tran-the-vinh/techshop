@@ -4,11 +4,8 @@ import { useAppContext } from '@contexts';
 import { ChatBot } from '@components/users';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { UserInformation } from '@components/users';
-import {
-  BsFillBagFill,
-  BsGeoAltFill,
-  BsSignTurnRightFill,
-} from 'react-icons/bs';
+import { BsFillBagFill, BsGeoAltFill } from 'react-icons/bs';
+import { ArrowUpRight, Search } from 'lucide-react';
 import {
   Layout,
   Typography,
@@ -16,7 +13,7 @@ import {
   Flex,
   Spin,
   Dropdown,
-  Card,
+  Popover,
   Drawer,
   Image,
   Collapse,
@@ -25,87 +22,161 @@ import {
 import FooterComponent from './footer';
 import '@styles/users-layout.css';
 import Branchs from '@/services/branches';
+
 function Header() {
-  const { Panel } = Collapse;
   const { user, message, logout } = useAppContext();
   const navigate = useNavigate();
   const [allBrands, setAllBrands] = useState([]);
+  const [branchOpen, setBranchOpen] = useState(false);
+  const [branchSearch, setBranchSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const Text = Typography;
+
   useEffect(() => {
     document.title = 'TechShop | Mua sắm thả ga';
-
     fetchBranchs();
   }, []);
 
   const fetchBranchs = async () => {
     try {
       const res = await Branchs.getAll();
-      setAllBrands(res.data.data);
+      setAllBrands(res.data.data || []);
     } catch (error) {
       console.error(error);
     }
   };
 
-  ///Địa chỉ chi nhánh
-  const items = allBrands.map((branch, index) => ({
-    key: index.toString(),
-    label: (
-      <Card className="sm:p-4 flex! gap-8! border-none!">
-        <Typography.Title level={5} className="mb-4!">
+  const openBranchDirection = (branch) => {
+    const coords = branch?.location?.coordinates;
+    const destination =
+      Array.isArray(coords) && coords.length === 2
+        ? `${coords[1]},${coords[0]}`
+        : encodeURIComponent(`${branch?.name || ''}, ${branch?.address || ''}`);
+
+    const openWithoutOrigin = () => {
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const origin = `${position.coords.latitude},${position.coords.longitude}`;
+          const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        },
+        () => {
+          openWithoutOrigin();
+        },
+        { timeout: 4000 },
+      );
+    } else {
+      openWithoutOrigin();
+    }
+  };
+
+  const filteredBranches = allBrands.filter((branch) => {
+    if (!branchSearch.trim()) return true;
+    const q = branchSearch.trim().toLowerCase();
+    return (
+      branch.name?.toLowerCase().includes(q) ||
+      branch.address?.toLowerCase().includes(q)
+    );
+  });
+
+  const renderBranchRow = (branch, index, isMobile = false) => (
+    <div
+      key={branch._id || index}
+      className={`branch-row flex items-center justify-between gap-[12px] transition-colors hover:bg-[#fff9f9] ${
+        isMobile ? 'py-[11px] px-[4px]' : 'px-[16px] py-[13px]'
+      }`}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="branch-row-name text-[14px] font-semibold text-[#111827] leading-snug truncate transition-colors">
           {branch.name}
-        </Typography.Title>
-        <Text className="block! text-sm! sm:text-base mb-8!">
+        </div>
+        <div className="text-[12.5px] text-[#6b7280] mt-[2px] leading-snug line-clamp-2">
           {branch.address}
-        </Text>
-        <Button
-          icon={<BsSignTurnRightFill />}
-          type="primary"
-          className="flex! items-center! justify-center! py-2 sm:py-4 px-4 sm:px-6 w-full sm:w-auto shadow-none! rounded-full! border-none! text-white font-medium!"
-          onClick={() => {
-            navigator.geolocation.getCurrentPosition((position) => {
-              const origin = `${position.coords.latitude},${position.coords.longitude}`;
-              const destination = '16.163951015563573,107.69555685335028';
-              const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
-              window.open(url, '_blank');
-            });
-          }}
-        >
-          Xem chỉ đường
-        </Button>
-      </Card>
-    ),
-  }));
+        </div>
+        {branch.phone && (
+          <a
+            href={`tel:${branch.phone}`}
+            onClick={(e) => e.stopPropagation()}
+            className="branch-phone-link inline-block text-[12px] mt-[3px]"
+          >
+            {branch.phone}
+          </a>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => openBranchDirection(branch)}
+        className="branch-dir-btn"
+      >
+        <span>Chỉ đường</span>
+        <ArrowUpRight size={13} strokeWidth={2.2} />
+      </button>
+    </div>
+  );
+
+  const branchPopoverContent = (
+    <div className="w-[348px] font-inter bg-white">
+      <div className="px-[16px] py-[13px] bg-[#fafafa] border-b border-gray-200/80 flex items-center justify-between">
+        <span className="inline-flex items-center gap-[7px] text-[14.5px] font-bold text-[#111827]">
+          <BsGeoAltFill className="text-[#cb1c22] text-[15px]" />
+          <span>Hệ thống cửa hàng</span>
+        </span>
+        <span className="text-[12px] font-semibold text-[#cb1c22] bg-[#fef2f2] px-[9px] py-[2px] rounded-full">
+          {allBrands.length} chi nhánh
+        </span>
+      </div>
+
+      {allBrands.length >= 5 && (
+        <div className="px-[14px] pt-[10px] pb-[4px]">
+          <div className="flex items-center gap-[8px] px-[10px] py-[7px] rounded-full bg-[#f3f4f6] border border-transparent focus-within:bg-white focus-within:border-gray-300 transition-colors">
+            <Search size={14} className="text-gray-400 shrink-0" />
+            <input
+              type="text"
+              value={branchSearch}
+              onChange={(e) => setBranchSearch(e.target.value)}
+              placeholder="Tìm cửa hàng..."
+              className="w-full bg-transparent border-none outline-none text-[12.5px] text-gray-800 placeholder:text-gray-400"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="max-h-[320px] overflow-y-auto branch-list-scroll divide-y divide-gray-100">
+        {filteredBranches.length > 0 ? (
+          filteredBranches.map((branch, index) =>
+            renderBranchRow(branch, index),
+          )
+        ) : (
+          <div className="py-[24px] text-center text-[13px] text-gray-400">
+            Không tìm thấy chi nhánh phù hợp
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   const drawerBranchItems = [
     {
       key: '1',
-      label: <span className="font-medium">Chi nhánh</span>,
-      children: allBrands.map((branch, index) => (
-        <Card className="sm:p-4 flex! gap-8! border-none!">
-          <Typography.Title level={5} className="mb-4!">
-            {branch.name}
-          </Typography.Title>
-          <Text className="block! text-sm! sm:text-base mb-8!">
-            {branch.address}
-          </Text>
-          <Button
-            icon={<BsSignTurnRightFill />}
-            type="primary"
-            className="flex! items-center! justify-center! py-2 sm:py-4 px-4 sm:px-6 w-full sm:w-auto shadow-none! rounded-full! border-none! text-white font-medium!"
-            onClick={() => {
-              navigator.geolocation.getCurrentPosition((position) => {
-                const origin = `${position.coords.latitude},${position.coords.longitude}`;
-                const destination = '16.163951015563573,107.69555685335028';
-                const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
-                window.open(url, '_blank');
-              });
-            }}
-          >
-            Xem chỉ đường
-          </Button>
-        </Card>
-      )),
+      label: (
+        <div className="flex items-center justify-between pr-[4px]">
+          <span className="font-medium text-gray-800">Hệ thống chi nhánh</span>
+          <span className="text-[12px] text-gray-400">{allBrands.length}</span>
+        </div>
+      ),
+      children: (
+        <div className="divide-y divide-gray-100">
+          {allBrands.map((branch, index) =>
+            renderBranchRow(branch, index, true),
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -114,7 +185,7 @@ function Header() {
       id="main-header"
       className="print:hidden! font-inter! p-8! lg:px-4! w-full! fixed! top-0! left-0! right-0! z-[99]! lg:p-10! bg-gradient-primary-to-secondary! xl:h-70! flex! flex-col! lg:flex-row! items-center! justify-center! border-b! border-gray-200! h-auto! min-h-[60px]! lg:h-20!"
     >
-      <div className="w-full lg:w-5/6 flex items-center justify-between gap-2 lg:gap-4 mb-2 lg:mb-0">
+      <div className="w-full lg:w-5/6 flex items-center justify-between gap-[8px] lg:gap-[28px] mb-2 lg:mb-0">
         {/* HAMBURGER MENU (MOBILE) */}
         <div className="lg:hidden flex items-center">
           <Button
@@ -135,13 +206,13 @@ function Header() {
                 ></path>
                 <path
                   fillRule="evenodd"
-                  clip-rule="evenodd"
+                  clipRule="evenodd"
                   d="M0.777557 7.69531C0.777557 7.2811 1.11334 6.94531 1.52756 6.94531H15.5276C15.9418 6.94531 16.2776 7.2811 16.2776 7.69531C16.2776 8.10953 15.9418 8.44531 15.5276 8.44531H1.52756C1.11334 8.44531 0.777557 8.10953 0.777557 7.69531Z"
                   fill="white"
                 ></path>
                 <path
                   fillRule="evenodd"
-                  clip-rule="evenodd"
+                  clipRule="evenodd"
                   d="M0.777557 14.1953C0.777557 13.7811 1.11334 13.4453 1.52756 13.4453H19.5276C19.9418 13.4453 20.2776 13.7811 20.2776 14.1953C20.2776 14.6095 19.9418 14.9453 19.5276 14.9453H1.52756C1.11334 14.9453 0.777557 14.6095 0.777557 14.1953Z"
                   fill="white"
                 ></path>
@@ -164,25 +235,32 @@ function Header() {
           </Link>
         </div>
 
-        {/* SEARCH & BRANCH (DESKTOP) */}
-        <div className="hidden lg:flex items-center sm:gap-15 w-[50%]!">
-          <div className="hidden lg:flex cursor-pointer min-w-fit mr-30 -ml-50">
-            <Dropdown
-              menu={{ items, className: 'custom-dropdown-menu' }}
-              trigger={['hover']}
-              className="text-white flex justify-center bg-[#090D1466]! items-center h-[44px] rounded-full w-full! px-10!"
+        {/* BRANCH (DESKTOP) */}
+        <div className="hidden lg:flex shrink-0">
+          <Popover
+            content={branchPopoverContent}
+            trigger={['hover', 'click']}
+            placement="bottomLeft"
+            arrow={false}
+            open={branchOpen}
+            onOpenChange={setBranchOpen}
+            overlayClassName="branch-popover"
+          >
+            <button
+              type="button"
+              className={`branch-trigger-btn ${branchOpen ? 'is-open' : ''}`}
             >
-              <Text className="text-white! text-base! flex! items-center!">
-                <BsGeoAltFill className="mr-5! text-lg!" />
-                <Text className="text-white! text-[16px]! flex! items-center!">
-                  Chi nhánh
-                </Text>
-              </Text>
-            </Dropdown>
-          </div>
-          <div className="hidden lg:flex items-center flex-1 w-3/4">
-            <SearchBox />
-          </div>
+              <BsGeoAltFill className="text-[15px] shrink-0" />
+              <span className="text-[14px] font-medium whitespace-nowrap">
+                Chi nhánh
+              </span>
+            </button>
+          </Popover>
+        </div>
+
+        {/* SEARCH (DESKTOP) */}
+        <div className="hidden lg:flex items-center flex-1 max-w-[460px]">
+          <SearchBox />
         </div>
 
         <div className="flex items-center gap-4 sm:gap-15">
@@ -359,7 +437,10 @@ function Header() {
           )}
         </div>
 
-        <Collapse className="mx-10!" items={drawerBranchItems}></Collapse>
+        <Collapse
+          className="mx-10! bg-white! rounded-[12px]! border-gray-200/80!"
+          items={drawerBranchItems}
+        />
       </Drawer>
     </Layout.Header>
   );
