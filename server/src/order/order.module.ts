@@ -27,6 +27,7 @@ import {
 } from 'src/benefit/schemas/warrantypolicy.schema';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { RedisModule } from 'src/redis/redis.module';
 
 @Module({
   controllers: [OrderController],
@@ -49,8 +50,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     CartModule,
     CaslModule,
     InventoryModule,
-    ProductModule,
     UserModule,
+    RedisModule,
   ],
 })
 export class OrderModule {}

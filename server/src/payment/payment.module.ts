@@ -12,9 +12,7 @@ import { OrderModule } from 'src/order/order.module';
   imports: [
     MongooseModule.forFeature([
       { name: Payment.name, schema: PaymentSchema },
-
       { name: Order.name, schema: OrderSchema },
-      { name: Payment.name, schema: PaymentSchema },
     ]),
     OrderModule,
   ],

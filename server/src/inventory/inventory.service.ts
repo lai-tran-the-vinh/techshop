@@ -2,8 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
-  Query,
 } from '@nestjs/common';
 import {
   CreateInventoryDto,
@@ -18,23 +18,48 @@ import { Inventory, InventoryDocument } from './schemas/inventory.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { SoftDeleteModel } from 'soft-delete-plugin-mongoose';
 import { ProductDocument, Products } from 'src/product/schemas/product.schema';
-import { Actions } from 'src/constant/permission.enum';
 import { RolesUser } from 'src/constant/roles.enum';
 import {
   StockMovement,
   StockMovementDocument,
 } from './schemas/stock-movement.schema';
 import { Transfer, TransferDocument } from './schemas/transfer.schema';
-import mongoose, { Types } from 'mongoose';
+import mongoose, { ClientSession, Types } from 'mongoose';
 import {
   TransactionSource,
   TransactionStatus,
   TransactionType,
 } from 'src/constant/transaction.enum';
 import { IUser } from 'src/user/interface/user.interface';
+import { RedisLockService } from 'src/redis/redis-lock.service';
+
+export interface StockReservationItem {
+  branchId: string;
+  productId: string;
+  variantId: string;
+  variantColor?: string;
+  quantity: number;
+}
+
+export interface StockActor {
+  email?: string;
+  name?: string;
+}
+
+export interface StockOperationOptions {
+  source?: TransactionSource | string;
+  relatedId?: string;
+  session?: ClientSession;
+  /** Set true when caller already holds sorted distributed locks for these SKUs */
+  skipLock?: boolean;
+  /** Whether to create StockMovement audit records (default: true) */
+  recordMovement?: boolean;
+}
 
 @Injectable()
 export class InventoryService {
+  private readonly logger = new Logger(InventoryService.name);
+
   constructor(
     @InjectModel(Inventory.name)
     private readonly inventoryModel: SoftDeleteModel<InventoryDocument>,
@@ -44,7 +69,317 @@ export class InventoryService {
     private movementModel: SoftDeleteModel<StockMovementDocument>,
     @InjectModel(Transfer.name)
     private transferModel: SoftDeleteModel<TransferDocument>,
+    private readonly redisLockService: RedisLockService,
   ) {}
+
+  private toObjectId(id: string): Types.ObjectId | string {
+    return Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : id;
+  }
+
+  /**
+   * Chuẩn hóa, gộp các dòng trùng (branchId, productId, variantId) và sắp xếp
+   * theo thứ tự từ điển cố định để ngăn Deadlock khi nhiều đơn hàng có các
+   * sản phẩm giao nhau theo thứ tự khác nhau.
+   */
+  normalizeAndSortItems(items: StockReservationItem[]): StockReservationItem[] {
+    if (!items || items.length === 0) {
+      throw new BadRequestException('Danh sách sản phẩm không được để trống');
+    }
+
+    const aggregated = new Map<string, StockReservationItem>();
+
+    for (const item of items) {
+      if (!item.branchId || !item.productId || !item.variantId) {
+        throw new BadRequestException(
+          'Thiếu thông tin chi nhánh, sản phẩm hoặc biến thể để xử lý tồn kho',
+        );
+      }
+
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        throw new BadRequestException(
+          `Số lượng đặt mua không hợp lệ (${item.quantity})`,
+        );
+      }
+
+      const key = `${item.branchId}:${item.productId}:${item.variantId}`;
+      const existing = aggregated.get(key);
+      if (existing) {
+        existing.quantity += item.quantity;
+      } else {
+        aggregated.set(key, {
+          branchId: item.branchId.toString(),
+          productId: item.productId.toString(),
+          variantId: item.variantId.toString(),
+          variantColor: item.variantColor,
+          quantity: item.quantity,
+        });
+      }
+    }
+
+    return Array.from(aggregated.entries())
+      .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+      .map(([, value]) => value);
+  }
+
+  /**
+   * Tạo danh sách lock key theo chuẩn `inventory:{branchId}:{productId}:{variantId}`.
+   */
+  getStockLockKeys(items: StockReservationItem[]): string[] {
+    const normalized = this.normalizeAndSortItems(items);
+    return normalized.map(
+      (item) =>
+        `inventory:${item.branchId}:${item.productId}:${item.variantId}`,
+    );
+  }
+
+  /**
+   * Bù trừ (Compensating Rollback) cộng trả lại tồn kho cho các item đã trừ
+   * thành công trước đó nếu một item phía sau thất bại (khi không có DB Transaction).
+   */
+  private async compensateDeductions(
+    deductedItems: StockReservationItem[],
+    actor: StockActor,
+  ): Promise<void> {
+    for (let i = deductedItems.length - 1; i >= 0; i--) {
+      const item = deductedItems[i];
+      try {
+        await this.inventoryModel.findOneAndUpdate(
+          {
+            branch: this.toObjectId(item.branchId),
+            product: this.toObjectId(item.productId),
+            'variants.variantId': this.toObjectId(item.variantId),
+          },
+          {
+            $inc: { 'variants.$.stock': item.quantity },
+            $set: {
+              lastUpdatedBy: {
+                email: actor?.email || 'system',
+                name: actor?.name || 'System',
+              },
+            },
+          },
+        );
+      } catch (rollbackError) {
+        this.logger.error(
+          `CRITICAL: Rollback tồn kho thất bại cho ${item.branchId}:${item.productId}:${item.variantId} (+${item.quantity}): ${(rollbackError as Error).message}`,
+        );
+      }
+    }
+  }
+
+  /**
+   * Ghi log lịch sử xuất/nhập kho (StockMovement) gom nhóm theo (branchId, productId).
+   */
+  async recordStockMovements(
+    type: TransactionType,
+    items: StockReservationItem[],
+    actor: StockActor,
+    options: {
+      source?: TransactionSource | string;
+      relatedId?: string;
+      session?: ClientSession;
+    } = {},
+  ): Promise<void> {
+    const grouped = new Map<string, StockReservationItem[]>();
+    for (const item of items) {
+      const groupKey = `${item.branchId}:${item.productId}`;
+      const list = grouped.get(groupKey) || [];
+      list.push(item);
+      grouped.set(groupKey, list);
+    }
+
+    const docs = Array.from(grouped.values()).map((groupItems) => ({
+      type,
+      branchId: this.toObjectId(groupItems[0].branchId),
+      productId: this.toObjectId(groupItems[0].productId),
+      source: options.source || TransactionSource.ORDER,
+      ...(options.relatedId ? { relatedId: options.relatedId } : {}),
+      variants: groupItems.map((item) => ({
+        variantId: this.toObjectId(item.variantId),
+        variantColor: item.variantColor || '',
+        quantity: item.quantity,
+      })),
+      createdBy: {
+        email: actor?.email || 'system',
+        name: actor?.name || 'System',
+      },
+    }));
+
+    if (docs.length === 0) {
+      return;
+    }
+
+    if (options.session) {
+      await this.movementModel.create(docs, { session: options.session });
+    } else {
+      await this.movementModel.create(docs);
+    }
+  }
+
+  /**
+   * Giữ/trừ tồn kho nguyên tử (Atomic Conditional Update) cho nhiều sản phẩm.
+   *
+   * Cơ chế phòng thủ 2 lớp (Defense-in-Depth):
+   *  1. Redis Distributed Lock theo thứ tự key cố định (giảm contention, chống deadlock).
+   *  2. MongoDB `findOneAndUpdate` với `$elemMatch: { variantId, stock: { $gte: qty } }`
+   *     + `$inc: { 'variants.$.stock': -qty }` đảm bảo không bao giờ bán âm kho
+   *     ngay cả khi Redis mất kết nối hoặc lock hết TTL.
+   *  3. Nếu đang chạy trong MongoDB Transaction (`session`), DB tự rollback.
+   *     Nếu không có `session`, tự động chạy Compensating Rollback (Saga).
+   */
+  async reserveStockAtomic(
+    items: StockReservationItem[],
+    actor: StockActor,
+    options: StockOperationOptions = {},
+  ): Promise<{ reservedItems: StockReservationItem[] }> {
+    const normalizedItems = this.normalizeAndSortItems(items);
+    const lockKeys = normalizedItems.map(
+      (item) =>
+        `inventory:${item.branchId}:${item.productId}:${item.variantId}`,
+    );
+
+    const executeReservation = async () => {
+      const deductedItems: StockReservationItem[] = [];
+
+      try {
+        for (const item of normalizedItems) {
+          const updated = await this.inventoryModel.findOneAndUpdate(
+            {
+              branch: this.toObjectId(item.branchId),
+              product: this.toObjectId(item.productId),
+              variants: {
+                $elemMatch: {
+                  variantId: this.toObjectId(item.variantId),
+                  stock: { $gte: item.quantity },
+                },
+              },
+            },
+            {
+              $inc: { 'variants.$.stock': -item.quantity },
+              $set: {
+                lastUpdatedBy: {
+                  email: actor?.email || 'system',
+                  name: actor?.name || 'System',
+                },
+              },
+            },
+            {
+              new: true,
+              ...(options.session ? { session: options.session } : {}),
+            },
+          );
+
+          if (!updated) {
+            const availableStock = await this.getStockProduct(
+              item.productId,
+              item.branchId,
+              item.variantId,
+            );
+            throw new ConflictException(
+              `Sản phẩm (biến thể ${item.variantId}) không đủ tồn kho tại chi nhánh đã chọn (yêu cầu: ${item.quantity}, hiện còn: ${availableStock})`,
+            );
+          }
+
+          deductedItems.push(item);
+        }
+
+        if (options.recordMovement !== false) {
+          await this.recordStockMovements(
+            TransactionType.EXPORT,
+            normalizedItems,
+            actor,
+            {
+              source: options.source || TransactionSource.ORDER,
+              relatedId: options.relatedId,
+              session: options.session,
+            },
+          );
+        }
+
+        return { reservedItems: normalizedItems };
+      } catch (error) {
+        // Nếu không nằm trong MongoDB Transaction thì tự chạy compensating rollback
+        if (!options.session && deductedItems.length > 0) {
+          await this.compensateDeductions(deductedItems, actor);
+        }
+        throw error;
+      }
+    };
+
+    if (options.skipLock) {
+      return executeReservation();
+    }
+
+    return this.redisLockService.withLocks(lockKeys, executeReservation);
+  }
+
+  /**
+   * Hoàn trả tồn kho nguyên tử (`$inc: +quantity`) khi đơn hàng bị hủy,
+   * thanh toán thất bại, hoặc quá hạn giữ hàng.
+   */
+  async releaseStockAtomic(
+    items: StockReservationItem[],
+    actor: StockActor,
+    options: StockOperationOptions = {},
+  ): Promise<{ releasedItems: StockReservationItem[] }> {
+    const normalizedItems = this.normalizeAndSortItems(items);
+    const lockKeys = normalizedItems.map(
+      (item) =>
+        `inventory:${item.branchId}:${item.productId}:${item.variantId}`,
+    );
+
+    const executeRelease = async () => {
+      for (const item of normalizedItems) {
+        const updated = await this.inventoryModel.findOneAndUpdate(
+          {
+            branch: this.toObjectId(item.branchId),
+            product: this.toObjectId(item.productId),
+            'variants.variantId': this.toObjectId(item.variantId),
+          },
+          {
+            $inc: { 'variants.$.stock': item.quantity },
+            $set: {
+              lastUpdatedBy: {
+                email: actor?.email || 'system',
+                name: actor?.name || 'System',
+              },
+            },
+          },
+          {
+            new: true,
+            ...(options.session ? { session: options.session } : {}),
+          },
+        );
+
+        if (!updated) {
+          this.logger.warn(
+            `Không tìm thấy tồn kho để hoàn trả cho ${item.branchId}:${item.productId}:${item.variantId} (+${item.quantity})`,
+          );
+        }
+      }
+
+      if (options.recordMovement !== false) {
+        await this.recordStockMovements(
+          TransactionType.IMPORT,
+          normalizedItems,
+          actor,
+          {
+            source: options.source || TransactionSource.CANCELLED,
+            relatedId: options.relatedId,
+            session: options.session,
+          },
+        );
+      }
+
+      return { releasedItems: normalizedItems };
+    };
+
+    if (options.skipLock) {
+      return executeRelease();
+    }
+
+    return this.redisLockService.withLocks(lockKeys, executeRelease);
+  }
 
   async create(createInventoryDto: CreateInventoryDto, user: IUser) {
     const product = await this.productModel.findById(
@@ -54,7 +389,7 @@ export class InventoryService {
       throw new NotFoundException('Sản phẩm không tồn tại');
     }
     const existingInventory = await this.inventoryModel.findOne({
-      store: createInventoryDto.branch,
+      branch: createInventoryDto.branch,
       product: createInventoryDto.product,
     });
     if (existingInventory) {
@@ -79,11 +414,15 @@ export class InventoryService {
         stock: variant.stock,
         cost: variant.cost || 0,
       })),
-      user: user,
+      createdBy: {
+        email: user?.email,
+        name: user?.name,
+      },
     };
 
     return await this.inventoryModel.create(inventoryData);
   }
+
   async getStockProduct(
     productId: string,
     branchId: string,
@@ -92,12 +431,12 @@ export class InventoryService {
     const inventory = await this.inventoryModel
       .findOne(
         {
-          product: productId,
-          branch: branchId,
-          'variants.variantId': variantId,
+          product: this.toObjectId(productId),
+          branch: this.toObjectId(branchId),
+          'variants.variantId': this.toObjectId(variantId),
         },
         {
-          variants: { $elemMatch: { variantId: variantId } },
+          variants: { $elemMatch: { variantId: this.toObjectId(variantId) } },
         },
       )
       .lean();
@@ -113,7 +452,7 @@ export class InventoryService {
         .find()
         .populate('product', 'name')
         .populate('branch', 'name location')
-        .populate('variants.variantId', 'name sku') // Populate the variantId field inside variants
+        .populate('variants.variantId', 'name sku')
         .sort({ createdAt: -1 })
         .lean();
     }
@@ -124,8 +463,8 @@ export class InventoryService {
       .populate('variants.variantId', 'name sku')
       .lean();
   }
+
   findImport(user: any) {
-    console.log(user);
     if (user.role === RolesUser.Admin) {
       return this.movementModel
         .find({ type: TransactionType.IMPORT })
@@ -136,7 +475,7 @@ export class InventoryService {
         .lean();
     }
     return this.movementModel
-      .find({ branch: user.branch, type: TransactionType.IMPORT })
+      .find({ branchId: user.branch, type: TransactionType.IMPORT })
       .populate('productId', 'name  ')
       .populate('branchId', 'name location')
       .populate('variants.variantId', 'name sku')
@@ -155,7 +494,7 @@ export class InventoryService {
         .lean();
     }
     return this.movementModel
-      .find({ branch: user.branch, type: TransactionType.EXPORT })
+      .find({ branchId: user.branch, type: TransactionType.EXPORT })
       .populate('productId', 'name  ')
       .populate('branchId', 'name location')
       .populate('variants.variantId', 'name sku')
@@ -194,63 +533,141 @@ export class InventoryService {
     });
   }
 
-  async importStock(dto: CreateStockMovementDto, user: IUser) {
+  /**
+   * Nhập kho nguyên tử bằng `$inc` / `$push` (không dùng read-modify-write `save()`),
+   * tránh lost update khi nhập hàng diễn ra đồng thời với khách đặt đơn.
+   */
+  async importStock(dto: CreateStockMovementDto, user: StockActor) {
     const { branchId, productId, variants } = dto;
-    let inventory = await this.inventoryModel.findOne({
-      branch: branchId,
-      product: productId,
-    });
 
-    if (!inventory) {
-      // Tạo mới document Inventory nếu chưa có
-      inventory = await this.inventoryModel.create({
-        branch: branchId,
-        product: productId,
-        variants: [],
-        lastRestockedAt: new Date(),
-        isActive: true,
-        createdBy: {
-          email: user.email,
-          name: user.name,
-        },
-      });
-      if (!inventory) {
-        throw new BadRequestException('Không thể tạo tồn kho mới');
-      }
+    if (!variants || variants.length === 0) {
+      throw new BadRequestException('Danh sách biến thể nhập kho không hợp lệ');
     }
 
-    // Cập nhật variants
-    variants.forEach(({ variantId, variantColor, quantity, cost }) => {
-      const variant = inventory.variants.find(
-        (v) => v.variantId.toString() === variantId,
-      );
+    const branchObjId = this.toObjectId(branchId);
+    const productObjId = this.toObjectId(productId);
+    const lockKeys = variants.map(
+      (v) => `inventory:${branchId}:${productId}:${v.variantId}`,
+    );
 
-      if (variant) {
-        variant.stock += quantity;
-      } else {
-        inventory.variants.push({
-          variantId: new mongoose.Types.ObjectId(variantId),
-          variantColor: variantColor,
-          stock: quantity,
-          cost: cost,
+    const inventory = await this.redisLockService.withLocks(
+      lockKeys,
+      async () => {
+        const now = new Date();
+        const actorInfo = {
+          email: user?.email || 'system',
+          name: user?.name || 'System',
+        };
+
+        // Đảm bảo document Inventory cho (branch, product) tồn tại một cách atomic
+        try {
+          await this.inventoryModel.updateOne(
+            { branch: branchObjId, product: productObjId },
+            {
+              $setOnInsert: {
+                branch: branchObjId,
+                product: productObjId,
+                variants: [],
+                isActive: true,
+                createdBy: actorInfo,
+              },
+            },
+            { upsert: true },
+          );
+        } catch (err: any) {
+          // Bỏ qua lỗi duplicate key (11000) nếu 2 request cùng tạo mới đồng thời
+          if (err?.code !== 11000) {
+            throw err;
+          }
+        }
+
+        let latestInventory: InventoryDocument | null = null;
+
+        for (const { variantId, variantColor, quantity, cost } of variants) {
+          if (!Number.isInteger(quantity) || quantity <= 0) {
+            throw new BadRequestException(
+              `Số lượng nhập kho phải là số nguyên dương (${quantity})`,
+            );
+          }
+
+          const variantObjId = this.toObjectId(variantId);
+
+          // 1. Thử cộng dồn nguyên tử nếu biến thể đã tồn tại
+          latestInventory = await this.inventoryModel.findOneAndUpdate(
+            {
+              branch: branchObjId,
+              product: productObjId,
+              'variants.variantId': variantObjId,
+            },
+            {
+              $inc: { 'variants.$.stock': quantity },
+              $set: {
+                lastRestockedAt: now,
+                lastUpdatedBy: actorInfo,
+              },
+            },
+            { new: true },
+          );
+
+          // 2. Nếu biến thể chưa có trong mảng, push nguyên tử với điều kiện chưa tồn tại
+          if (!latestInventory) {
+            latestInventory = await this.inventoryModel.findOneAndUpdate(
+              {
+                branch: branchObjId,
+                product: productObjId,
+                'variants.variantId': { $ne: variantObjId },
+              },
+              {
+                $push: {
+                  variants: {
+                    variantId: new mongoose.Types.ObjectId(variantId),
+                    variantColor,
+                    stock: quantity,
+                    cost: cost ?? 0,
+                  },
+                },
+                $set: {
+                  lastRestockedAt: now,
+                  lastUpdatedBy: actorInfo,
+                },
+              },
+              { new: true },
+            );
+          }
+
+          // 3. Nếu 1 request khác vừa push đúng biến thể này cùng lúc, thử lại $inc
+          if (!latestInventory) {
+            latestInventory = await this.inventoryModel.findOneAndUpdate(
+              {
+                branch: branchObjId,
+                product: productObjId,
+                'variants.variantId': variantObjId,
+              },
+              {
+                $inc: { 'variants.$.stock': quantity },
+                $set: {
+                  lastRestockedAt: now,
+                  lastUpdatedBy: actorInfo,
+                },
+              },
+              { new: true },
+            );
+          }
+        }
+
+        await this.movementModel.create({
+          type: TransactionType.IMPORT,
+          branchId: branchObjId,
+          productId: productObjId,
+          variants,
+          source: dto.source || TransactionSource.MANUAL,
+          createdBy: actorInfo,
         });
-      }
-    });
 
-    inventory.lastRestockedAt = new Date();
-
-    await inventory.save();
-    await this.movementModel.create({
-      type: TransactionType.IMPORT,
-      branchId,
-      productId,
-      variants,
-      source: TransactionSource.MANUAL,
-      createdBy: {
-        email: user.email,
-        name: user.name,
+        return latestInventory;
       },
-    });
+    );
+
     return { message: 'Nhập kho thành công', inventory };
   }
 
@@ -279,9 +696,9 @@ export class InventoryService {
       .populate('toBranchId', 'name location')
       .populate('items.productId', 'name ')
       .populate('items.variantId', 'name sku')
-
       .lean();
   }
+
   async findTransfer() {
     return this.transferModel
       .find()
@@ -293,50 +710,30 @@ export class InventoryService {
       .lean();
   }
 
-  async exportStock(dto: CreateStockMovementDto, user: any) {
+  /**
+   * Xuất kho nguyên tử, loại bỏ hoàn toàn race condition read-modify-write.
+   */
+  async exportStock(dto: CreateStockMovementDto, user: StockActor) {
     const { branchId, productId, variants } = dto;
 
-    const inventory = await this.inventoryModel.findOne({
-      branch: branchId,
-      product: productId,
-    });
-
-    if (!inventory) {
-      throw new NotFoundException('Không tìm thấy tồn kho');
-    }
-
-    for (const { variantId, quantity } of variants) {
-      const variant = inventory.variants.find(
-        (v) => v.variantId.toString() === variantId,
-      );
-      if (!variant || variant.stock < quantity) {
-        throw new NotFoundException(`Tồn kho biến thể ${variantId} không đủ`);
-      }
-    }
-
-    // Trừ tồn kho
-    variants.forEach(({ variantId, quantity }) => {
-      const variant = inventory.variants.find(
-        (v) => v.variantId.toString() === variantId,
-      );
-      // nếu variant tồn tại thì trừ đi số lượng tồn kho
-      if (variant) {
-        variant.stock -= quantity;
-      }
-    });
-
-    await inventory.save();
-    await this.movementModel.create({
-      ...dto,
-      type: TransactionType.EXPORT,
+    const items: StockReservationItem[] = (variants || []).map((v) => ({
       branchId,
       productId,
-      variants,
-      createdBy: {
-        email: user.email,
-        name: user.name,
-      },
+      variantId: v.variantId,
+      variantColor: v.variantColor,
+      quantity: v.quantity,
+    }));
+
+    await this.reserveStockAtomic(items, user, {
+      source: dto.source || TransactionSource.MANUAL,
+      recordMovement: true,
     });
+
+    const inventory = await this.inventoryModel.findOne({
+      branch: this.toObjectId(branchId),
+      product: this.toObjectId(productId),
+    });
+
     return { message: 'Xuất kho thành công', inventory };
   }
 
@@ -367,11 +764,21 @@ export class InventoryService {
     updateTransferDto: UpdateTransferDto,
     user: IUser,
   ) {
-    await this.transferModel.findByIdAndUpdate(id, { ...updateTransferDto });
-
     if (updateTransferDto.status === TransactionStatus.RECEIVED) {
+      // Atomic transition guard: chỉ xử lý xuất/nhập chuyển kho đúng 1 lần
+      const claimed = await this.transferModel.findOneAndUpdate(
+        { _id: id, status: { $ne: TransactionStatus.RECEIVED } },
+        { $set: { ...updateTransferDto } },
+        { new: false },
+      );
+
+      if (!claimed) {
+        throw new ConflictException(
+          'Phiếu chuyển kho không tồn tại hoặc đã được xác nhận nhận hàng trước đó',
+        );
+      }
+
       for (const item of updateTransferDto.items) {
-        console.log(item);
         await this.exportStock(
           {
             branchId: updateTransferDto.fromBranchId,
@@ -404,6 +811,8 @@ export class InventoryService {
           user,
         );
       }
+    } else {
+      await this.transferModel.findByIdAndUpdate(id, { ...updateTransferDto });
     }
 
     return { message: 'Cập nhật chuyển kho thành công' };

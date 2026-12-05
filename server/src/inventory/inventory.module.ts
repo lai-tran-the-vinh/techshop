@@ -13,6 +13,7 @@ import { User, UserSchema } from 'src/user/schemas/user.schema';
 import { InventoryService } from './inventory.service';
 import { Variant, VariantSchema } from 'src/product/schemas/variant.schema';
 import { Branch, BranchSchema } from 'src/branch/schemas/branch.schema';
+import { RedisModule } from 'src/redis/redis.module';
 
 @Module({
   controllers: [InventoryController],
@@ -28,6 +29,7 @@ import { Branch, BranchSchema } from 'src/branch/schemas/branch.schema';
     ]),
 
     CaslModule,
+    RedisModule,
   ],
   providers: [InventoryService],
   exports: [

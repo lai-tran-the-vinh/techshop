@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as querystring from 'querystring';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -13,6 +13,7 @@ import { OrderService } from 'src/order/order.service';
 
 @Injectable()
 export class PaymentService {
+  private readonly logger = new Logger(PaymentService.name);
   private readonly vnp_TmnCode = process.env.VNPAY_TMN_CODE || 'MOCK_TMN_CODE';
   private readonly vnp_HashSecret =
     process.env.VNPAY_HASH_SECRET || 'MOCK_HASH_SECRET';
@@ -41,8 +42,8 @@ export class PaymentService {
   }
 
   private sortObject(obj: any) {
-    let sorted: any = {};
-    let str = [];
+    const sorted: any = {};
+    const str = [];
     let key;
     for (key in obj) {
       if (obj.hasOwnProperty(key)) {
@@ -192,10 +193,6 @@ export class PaymentService {
         );
       }
 
-      if (payment.status === PaymentStatus.COMPLETED) {
-        return { success: true, message: 'Giao dịch đã hoàn tất trước đó' };
-      }
-
       return this.processPaymentResult(payment, isSuccess, vnp_Params);
     } catch (error) {
       console.error('VNPay Redirect Error:', error);
@@ -206,48 +203,82 @@ export class PaymentService {
     }
   }
 
+  /**
+   * Xử lý kết quả thanh toán VNPay theo cơ chế Idempotent & Atomic Transition:
+   * chỉ duy nhất 1 request chuyển được trạng thái Payment từ `PENDING` -> `COMPLETED`/`FAILED`,
+   * ngăn xử lý trùng nếu redirect/IPN được gọi đồng thời hoặc va chạm với cron hết hạn.
+   */
   private async processPaymentResult(
     payment: any,
     isSuccess: boolean,
     query: any,
   ) {
     try {
-      if (isSuccess) {
-        await this.paymentModel.findByIdAndUpdate(payment._id, {
-          status: PaymentStatus.COMPLETED,
-          completedAt: new Date(),
-          vnpayTransactionNo: query.vnp_TransactionNo,
-          redirectData: query,
-        });
+      const updatedPayment = await this.paymentModel.findOneAndUpdate(
+        {
+          _id: payment._id,
+          status: PaymentStatus.PENDING,
+        },
+        {
+          $set: isSuccess
+            ? {
+                status: PaymentStatus.COMPLETED,
+                completedAt: new Date(),
+                vnpayTransactionNo: query.vnp_TransactionNo,
+                redirectData: query,
+              }
+            : {
+                status: PaymentStatus.FAILED,
+                failedAt: new Date(),
+                failureReason: 'Thanh toán thất bại',
+                redirectData: query,
+              },
+        },
+        { new: true },
+      );
 
-        const order = await this.orderModel.findById(payment.order);
-        await this.orderService.update(
-          payment.order,
-          { paymentStatus: PaymentStatus.COMPLETED },
-          order.user,
-        );
+      // Một callback khác hoặc cron job hết hạn đã xử lý giao dịch này trước đó
+      if (!updatedPayment) {
+        const latestPayment = await this.paymentModel.findById(payment._id);
+        if (latestPayment?.status === PaymentStatus.COMPLETED) {
+          return { success: true, message: 'Giao dịch đã hoàn tất trước đó' };
+        }
+        if (
+          isSuccess &&
+          (latestPayment?.status === PaymentStatus.EXPIRED ||
+            latestPayment?.status === PaymentStatus.CANCELLED)
+        ) {
+          this.logger.error(
+            `CRITICAL: Thanh toán VNPay thành công (txn=${query.vnp_TransactionNo}) nhưng Payment ${payment._id} đã ${latestPayment.status} — cần hoàn tiền thủ công.`,
+          );
+          return {
+            success: false,
+            message:
+              'Đơn hàng đã hết hạn giữ chỗ. Vui lòng liên hệ CSKH để được hỗ trợ hoàn tiền.',
+          };
+        }
+        return {
+          success: false,
+          message: 'Giao dịch đã được xử lý trước đó',
+        };
+      }
+
+      const orderId = updatedPayment.order.toString();
+
+      if (isSuccess) {
+        const updatedOrder =
+          await this.orderService.handlePaymentSuccess(orderId);
+        if (!updatedOrder) {
+          return {
+            success: false,
+            message:
+              'Đơn hàng đã hết hạn giữ chỗ. Vui lòng liên hệ CSKH để được hỗ trợ hoàn tiền.',
+          };
+        }
 
         return { success: true, message: 'Thanh toán thành công' };
       } else {
-        await this.paymentModel.findByIdAndUpdate(payment._id, {
-          status: PaymentStatus.FAILED,
-          failedAt: new Date(),
-          failureReason: 'Thanh toán thất bại',
-          redirectData: query,
-        });
-
-        const order = await this.orderModel.findById(payment.order);
-        if (order) {
-          await this.orderService.update(
-            payment.order,
-            {
-              paymentStatus: PaymentStatus.FAILED,
-              status: 'CANCELLED', // Dùng chuỗi 'CANCELLED' tương ứng OrderStatus.CANCELLED
-            },
-            order.user,
-          );
-        }
-
+        await this.orderService.handlePaymentFailure(orderId);
         return { success: false, message: 'Thanh toán thất bại' };
       }
     } catch (error) {

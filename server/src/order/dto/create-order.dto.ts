@@ -22,6 +22,10 @@ export class CartItemDto {
   price?: number;
 
   variant?: string;
+
+  color?: string;
+
+  variantColor?: string;
 }
 class RecipientDto {
   @IsString()

@@ -65,6 +65,8 @@ export class Order {
           ref: Variant.name,
           required: true,
         },
+        variantColor: { type: String },
+        color: { type: String },
         branch: {
           type: mongoose.Schema.Types.ObjectId,
           ref: Branch.name,
@@ -77,7 +79,8 @@ export class Order {
     quantity: number;
     price: number;
     variant: mongoose.Schema.Types.ObjectId;
-    variantColor: string;
+    variantColor?: string;
+    color?: string;
     branch: mongoose.Schema.Types.ObjectId;
   }[];
 
@@ -124,6 +127,18 @@ export class Order {
 
   @Prop({ enum: PaymentMethod })
   paymentMethod: string;
+
+  /** Đánh dấu đơn hàng đã trừ/giữ tồn kho hay chưa (tránh trừ trùng) */
+  @Prop({ type: Boolean, default: false })
+  stockDeducted: boolean;
+
+  /** Cờ idempotency đảm bảo tồn kho chỉ được hoàn trả tối đa 1 lần khi hủy/hết hạn */
+  @Prop({ type: Boolean, default: false })
+  stockRestored: boolean;
+
+  /** Thời điểm hết hạn giữ hàng cho đơn thanh toán online chưa hoàn tất */
+  @Prop({ type: Date, default: null })
+  expiresAt?: Date | null;
 
   @Prop({ type: Boolean, default: false })
   isReturned: boolean;
@@ -211,3 +226,4 @@ export class Order {
 export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.index({ currentLocation: '2dsphere' });
 OrderSchema.index({ recipientLocation: '2dsphere' });
+OrderSchema.index({ status: 1, paymentStatus: 1, expiresAt: 1 });

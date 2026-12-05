@@ -374,7 +374,9 @@ export class ProductService {
         variants: variantIds,
       },
     );
-    this.redisClient.del(`product`);
+    if (this.redisClient.status === 'ready') {
+      this.redisClient.del(`product`).catch(() => {});
+    }
     return { message: 'Cập nhật thành công' };
   }
 
