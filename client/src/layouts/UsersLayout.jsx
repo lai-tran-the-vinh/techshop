@@ -5,7 +5,8 @@ import { ChatBot } from '@components/users';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { UserInformation } from '@components/users';
 import { BsFillBagFill, BsGeoAltFill } from 'react-icons/bs';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { FiArrowUpRight } from 'react-icons/fi';
+import { IoSearch } from 'react-icons/io5';
 import {
   Layout,
   Typography,
@@ -115,7 +116,7 @@ function Header() {
         className="branch-dir-btn"
       >
         <span>Chỉ đường</span>
-        <ArrowUpRight size={13} strokeWidth={2.2} />
+        <FiArrowUpRight size={14} />
       </button>
     </div>
   );
@@ -135,7 +136,7 @@ function Header() {
       {allBrands.length >= 5 && (
         <div className="px-[14px] pt-[10px] pb-[4px]">
           <div className="flex items-center gap-[8px] px-[10px] py-[7px] rounded-full bg-[#f3f4f6] border border-transparent focus-within:bg-white focus-within:border-gray-300 transition-colors">
-            <Search size={14} className="text-gray-400 shrink-0" />
+            <IoSearch size={15} className="text-gray-400 shrink-0" />
             <input
               type="text"
               value={branchSearch}

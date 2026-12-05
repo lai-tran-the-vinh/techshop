@@ -1,36 +1,39 @@
 import { useState } from 'react';
 import { useLogin } from '@hooks/users';
-import { Form, Input, Button, Divider, Typography, Space } from 'antd';
-import {
-  EyeTwoTone,
-  LockOutlined,
-  UserOutlined,
-  ArrowLeftOutlined,
-  GoogleOutlined,
-  EyeInvisibleOutlined,
-} from '@ant-design/icons';
+import { Form, Input } from 'antd';
+import { IoEye, IoEyeOff } from 'react-icons/io5';
+import { FcGoogle } from 'react-icons/fc';
 import { useAppContext } from '@contexts';
-import UserService from '@/services/users';
 import { useNavigate } from 'react-router-dom';
 import { BsArrowLeft } from 'react-icons/bs';
-
-const { Title, Link, Text } = Typography;
+import '@styles/auth.css';
 
 function Login() {
   const [user, setUser] = useState({ email: '', password: '' });
+  const [submitting, setSubmitting] = useState(false);
   const { message } = useAppContext();
   const { handleLogin } = useLogin(message);
   const navigate = useNavigate();
+
+  const onSubmit = async (values) => {
+    setSubmitting(true);
+    try {
+      await handleLogin(values || user);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleLoginWithGoogle = async () => {
     try {
       window.location.href = `${import.meta.env.VITE_SERVER_URL}/api/v1/auth/google`;
     } catch (error) {
-      message.error('Đăng ký bằng google thất bại!');
+      message.error('Đăng nhập bằng Google thất bại!');
     }
   };
+
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-white font-inter">
       {/* Left side - Marketing/Branding */}
       <div className="hidden lg:flex lg:w-[50%] bg-white border-r border-gray-200 flex-col justify-center items-start text-gray-800 p-48 xl:p-96 relative overflow-hidden">
         <div
@@ -58,7 +61,6 @@ function Login() {
             </span>
           </h1>
           <div className="flex-1 flex justify-center">
-            {/* Thay src bằng file SVG của bạn */}
             <img
               src="/login.svg"
               alt="Illustration"
@@ -70,153 +72,153 @@ function Login() {
         <div className="absolute top-[128px] -left-[128px] w-[288px] h-[288px] bg-[#e53935] opacity-5 rounded-full blur-3xl"></div>
       </div>
 
-      {/* Right side - Form */}
+      {/* Right side - Refined Login Form */}
       <div className="flex-1 flex flex-col bg-white relative max-h-screen overflow-y-auto">
         {/* Mobile Header */}
-        <div className="lg:hidden shrink-0 sticky top-0 left-0 w-full h-[60px] bg-gradient-primary-to-secondary flex items-center justify-between px-16 sm:px-24 shadow-md z-50">
+        <div className="lg:hidden shrink-0 sticky top-0 left-0 w-full h-[60px] bg-gradient-primary-to-secondary flex items-center justify-between px-16 sm:px-24 z-50">
           <div
             className="cursor-pointer flex items-center text-white"
             onClick={() => navigate('/')}
           >
             <BsArrowLeft className="text-2xl" />
           </div>
-          <div className="text-white text-2xl font-bold">TechShop</div>
-          <div className="w-6"></div> {/* Spacer for centering */}
+          <div className="text-white text-2xl font-bold font-sf">TechShop</div>
+          <div className="w-[24px]" />
         </div>
 
-        {/* Content Wrapper */}
-        <div className="flex-1 flex flex-col justify-center pt-16 lg:pt-48 pb-48 px-24 sm:px-48 md:px-64 lg:px-96 xl:px-120">
-          <div className="mx-auto w-full max-w-md my-auto mt-16 lg:mt-auto">
-            <Space
-              size={16}
-              direction="vertical"
-              className="w-full! text-center! mb-16! hidden! lg:block!"
-            >
-              <div>
-                <Title level={2} className="m-0! text-primary!">
-                  Đăng nhập
-                </Title>
-              </div>
-            </Space>
-
-            <div>
-              <Form
-                layout="vertical"
-                onValuesChange={(_, allValues) => {
-                  setUser(allValues);
-                }}
-                onFinish={() => handleLogin(user)}
-                autoComplete="off"
-              >
-                <Form.Item
-                  className="mb-16!"
-                  label={
-                    <span className="text-[15px]! font-medium! text-[#262626]!">
-                      Email
-                    </span>
-                  }
-                  name="email"
-                  rules={[
-                    {
-                      required: true,
-                      message: 'Email không được để trống.',
-                    },
-                    {
-                      type: 'email',
-                      message: 'Email không đúng định dạng.',
-                    },
-                  ]}
-                >
-                  <Input
-                    placeholder="Nhập email của bạn"
-                    className="rounded-lg! h-[48px]! md:h-[44px]! px-[14px]! border border-[#e0e0e0]! text-[14px]! placeholder:text-[14px]! hover:border-[#e53935]! focus-within:border-[#e53935]! focus-within:shadow-[0_0_0_2px_rgba(229,57,53,0.1)]! transition-all!"
-                  />
-                </Form.Item>
-
-                <Form.Item
-                  className="mb-12!"
-                  label={
-                    <span className="text-[15px]! font-medium! text-[#262626]!">
-                      Mật khẩu
-                    </span>
-                  }
-                  name="password"
-                  rules={[
-                    {
-                      required: true,
-                      message: 'Mật khẩu không được để trống.',
-                    },
-                    {
-                      min: 8,
-                      message: 'Mật khẩu phải có ít nhất 6 ký tự.',
-                    },
-                  ]}
-                >
-                  <Input.Password
-                    placeholder="Nhập mật khẩu của bạn"
-                    iconRender={(visible) =>
-                      visible ? (
-                        <EyeTwoTone twoToneColor="#8c8c8c" />
-                      ) : (
-                        <EyeInvisibleOutlined style={{ color: '#8c8c8c' }} />
-                      )
-                    }
-                    className="rounded-lg! h-[48px]! md:h-[44px]! px-[14px]! border border-[#e0e0e0]! text-[14px]! placeholder:text-[14px]! hover:border-[#e53935]! focus-within:border-[#e53935]! focus-within:shadow-[0_0_0_2px_rgba(229,57,53,0.1)]! transition-all!"
-                  />
-                </Form.Item>
-
-                <div className="text-right! mb-16!">
-                  <Link
-                    className="text-sm! font-medium! text-[#e53935]!"
-                    onClick={() => navigate('/forgot-password')}
-                  >
-                    Quên mật khẩu?
-                  </Link>
-                </div>
-
-                <Form.Item className="mb-0!">
-                  <Button
-                    block
-                    htmlType="submit"
-                    className="h-[48px]! md:h-[44px]! rounded-lg! font-semibold! bg-[#e53935]! text-white! border-none!"
-                  >
-                    Đăng nhập
-                  </Button>
-                </Form.Item>
-
-                <Divider plain className="my-16! mx-0! border-[#e0e0e0]!">
-                  <span className="text-[#8c8c8c]! text-sm! bg-white! px-4!">
-                    Hoặc tiếp tục với
-                  </span>
-                </Divider>
-
-                <Button
-                  icon={
-                    <img
-                      src="/google-icon.svg"
-                      alt="Google"
-                      className="w-[18px] h-[18px]"
-                    />
-                  }
-                  block
-                  className="h-[48px]! md:h-[44px]! rounded-lg! text-base! font-semibold! border border-[#e0e0e0]! bg-white! flex! items-center! justify-center!"
-                  onClick={() => handleLoginWithGoogle()}
-                >
-                  Đăng nhập với Google
-                </Button>
-              </Form>
+        {/* Form Container */}
+        <div className="flex-1 flex flex-col justify-center px-[24px] sm:px-[48px] py-[40px]">
+          <div className="mx-auto w-full max-w-[390px]">
+            {/* Heading */}
+            <div className="auth-header">
+              <h2 className="auth-title">Đăng nhập</h2>
+              <p className="auth-subtitle">
+                Chào mừng bạn quay lại với{' '}
+                <span className="auth-subtitle-brand">TechShop</span>
+              </p>
             </div>
 
-            <div className="text-center! py-24! px-0! bg-white! border-t border-t-[#f0f0f0]!">
-              <Text className="text-[#8c8c8c]! text-[14px]!">
-                Chưa có tài khoản?{' '}
-                <span
-                  className="text-[#e53935]! font-semibold! cursor-pointer!"
-                  onClick={() => navigate('/signup')}
+            <Form
+              layout="vertical"
+              requiredMark={false}
+              className="auth-form"
+              onValuesChange={(_, allValues) => {
+                setUser(allValues);
+              }}
+              onFinish={onSubmit}
+              autoComplete="off"
+            >
+              <Form.Item
+                label={
+                  <span className="text-[13.5px] font-medium text-[#374151]">
+                    Email
+                  </span>
+                }
+                name="email"
+                rules={[
+                  {
+                    required: true,
+                    message: 'Vui lòng nhập email của bạn.',
+                  },
+                  {
+                    type: 'email',
+                    message: 'Email không đúng định dạng.',
+                  },
+                ]}
+              >
+                <Input
+                  placeholder="name@example.com"
+                  className="auth-input"
+                />
+              </Form.Item>
+
+              <Form.Item
+                className="mb-[22px]!"
+                label={
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[13.5px] font-medium text-[#374151]">
+                      Mật khẩu
+                    </span>
+                    <button
+                      type="button"
+                      className="auth-forgot-link"
+                      onClick={() => navigate('/forgot-password')}
+                    >
+                      Quên mật khẩu?
+                    </button>
+                  </div>
+                }
+                name="password"
+                rules={[
+                  {
+                    required: true,
+                    message: 'Vui lòng nhập mật khẩu.',
+                  },
+                  {
+                    min: 6,
+                    message: 'Mật khẩu phải có ít nhất 6 ký tự.',
+                  },
+                ]}
+              >
+                <Input.Password
+                  placeholder="Nhập mật khẩu"
+                  iconRender={(visible) =>
+                    visible ? (
+                      <IoEye
+                        size={18}
+                        className="text-[#6b7280] cursor-pointer"
+                      />
+                    ) : (
+                      <IoEyeOff
+                        size={18}
+                        className="text-[#9ca3af] cursor-pointer"
+                      />
+                    )
+                  }
+                  className="auth-input"
+                />
+              </Form.Item>
+
+              <Form.Item className="mb-0!">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="auth-submit-btn"
                 >
-                  Đăng ký
+                  {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                </button>
+              </Form.Item>
+
+              {/* Divider */}
+              <div className="flex items-center gap-[12px] my-[20px]">
+                <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
+                <span className="text-[12.5px] text-[#9ca3af] select-none">
+                  Hoặc
                 </span>
-              </Text>
+                <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
+              </div>
+
+              {/* Google Sign-In */}
+              <button
+                type="button"
+                className="auth-google-btn"
+                onClick={handleLoginWithGoogle}
+              >
+                <FcGoogle size={20} />
+                <span>Tiếp tục với Google</span>
+              </button>
+            </Form>
+
+            {/* Footer link */}
+            <div className="auth-footer">
+              Chưa có tài khoản?{' '}
+              <button
+                type="button"
+                className="auth-switch-link"
+                onClick={() => navigate('/signup')}
+              >
+                Đăng ký ngay
+              </button>
             </div>
           </div>
         </div>
