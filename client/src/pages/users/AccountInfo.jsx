@@ -4,23 +4,19 @@ import {
   Select,
   Input,
   Modal,
-  Steps,
-  Table,
-  Typography,
   Form,
   Pagination,
 } from 'antd';
 import {
   IoAddOutline,
   IoBagHandleOutline,
-  IoCallOutline,
+  IoCheckmark,
   IoChevronForward,
   IoCreateOutline,
   IoLocationOutline,
   IoLogOutOutline,
   IoPersonOutline,
   IoReceiptOutline,
-  IoStorefrontOutline,
   IoTrashOutline,
 } from 'react-icons/io5';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
@@ -74,12 +70,14 @@ const PAYMENT_STATUS_META = {
 const ORDERS_PER_PAGE = 6;
 
 const getItemImage = (item) => {
+  const colorName = item?.variantColor || item?.color;
   const colorMatch = item?.variant?.color?.find(
-    (c) => c.colorName === item?.variantColor,
+    (c) => c.colorName === colorName,
   );
   return (
     colorMatch?.images?.[0] ||
     item?.variant?.color?.[0]?.images?.[0] ||
+    item?.product?.galleryImages?.[0] ||
     item?.product?.images?.[0] ||
     null
   );
@@ -90,8 +88,8 @@ const getStatusSteps = (status) => {
     { title: 'Chờ xử lý' },
     { title: 'Đang xử lý' },
     { title: 'Đã xác nhận' },
-    { title: 'Đang vận chuyển' },
-    { title: 'Đã giao hàng' },
+    { title: 'Đang giao' },
+    { title: 'Đã giao' },
   ];
 
   const stepIndex = {
@@ -173,6 +171,7 @@ const AccountInfoPage = () => {
   const [deleteAddressIndex, setDeleteAddressIndex] = useState(null);
 
   const [isOrderDetailModalOpen, setIsOrderDetailModalOpen] = useState(false);
+  const [showTrackingMap, setShowTrackingMap] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [isReturned, setIsReturned] = useState(false);
   const [form] = Form.useForm();
@@ -443,10 +442,12 @@ const AccountInfoPage = () => {
     setSelectedOrderId(orderId);
     setIsReturned(false);
     form.resetFields();
+    setShowTrackingMap(false);
     setIsOrderDetailModalOpen(true);
   };
 
   const closeOrderModal = () => {
+    setShowTrackingMap(false);
     setIsOrderDetailModalOpen(false);
     setSelectedOrderId(null);
     setIsReturned(false);
@@ -471,59 +472,389 @@ const AccountInfoPage = () => {
     return (orders || []).filter((o) => o.status === status).length;
   };
 
-  const listProductsColumn = [
-    {
-      title: 'Sản phẩm',
-      dataIndex: 'product',
-      key: 'product',
-      render: (product, record) => (
-        <div className="flex flex-col gap-[2px]">
-          <span className="font-medium text-[#111827] text-[13.5px]">
-            {product?.name}
-          </span>
-          <span className="text-[12px] text-gray-500">
-            {[record?.variant?.name, record?.variantColor]
-              .filter(Boolean)
-              .join(' • ')}
-          </span>
-          {record?.warranty && (
-            <span className="text-[12px] text-[#b45309]">
-              Bảo hành: {record.warranty.name} (+
-              {formatCurrency(record.warrantyPrice || 0)}₫)
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: 'SL',
-      dataIndex: 'quantity',
-      key: 'quantity',
-      align: 'center',
-      width: 64,
-    },
-    {
-      title: 'Đơn giá',
-      dataIndex: 'price',
-      key: 'price',
-      align: 'right',
-      render: (price) => (
-        <span className="text-[13.5px] text-gray-700">
-          {formatCurrency(price || 0)}₫
+  const renderOrderDetailModal = () => {
+    const order = selectedOrderData;
+    const items = order?.items || [];
+    const statusMeta = order ? ORDER_STATUS_META[order.status] : null;
+    const payStatusMeta = order ? PAYMENT_STATUS_META[order.paymentStatus] : null;
+    const stepper = order ? getStatusSteps(order.status) : null;
+    const showStepper =
+      order && order.status !== 'CANCELLED' && order.status !== 'RETURNED';
+    const canCancel = order?.status === 'PENDING';
+    const canReturn = order?.status === 'DELIVERED';
+    const returnRequested =
+      order?.isReturned || order?.returnStatus === 'requested';
+    const canPayNow =
+      order &&
+      order.paymentMethod === 'vnpay' &&
+      order.status !== 'DELIVERED' &&
+      order.status !== 'CANCELLED' &&
+      order.paymentStatus !== 'COMPLETED';
+    const totalQty = items.reduce((sum, i) => sum + (i.quantity || 0), 0);
+    const orderCode = order?._id?.slice(-8)?.toUpperCase();
+
+    const infoRow = (label, value) => (
+      <div
+        key={label}
+        className="flex items-start justify-between gap-[14px] text-[13px] leading-snug"
+      >
+        <span className="text-gray-500 shrink-0">{label}</span>
+        <span className="text-[#111827] font-medium text-right break-words min-w-0">
+          {value}
         </span>
-      ),
-    },
-    {
-      title: 'Thành tiền',
-      key: 'total',
-      align: 'right',
-      render: (_, record) => (
-        <span className="text-[13.5px] font-semibold text-[#cb1c22]">
-          {formatCurrency((record.price || 0) * (record.quantity || 1))}₫
-        </span>
-      ),
-    },
-  ];
+      </div>
+    );
+
+    const footer = order ? (
+      <div className="flex flex-wrap items-center justify-end gap-[8px]">
+        <button
+          type="button"
+          onClick={closeOrderModal}
+          className="acc-btn-outline h-[38px]! px-[16px]!"
+        >
+          Đóng
+        </button>
+
+        {canCancel && (
+          <button
+            type="button"
+            onClick={() => handleCancelOrder(order._id)}
+            className="acc-btn-outline-red h-[38px]!"
+          >
+            Hủy đơn hàng
+          </button>
+        )}
+
+        {canReturn && (
+          <button
+            type="button"
+            disabled={returnRequested}
+            onClick={() => setIsReturned(true)}
+            className="acc-btn-outline-red h-[38px]!"
+          >
+            {returnRequested ? 'Đã gửi yêu cầu trả hàng' : 'Yêu cầu trả hàng'}
+          </button>
+        )}
+
+        {canPayNow && (
+          <button
+            type="button"
+            onClick={() =>
+              handlePayment({
+                order: order._id,
+                amount: order.totalPrice,
+                description: `Thanh toán đơn hàng ${order._id}`,
+              })
+            }
+            className="acc-btn-primary h-[38px]!"
+          >
+            {order.paymentStatus === 'CANCELLED'
+              ? 'Thanh toán lại'
+              : 'Thanh toán ngay'}
+          </button>
+        )}
+      </div>
+    ) : null;
+
+    return (
+      <Modal
+        className="order-detail-modal"
+        title={
+          order ? (
+            <div className="flex flex-col gap-[2px]">
+              <span className="text-[16px] font-semibold text-[#111827] leading-snug">
+                Đơn hàng #{orderCode}
+              </span>
+              <span className="text-[12.5px] font-normal text-gray-500">
+                Đặt lúc {dayjs(order.createdAt).format('HH:mm DD/MM/YYYY')}
+              </span>
+            </div>
+          ) : (
+            'Chi tiết đơn hàng'
+          )
+        }
+        open={isOrderDetailModalOpen}
+        onCancel={closeOrderModal}
+        footer={footer}
+        width="min(760px, calc(100vw - 24px))"
+        style={{ top: 24 }}
+      >
+        {order && (
+          <div className="flex flex-col gap-[12px]">
+            {/* Status + custom stepper */}
+            <div className="acc-detail-card">
+              <div className="flex flex-wrap items-center justify-between gap-[8px]">
+                <span className="text-[14px] font-semibold text-[#111827]">
+                  Trạng thái đơn hàng
+                </span>
+                {statusMeta && (
+                  <span
+                    className="acc-status-badge"
+                    style={{ color: statusMeta.color }}
+                  >
+                    <span
+                      className="acc-status-dot"
+                      style={{ backgroundColor: statusMeta.dot }}
+                    />
+                    <span>{statusMeta.text}</span>
+                  </span>
+                )}
+              </div>
+
+              {showStepper && (
+                <ol className="m-0 p-0 list-none flex items-start mt-[16px]">
+                  {stepper.steps.map((step, i) => {
+                    const done = i < stepper.current;
+                    const active = i === stepper.current;
+                    return (
+                      <li
+                        key={step.title}
+                        className="relative flex-1 flex flex-col items-center text-center"
+                      >
+                        {i > 0 && (
+                          <span
+                            className={`absolute top-[11px] right-1/2 w-full h-[2px] ${
+                              i <= stepper.current
+                                ? 'bg-[#cb1c22]'
+                                : 'bg-gray-200'
+                            }`}
+                          />
+                        )}
+                        <span
+                          className={`relative z-[1] w-[24px] h-[24px] rounded-full flex items-center justify-center text-[11px] font-semibold ${
+                            done || active
+                              ? 'bg-[#cb1c22] text-white'
+                              : 'bg-white border-2 border-gray-200 text-gray-400'
+                          }`}
+                        >
+                          {done ? <IoCheckmark size={13} /> : i + 1}
+                        </span>
+                        <span
+                          className={`mt-[6px] px-[2px] text-[11.5px] sm:text-[12.5px] leading-tight ${
+                            active
+                              ? 'text-[#111827] font-semibold'
+                              : done
+                                ? 'text-[#374151]'
+                                : 'text-gray-400'
+                          }`}
+                        >
+                          {step.title}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+
+            {/* Products */}
+            <div className="acc-detail-card">
+              <div className="flex items-center justify-between gap-[8px] mb-[4px]">
+                <span className="text-[14px] font-semibold text-[#111827]">
+                  Sản phẩm
+                </span>
+                <span className="text-[12.5px] text-gray-500">
+                  {totalQty} sản phẩm
+                </span>
+              </div>
+
+              <div className="divide-y divide-gray-100">
+                {items.map((item, idx) => {
+                  const img = getItemImage(item);
+                  const lineTotal = (item.price || 0) * (item.quantity || 1);
+                  return (
+                    <div
+                      key={item._id || idx}
+                      className="py-[12px] flex items-start gap-[12px]"
+                    >
+                      <div className="w-[60px] h-[60px] rounded-[10px] border border-gray-100 bg-[#fafafa] flex items-center justify-center shrink-0 overflow-hidden p-[4px]">
+                        {img ? (
+                          <img
+                            src={img}
+                            alt={item?.product?.name || 'Sản phẩm'}
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <IoBagHandleOutline
+                            size={22}
+                            className="text-gray-300"
+                          />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[14px] font-medium text-[#111827] leading-snug">
+                          {item?.product?.name || 'Sản phẩm'}
+                        </div>
+                        <div className="text-[12.5px] text-gray-500 mt-[2px]">
+                          {[
+                            item?.variant?.name,
+                            item?.variantColor || item?.color,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </div>
+                        {item?.warranty && (
+                          <div className="text-[12px] text-[#b45309] mt-[2px]">
+                            Bảo hành: {item.warranty.name}
+                            {item.warrantyPrice
+                              ? ` (+${formatCurrency(item.warrantyPrice)}₫)`
+                              : ''}
+                          </div>
+                        )}
+                        <div className="text-[12.5px] text-gray-500 mt-[2px]">
+                          {formatCurrency(item.price || 0)}₫ × {item.quantity}
+                        </div>
+                      </div>
+
+                      <div className="text-[14px] font-semibold text-[#111827] shrink-0">
+                        {formatCurrency(lineTotal)}₫
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-[4px] pt-[12px] border-t border-gray-100 flex flex-col gap-[8px]">
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-gray-500">Phí vận chuyển</span>
+                  <span className="font-medium text-[#15803d]">Miễn phí</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[14px] font-semibold text-[#111827]">
+                    Tổng cộng
+                  </span>
+                  <span className="text-[19px] font-bold text-[#cb1c22] leading-none">
+                    {formatCurrency(order.totalPrice || 0)}₫
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Recipient + Payment */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[12px]">
+              <div className="acc-detail-card">
+                <div className="text-[14px] font-semibold text-[#111827] mb-[12px]">
+                  Thông tin nhận hàng
+                </div>
+                <div className="flex flex-col gap-[10px]">
+                  {infoRow(
+                    'Người nhận',
+                    order.recipient?.name || order.createdBy?.name || '—',
+                  )}
+                  {infoRow('Điện thoại', order.recipient?.phone || '—')}
+                  {infoRow('Địa chỉ', order.recipient?.address || '—')}
+                  {order.items?.[0]?.branch?.name &&
+                    infoRow('Cửa hàng', order.items[0].branch.name)}
+                </div>
+              </div>
+
+              <div className="acc-detail-card">
+                <div className="text-[14px] font-semibold text-[#111827] mb-[12px]">
+                  Thanh toán
+                </div>
+                <div className="flex flex-col gap-[10px]">
+                  {infoRow(
+                    'Phương thức',
+                    PAYMENT_METHOD_TEXT[order.paymentMethod] ||
+                      order.paymentMethod,
+                  )}
+                  {infoRow(
+                    'Trạng thái',
+                    <span
+                      style={{ color: payStatusMeta?.color || '#374151' }}
+                    >
+                      {payStatusMeta?.text || order.paymentStatus}
+                    </span>,
+                  )}
+                  {infoRow('Mã đơn hàng', `#${orderCode}`)}
+                  {infoRow(
+                    'Ngày đặt',
+                    dayjs(order.createdAt).format('DD/MM/YYYY'),
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Return request form */}
+            {isReturned && (
+              <div className="acc-detail-card">
+                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
+                  Yêu cầu trả hàng
+                </div>
+                <Form
+                  layout="vertical"
+                  form={form}
+                  onFinish={handleReturnSubmit}
+                  initialValues={{ returnReason: order?.returnReason || '' }}
+                >
+                  <Form.Item
+                    label="Lý do trả hàng"
+                    name="returnReason"
+                    rules={[
+                      {
+                        required: true,
+                        message: 'Vui lòng nhập lý do trả hàng',
+                      },
+                    ]}
+                  >
+                    <Input.TextArea
+                      placeholder="Ví dụ: Sản phẩm lỗi, giao sai màu..."
+                      rows={3}
+                    />
+                  </Form.Item>
+
+                  <div className="flex justify-end gap-[8px]">
+                    <button
+                      type="button"
+                      onClick={() => setIsReturned(false)}
+                      className="acc-btn-outline h-[36px]!"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="submit"
+                      className="acc-btn-primary h-[36px]! text-[13.5px]!"
+                    >
+                      Gửi yêu cầu
+                    </button>
+                  </div>
+                </Form>
+              </div>
+            )}
+
+            {/* Tracking (map is mounted only when requested) */}
+            <div className="acc-detail-card">
+              <div className="flex flex-wrap items-center justify-between gap-[8px]">
+                <div>
+                  <div className="text-[14px] font-semibold text-[#111827]">
+                    Hành trình đơn hàng
+                  </div>
+                  <div className="text-[12.5px] text-gray-500 mt-[2px]">
+                    Theo dõi vị trí và lịch sử vận chuyển
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTrackingMap((prev) => !prev)}
+                  className="acc-btn-outline"
+                >
+                  <IoLocationOutline size={16} />
+                  <span>{showTrackingMap ? 'Ẩn bản đồ' : 'Xem bản đồ'}</span>
+                </button>
+              </div>
+
+              {showTrackingMap && (
+                <div className="mt-[14px]">
+                  <OrderTrackingMap orderId={order._id} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+    );
+  };
 
   if (loading) {
     return (
@@ -860,7 +1191,7 @@ const AccountInfoPage = () => {
                               {item?.product?.name || 'Sản phẩm'}
                             </div>
                             <div className="text-[12.5px] text-gray-500 mt-[2px]">
-                              {[item?.variant?.name, item?.variantColor]
+                              {[item?.variant?.name, item?.variantColor || item?.color]
                                 .filter(Boolean)
                                 .join(' • ')}
                             </div>
@@ -905,7 +1236,7 @@ const AccountInfoPage = () => {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-[10px] ml-auto">
+                    <div className="flex flex-wrap items-center gap-[10px] w-full sm:w-auto justify-between sm:justify-end ml-auto">
                       <div className="text-[13.5px] text-gray-600">
                         Tổng tiền:{' '}
                         <strong className="text-[15.5px] font-bold text-[#cb1c22]">
@@ -962,7 +1293,7 @@ const AccountInfoPage = () => {
   );
 
   return (
-    <div className="acc-page w-full pb-[48px]">
+    <div className="acc-page w-full pb-[84px] lg:pb-[48px]">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
@@ -1013,8 +1344,8 @@ const AccountInfoPage = () => {
               </button>
             </div>
 
-            {/* Navigation Items (Horizontal on mobile, Vertical on desktop) */}
-            <div className="p-[8px] flex flex-row lg:flex-col gap-[4px]">
+            {/* Navigation Items (compact 2-tab on mobile, vertical list on desktop) */}
+            <div className="p-[6px] lg:p-[8px] grid grid-cols-2 lg:flex lg:flex-col gap-[6px] lg:gap-[4px]">
               <button
                 type="button"
                 onClick={() => setSelectedMenu('personal')}
@@ -1022,9 +1353,9 @@ const AccountInfoPage = () => {
                   selectedMenu === 'personal' ? 'is-active' : ''
                 }`}
               >
-                <span className="inline-flex items-center gap-[9px]">
-                  <IoPersonOutline size={17} />
-                  <span>Thông tin cá nhân</span>
+                <span className="inline-flex items-center gap-[6px] lg:gap-[9px] min-w-0">
+                  <IoPersonOutline size={15} className="shrink-0 lg:w-[17px] lg:h-[17px]" />
+                  <span className="truncate">Thông tin cá nhân</span>
                 </span>
               </button>
 
@@ -1035,12 +1366,20 @@ const AccountInfoPage = () => {
                   selectedMenu === 'orders' ? 'is-active' : ''
                 }`}
               >
-                <span className="inline-flex items-center gap-[9px]">
-                  <IoBagHandleOutline size={17} />
-                  <span>Đơn hàng của tôi</span>
+                <span className="inline-flex items-center gap-[6px] lg:gap-[9px] min-w-0">
+                  <IoBagHandleOutline size={15} className="shrink-0 lg:w-[17px] lg:h-[17px]" />
+                  <span className="truncate">
+                    Đơn hàng
+                    <span className="hidden lg:inline"> của tôi</span>
+                    {(orders || []).length > 0 && (
+                      <span className="lg:hidden ml-[4px] text-[12px] opacity-75">
+                        ({orders.length})
+                      </span>
+                    )}
+                  </span>
                 </span>
                 {(orders || []).length > 0 && (
-                  <span className="text-[12px] font-medium text-gray-400">
+                  <span className="hidden lg:inline text-[12px] font-medium text-gray-400">
                     {orders.length}
                   </span>
                 )}
@@ -1202,273 +1541,7 @@ const AccountInfoPage = () => {
       </Modal>
 
       {/* Order Detail Modal */}
-      <Modal
-        className="order-detail-modal"
-        title={
-          <div className="flex items-center gap-[8px]">
-            <IoReceiptOutline size={18} className="text-[#cb1c22]" />
-            <span className="font-semibold text-[15.5px] text-[#111827]">
-              Chi tiết đơn hàng #{selectedOrderData?._id?.slice(-8)?.toUpperCase()}
-            </span>
-          </div>
-        }
-        open={isOrderDetailModalOpen}
-        onCancel={closeOrderModal}
-        footer={null}
-        width={860}
-        style={{ top: 24 }}
-      >
-        {selectedOrderData && (
-          <div className="flex flex-col gap-[14px]">
-            {/* Order Status Progress + Tracking Map */}
-            <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-[8px] mb-[12px]">
-                <span className="text-[14px] font-semibold text-[#111827]">
-                  Tiến độ đơn hàng
-                </span>
-                {ORDER_STATUS_META[selectedOrderData.status] && (
-                  <span
-                    className="acc-status-badge"
-                    style={{
-                      color: ORDER_STATUS_META[selectedOrderData.status].color,
-                    }}
-                  >
-                    <span
-                      className="acc-status-dot"
-                      style={{
-                        backgroundColor:
-                          ORDER_STATUS_META[selectedOrderData.status].dot,
-                      }}
-                    />
-                    <span>
-                      {ORDER_STATUS_META[selectedOrderData.status].text}
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              {selectedOrderData.status !== 'CANCELLED' &&
-                selectedOrderData.status !== 'RETURNED' && (
-                  <div className="mb-[12px]">
-                    <Steps
-                      current={getStatusSteps(selectedOrderData.status).current}
-                      items={getStatusSteps(selectedOrderData.status).steps}
-                      size="small"
-                    />
-                  </div>
-                )}
-
-              <OrderTrackingMap orderId={selectedOrderData._id} />
-            </div>
-
-            {/* Order Info & Recipient Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-[12px]">
-              <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
-                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
-                  Thông tin đơn hàng
-                </div>
-                <div className="flex flex-col gap-[8px] text-[13px]">
-                  <div className="flex justify-between gap-[10px]">
-                    <span className="text-gray-500">Mã đơn hàng</span>
-                    <span className="font-medium text-[#111827] break-all text-right">
-                      {selectedOrderData._id}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-[10px]">
-                    <span className="text-gray-500">Thời gian đặt</span>
-                    <span className="font-medium text-[#111827]">
-                      {dayjs(selectedOrderData.createdAt).format(
-                        'HH:mm DD/MM/YYYY',
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-[10px]">
-                    <span className="text-gray-500">Thanh toán</span>
-                    <span className="font-medium text-[#111827]">
-                      {PAYMENT_METHOD_TEXT[selectedOrderData.paymentMethod] ||
-                        selectedOrderData.paymentMethod}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-[10px]">
-                    <span className="text-gray-500">Trạng thái</span>
-                    <span
-                      className="font-medium"
-                      style={{
-                        color:
-                          PAYMENT_STATUS_META[selectedOrderData.paymentStatus]
-                            ?.color || '#374151',
-                      }}
-                    >
-                      {PAYMENT_STATUS_META[selectedOrderData.paymentStatus]
-                        ?.text || selectedOrderData.paymentStatus}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
-                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
-                  Thông tin nhận hàng
-                </div>
-                <div className="flex flex-col gap-[8px] text-[13px] text-[#374151]">
-                  <div className="flex items-center gap-[8px]">
-                    <IoPersonOutline size={15} className="text-gray-400 shrink-0" />
-                    <span className="font-medium text-[#111827]">
-                      {selectedOrderData.recipient?.name ||
-                        selectedOrderData.createdBy?.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-[8px]">
-                    <IoCallOutline size={15} className="text-gray-400 shrink-0" />
-                    <span>{selectedOrderData.recipient?.phone}</span>
-                  </div>
-                  <div className="flex items-start gap-[8px]">
-                    <IoLocationOutline
-                      size={15}
-                      className="text-gray-400 shrink-0 mt-[2px]"
-                    />
-                    <span className="leading-snug">
-                      {selectedOrderData.recipient?.address}
-                    </span>
-                  </div>
-                  {selectedOrderData.items?.[0]?.branch?.name && (
-                    <div className="flex items-center gap-[8px]">
-                      <IoStorefrontOutline
-                        size={15}
-                        className="text-gray-400 shrink-0"
-                      />
-                      <span>{selectedOrderData.items[0].branch.name}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Return Reason Form */}
-            {isReturned && (
-              <div className="rounded-[10px] border border-gray-200 p-[14px] bg-[#fafafa]">
-                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
-                  Yêu cầu trả hàng
-                </div>
-                <Form
-                  layout="vertical"
-                  form={form}
-                  onFinish={handleReturnSubmit}
-                  initialValues={{
-                    returnReason: selectedOrderData?.returnReason || '',
-                  }}
-                >
-                  <Form.Item
-                    label="Lý do trả hàng"
-                    name="returnReason"
-                    rules={[
-                      {
-                        required: true,
-                        message: 'Vui lòng nhập lý do trả hàng',
-                      },
-                    ]}
-                  >
-                    <Input.TextArea
-                      placeholder="Ví dụ: Sản phẩm lỗi, giao sai màu..."
-                      rows={3}
-                    />
-                  </Form.Item>
-
-                  <div className="flex justify-end gap-[8px]">
-                    <button
-                      type="button"
-                      onClick={() => setIsReturned(false)}
-                      className="acc-btn-outline h-[36px]!"
-                    >
-                      Đóng
-                    </button>
-                    <button
-                      type="submit"
-                      className="acc-btn-primary h-[36px]! text-[13.5px]!"
-                    >
-                      Gửi yêu cầu
-                    </button>
-                  </div>
-                </Form>
-              </div>
-            )}
-
-            {/* Products Table */}
-            <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
-              <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
-                Danh sách sản phẩm
-              </div>
-              <Table
-                bordered
-                dataSource={selectedOrderData.items || []}
-                pagination={false}
-                rowKey={(record, idx) => record._id || idx}
-                columns={listProductsColumn}
-                size="small"
-                scroll={{ x: 520 }}
-              />
-
-              <div className="mt-[12px] pt-[12px] border-t border-gray-100 flex justify-end items-baseline gap-[8px]">
-                <span className="text-[14px] text-gray-600">Tổng cộng:</span>
-                <Typography.Text className="text-[18px]! font-bold! text-[#cb1c22]!">
-                  {formatCurrency(selectedOrderData.totalPrice || 0)}₫
-                </Typography.Text>
-              </div>
-            </div>
-
-            {/* Modal Action Footer */}
-            <div className="flex flex-wrap justify-end gap-[8px]">
-              {selectedOrderData.status === 'PENDING' && (
-                <button
-                  type="button"
-                  onClick={() => handleCancelOrder(selectedOrderData._id)}
-                  className="acc-btn-outline-red h-[38px]!"
-                >
-                  Hủy đơn hàng
-                </button>
-              )}
-
-              {selectedOrderData.status === 'DELIVERED' && (
-                <button
-                  type="button"
-                  onClick={() => setIsReturned(true)}
-                  disabled={
-                    selectedOrderData.isReturned ||
-                    selectedOrderData.returnStatus === 'requested'
-                  }
-                  className="acc-btn-primary h-[38px]!"
-                >
-                  {selectedOrderData.isReturned ||
-                  selectedOrderData.returnStatus === 'requested'
-                    ? 'Đã gửi yêu cầu trả hàng'
-                    : 'Yêu cầu trả hàng'}
-                </button>
-              )}
-
-              {selectedOrderData.paymentMethod === 'vnpay' &&
-                selectedOrderData.status !== 'DELIVERED' &&
-                selectedOrderData.status !== 'CANCELLED' &&
-                selectedOrderData.paymentStatus !== 'COMPLETED' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handlePayment({
-                        order: selectedOrderData._id,
-                        amount: selectedOrderData.totalPrice,
-                        description: `Thanh toán đơn hàng ${selectedOrderData._id}`,
-                      })
-                    }
-                    className="acc-btn-primary h-[38px]!"
-                  >
-                    {selectedOrderData.paymentStatus === 'CANCELLED'
-                      ? 'Thanh toán lại'
-                      : 'Thanh toán ngay'}
-                  </button>
-                )}
-            </div>
-          </div>
-        )}
-      </Modal>
+      {renderOrderDetailModal()}
     </div>
   );
 };

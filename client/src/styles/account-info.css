@@ -45,25 +45,36 @@
   }
 }
 
-/* Sidebar Navigation */
+/* Sidebar Navigation (compact centered 2-tab on mobile, vertical list on desktop) */
 .acc-nav-item {
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
   border-radius: 8px;
   border: none !important;
   background-color: transparent !important;
   color: #374151 !important;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
+  white-space: nowrap;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
+}
+
+@media (min-width: 1024px) {
+  .acc-nav-item {
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    text-align: left;
+  }
 }
 
 .acc-nav-item:hover {
@@ -318,12 +329,50 @@
   flex-shrink: 0;
 }
 
-/* Table border radius inside Order Detail modal */
-.order-detail-modal .ant-table-container {
-  border-radius: 8px;
+/* Order Detail Modal — pinned header/footer, scrollable neutral body */
+.acc-detail-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.order-detail-modal .ant-modal-content {
+  padding: 0 !important;
+  border-radius: 14px !important;
   overflow: hidden;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.12) !important;
 }
 
 .order-detail-modal .ant-modal-header {
-  margin-bottom: 14px !important;
+  padding: 16px 20px !important;
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid #f0f0f0 !important;
+  background-color: #ffffff !important;
+}
+
+.order-detail-modal .ant-modal-close {
+  top: 16px !important;
+  inset-inline-end: 16px !important;
+}
+
+.order-detail-modal .ant-modal-body {
+  padding: 14px 16px !important;
+  background-color: #f9fafb !important;
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+  .order-detail-modal .ant-modal-body {
+    padding: 16px 20px !important;
+  }
+}
+
+.order-detail-modal .ant-modal-footer {
+  padding: 12px 20px !important;
+  margin-top: 0 !important;
+  border-top: 1px solid #f0f0f0 !important;
+  background-color: #ffffff !important;
 }

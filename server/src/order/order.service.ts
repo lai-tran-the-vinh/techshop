@@ -565,11 +565,11 @@ export class OrderService {
       .find({ user: user._id })
       .populate({
         path: 'items.product',
-        select: 'name ',
+        select: 'name galleryImages',
       })
       .populate({
         path: 'items.variant',
-        select: 'name ',
+        select: 'name memory color',
       })
       .populate({
         path: 'items.branch',
