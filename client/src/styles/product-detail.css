@@ -1,9 +1,423 @@
-/* Đổi màu nền chỉ phần nội dung */
-.custom-drawer-body .ant-drawer-body {
-  background-color: #f3f4f6 !important; /* màu nền mong muốn */
+/* ==========================================================================
+   TechShop Product Detail — Clean, Flat Retail UI (#cb1c22)
+   Loaded after antd/dist/reset.css so button/link/heading styles stay exact.
+   ========================================================================== */
+
+.pd-page {
+  font-family: 'Inter', sans-serif;
 }
 
-/* Nếu muốn header trắng chẳng hạn */
+/* Calm, non-clashing stock status indicator */
+.pd-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pd-status-tag.is-in-stock {
+  color: #15803d;
+}
+
+.pd-status-tag.is-out-of-stock {
+  color: #9ca3af;
+}
+
+.pd-status-tag.is-checking {
+  color: #9ca3af;
+}
+
+.pd-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.pd-status-tag.is-in-stock .pd-status-dot {
+  background-color: #22c55e;
+}
+
+.pd-status-tag.is-out-of-stock .pd-status-dot {
+  background-color: #d1d5db;
+}
+
+.pd-status-tag.is-checking .pd-status-dot {
+  background-color: #d1d5db;
+}
+
+/* Breadcrumb */
+.pd-breadcrumb-link {
+  color: #6b7280 !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease;
+}
+
+.pd-breadcrumb-link:hover {
+  color: #cb1c22 !important;
+}
+
+/* Surface card (flat, zero shadow) */
+.pd-card {
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+@media (min-width: 640px) {
+  .pd-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+}
+
+/* Gallery Slider Arrows */
+.pd-slider-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid #e5e7eb !important;
+  color: #374151 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-slider-arrow:hover {
+  border-color: #cb1c22 !important;
+  color: #cb1c22 !important;
+  background-color: #ffffff !important;
+}
+
+/* Gallery Thumbnail */
+.pd-thumb-btn {
+  width: 62px;
+  height: 62px;
+  padding: 4px;
+  border-radius: 10px;
+  background-color: #ffffff !important;
+  border: 1.5px solid #e5e7eb !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.pd-thumb-btn:hover {
+  border-color: #9ca3af !important;
+}
+
+.pd-thumb-btn.is-active {
+  border-color: #cb1c22 !important;
+}
+
+/* Selectable Chip (Memory, Color, Branch, Warranty) */
+.pd-option-chip {
+  position: relative;
+  overflow: visible;
+  background-color: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 10px;
+  color: #111827 !important;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-option-chip:hover {
+  border-color: #9ca3af !important;
+  background-color: #fafafa !important;
+}
+
+.pd-option-chip.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff7f7 !important;
+}
+
+.pd-option-check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 19px;
+  height: 19px;
+  background-color: #cb1c22;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+/* Inline Links & Secondary Text Actions */
+.pd-inline-link {
+  color: #cb1c22 !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.15s ease;
+}
+
+.pd-inline-link:hover {
+  opacity: 0.8;
+}
+
+/* CTA Buttons */
+.pd-btn-primary {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background-color: #cb1c22 !important;
+  color: #ffffff !important;
+  border: 1px solid #cb1c22 !important;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pd-btn-primary:hover:not(:disabled) {
+  background-color: #a6161b !important;
+  border-color: #a6161b !important;
+}
+
+.pd-btn-primary:disabled {
+  background-color: #e5e7eb !important;
+  border-color: #e5e7eb !important;
+  color: #9ca3af !important;
+  cursor: not-allowed;
+}
+
+.pd-btn-outline {
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background-color: #ffffff !important;
+  color: #cb1c22 !important;
+  border: 1.5px solid #cb1c22 !important;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pd-btn-outline:hover:not(:disabled) {
+  background-color: #fef2f2 !important;
+}
+
+.pd-btn-outline:disabled {
+  background-color: #f9fafb !important;
+  border-color: #e5e7eb !important;
+  color: #9ca3af !important;
+  cursor: not-allowed;
+}
+
+.pd-btn-secondary {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  background-color: #ffffff !important;
+  color: #374151 !important;
+  border: 1px solid #d1d5db !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-btn-secondary:hover {
+  border-color: #cb1c22 !important;
+  color: #cb1c22 !important;
+  background-color: #fffafa !important;
+}
+
+/* Sticky Bottom Bar (flat border, zero heavy shadow) */
+.pd-sticky-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  z-index: 999;
+}
+
+/* Description prose formatting */
+.pd-description-prose {
+  color: #374151;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.pd-description-prose h1,
+.pd-description-prose h2,
+.pd-description-prose h3,
+.pd-description-prose h4 {
+  color: #111827;
+  font-weight: 600;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.pd-description-prose p {
+  margin-bottom: 10px;
+}
+
+.pd-description-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 12px auto;
+}
+
+.pd-description-prose ul,
+.pd-description-prose ol {
+  padding-left: 20px;
+  margin-bottom: 10px;
+}
+
+/* Store Drawer Controls */
+.pd-drawer-filter-pill {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #4b5563 !important;
+  background-color: #f3f4f6 !important;
+  border: 1px solid transparent !important;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pd-drawer-filter-pill:hover {
+  color: #111827 !important;
+  background-color: #e5e7eb !important;
+}
+
+.pd-drawer-filter-pill.is-active {
+  color: #cb1c22 !important;
+  background-color: #fef2f2 !important;
+  border-color: rgba(203, 28, 34, 0.35) !important;
+  font-weight: 600;
+}
+
+.pd-store-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563 !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease;
+}
+
+.pd-store-phone:hover {
+  color: #cb1c22 !important;
+}
+
+.pd-dir-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #cb1c22 !important;
+  background-color: #ffffff !important;
+  border: 1px solid rgba(203, 28, 34, 0.4) !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.pd-dir-pill:hover {
+  color: #ffffff !important;
+  background-color: #cb1c22 !important;
+  border-color: #cb1c22 !important;
+}
+
+.pd-select-store-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151 !important;
+  background-color: #f3f4f6 !important;
+  border: 1px solid transparent !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.pd-select-store-btn:hover {
+  color: #111827 !important;
+  background-color: #e5e7eb !important;
+}
+
+.pd-select-store-btn.is-active {
+  color: #cb1c22 !important;
+  background-color: #fef2f2 !important;
+  border-color: rgba(203, 28, 34, 0.28) !important;
+  font-weight: 600;
+}
+
+/* Drawer overrides */
+.custom-drawer-body .ant-drawer-header {
+  padding: 14px 18px !important;
+  border-bottom: 1px solid #f0f0f0 !important;
+}
+
+.custom-drawer-body .ant-drawer-body {
+  background-color: #f9fafb !important;
+  padding: 0 !important;
+}
+
 .ant-drawer-header {
-  background-color: white;
+  background-color: #ffffff;
 }

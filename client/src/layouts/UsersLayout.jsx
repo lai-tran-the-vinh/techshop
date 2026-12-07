@@ -464,7 +464,7 @@ function UsersLayout() {
   }, []);
 
   return (
-    <Layout className="font-inter! relative! flex! flex-col! items-center! overflow-x-hidden! min-h-screen!">
+    <Layout className="font-inter! relative! flex! flex-col! items-center! overflow-x-clip! min-h-screen!">
       <Header />
 
       <Layout.Content
