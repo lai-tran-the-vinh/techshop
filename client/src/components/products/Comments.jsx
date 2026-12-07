@@ -15,6 +15,7 @@ import { useAppContext } from '@/contexts';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import { UserAvatar } from '@/components/app';
 
 const RATING_LABELS = {
   1: 'Rất tệ',
@@ -22,13 +23,6 @@ const RATING_LABELS = {
   3: 'Bình thường',
   4: 'Hài lòng',
   5: 'Rất hài lòng',
-};
-
-const getInitials = (name = '') => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
 const formatReviewTime = (dateString) => {
@@ -290,9 +284,12 @@ function Comments({
 
         {/* Review Composer */}
         <div className="mt-[20px] flex items-start gap-[12px]">
-          <div className="hidden sm:flex w-[36px] h-[36px] rounded-full bg-[#f3f4f6] border border-gray-200 text-[#374151] font-semibold text-[13px] items-center justify-center shrink-0 mt-[2px]">
-            {getInitials(user?.name || 'K')}
-          </div>
+          <UserAvatar
+            name={user?.name || 'Khách'}
+            src={user?.avatar}
+            size={36}
+            className="hidden! sm:inline-flex! mt-[2px]"
+          />
 
           <div className="flex-1 rounded-[12px] border border-gray-200 bg-white overflow-hidden focus-within:border-[#cb1c22] transition-colors">
             {/* Interactive Rating Header */}
@@ -402,9 +399,12 @@ function Comments({
                     className="py-[16px] flex items-start gap-[12px]"
                   >
                     {/* Avatar */}
-                    <div className="w-[36px] h-[36px] rounded-full bg-[#f3f4f6] border border-gray-200 text-[#374151] font-semibold text-[13px] flex items-center justify-center shrink-0 mt-[1px]">
-                      {getInitials(reviewerName)}
-                    </div>
+                    <UserAvatar
+                      name={reviewerName}
+                      src={review.userId?.avatar}
+                      size={36}
+                      className="mt-[1px]"
+                    />
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
@@ -449,9 +449,11 @@ function Comments({
                               key={reply._id || index}
                               className="flex items-start gap-[10px]"
                             >
-                              <div className="w-[28px] h-[28px] rounded-full bg-white border border-gray-200 text-[#4b5563] font-semibold text-[11px] flex items-center justify-center shrink-0 mt-[1px]">
-                                {getInitials(reply.userName)}
-                              </div>
+                              <UserAvatar
+                                name={reply.userName}
+                                size={28}
+                                className="mt-[1px]"
+                              />
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-x-[8px] gap-y-[2px]">
                                   <span className="text-[13px] font-semibold text-[#111827]">

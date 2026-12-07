@@ -29,6 +29,7 @@ import {
   Badge,
   Spin,
 } from 'antd';
+import { UserAvatar } from '@/components/app';
 import {
   UserOutlined,
   EditOutlined,
@@ -360,14 +361,7 @@ const UserManagement = () => {
         key: 'name',
         render: (text, record) => (
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Avatar
-              size={40}
-              src={record.avatar}
-              icon={<UserOutlined />}
-              style={{ backgroundColor: '#1890ff' }}
-            >
-              {text?.charAt(0)?.toUpperCase()}
-            </Avatar>
+            <UserAvatar name={text} src={record.avatar} size={40} />
             <div>
               <div>
                 <Text strong style={{ color: '#1890ff' }}>
@@ -563,12 +557,11 @@ const UserManagement = () => {
       <Modal
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Avatar
-              icon={<UserOutlined />}
-              style={{ backgroundColor: '#1890ff' }}
-            >
-              {previewUser?.name?.charAt(0)?.toUpperCase()}
-            </Avatar>
+            <UserAvatar
+              name={previewUser?.name}
+              src={previewUser?.avatar}
+              size={36}
+            />
             <span>Chi tiết người dùng</span>
           </div>
         }

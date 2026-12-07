@@ -1,4 +1,4 @@
-import { SearchBox } from '@/components/app';
+import { SearchBox, UserAvatar } from '@/components/app';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '@contexts';
 import { ChatBot } from '@components/users';
@@ -374,11 +374,16 @@ function Header() {
         <div className="flex flex-col gap-3">
           {user ? (
             <>
-              <div className="bg-gray-50 p-12 rounded-md border border-gray-100 flex flex-col gap-1">
-                <Text className="font-bold text-lg text-gray-800">
-                  {user.name}
-                </Text>
-                <Text className="text-gray-500 text-sm">{user.email}</Text>
+              <div className="bg-white p-[14px] border-b border-gray-100 flex items-center gap-[12px]">
+                <UserAvatar name={user.name} src={user.avatar} size={42} />
+                <div className="min-w-0 flex-1 flex flex-col">
+                  <Text className="font-semibold text-[15px] text-gray-900 truncate">
+                    {user.name}
+                  </Text>
+                  <Text className="text-gray-500 text-[12.5px] truncate">
+                    {user.email}
+                  </Text>
+                </div>
               </div>
               <Menu
                 className="bg-transparent! border-none!"

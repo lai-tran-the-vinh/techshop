@@ -33,6 +33,7 @@ import UserService from '@services/users';
 import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
 import OrderTrackingMap from '@/components/app/ordertrackingmap';
+import { UserAvatar } from '@/components/app';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import { getPageState, savePageState } from '@/utils/pageState';
 import '@styles/account-info.css';
@@ -71,13 +72,6 @@ const PAYMENT_STATUS_META = {
 };
 
 const ORDERS_PER_PAGE = 6;
-
-const getInitials = (name = '') => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
-};
 
 const getItemImage = (item) => {
   const colorMatch = item?.variant?.color?.find(
@@ -991,9 +985,11 @@ const AccountInfoPage = () => {
             {/* Compact User Header */}
             <div className="p-[16px] border-b border-gray-100 flex items-center justify-between gap-[12px]">
               <div className="flex items-center gap-[12px] min-w-0">
-                <div className="w-[42px] h-[42px] rounded-full bg-[#f3f4f6] border border-gray-200 text-[#374151] font-semibold text-[15px] flex items-center justify-center shrink-0">
-                  {getInitials(displayName)}
-                </div>
+                <UserAvatar
+                  name={displayName}
+                  src={userInfo?.avatar || user?.avatar}
+                  size={42}
+                />
                 <div className="min-w-0">
                   <div className="text-[14.5px] font-semibold text-[#111827] truncate leading-snug">
                     {displayName}

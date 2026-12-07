@@ -27,7 +27,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { callLogout } from '@/services/apis';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
-import { AvatarDefault } from '@/components/app';
+import { UserAvatar } from '@/components/app';
 import {
   BsArrowRightCircleFill,
   BsBagFill,
@@ -327,21 +327,15 @@ function AdminLayout() {
       `}
       >
         {collapsed && !isMobile ? (
-          <Tooltip title="Admin User" placement="right">
-            {user?.avatar ? (
-              <Avatar src={user?.avatar} size={48} />
-            ) : (
-              <AvatarDefault width={48} height={48} />
-            )}
+          <Tooltip title={user?.name || 'Quản trị viên'} placement="right">
+            <span>
+              <UserAvatar name={user?.name} src={user?.avatar} size={44} />
+            </span>
           </Tooltip>
         ) : (
           <div className="w-full space-y-2">
             <div className="flex justify-center">
-              {user?.avatar ? (
-                <Avatar src={user?.avatar} size={48} />
-              ) : (
-                <AvatarDefault width={48} height={48} />
-              )}
+              <UserAvatar name={user?.name} src={user?.avatar} size={48} />
             </div>
             <div className="text-center">
               <div className="text-slate-900 font-semibold text-base block">

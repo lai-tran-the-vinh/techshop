@@ -22,6 +22,7 @@ import {
   Switch,
   Badge,
 } from 'antd';
+import { UserAvatar } from '@/components/app';
 import {
   UserOutlined,
   EditOutlined,
@@ -174,14 +175,7 @@ const UserRoleManagement = () => {
       key: 'name',
       render: (text, record) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Avatar
-            size={40}
-            icon={<UserOutlined />}
-            src={record?.avatar}
-            style={{ backgroundColor: '#1890ff' }}
-          >
-            {text?.charAt(0)?.toUpperCase()}
-          </Avatar>
+          <UserAvatar name={text} src={record?.avatar} size={40} />
           <div>
             <div>
               <Text strong style={{ color: '#1890ff' }}>
@@ -419,12 +413,11 @@ const UserRoleManagement = () => {
       <Modal
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Avatar
-              icon={<UserOutlined />}
-              style={{ backgroundColor: '#1890ff' }}
-            >
-              {previewUser?.name?.charAt(0)?.toUpperCase()}
-            </Avatar>
+            <UserAvatar
+              name={previewUser?.name}
+              src={previewUser?.avatar}
+              size={36}
+            />
             <span>{previewUser?.name}</span>
           </div>
         }
@@ -540,13 +533,11 @@ const UserRoleManagement = () => {
               <div
                 style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
               >
-                <Avatar
+                <UserAvatar
+                  name={selectedUser.name}
+                  src={selectedUser.avatar}
                   size={48}
-                  icon={<UserOutlined />}
-                  style={{ backgroundColor: '#1890ff' }}
-                >
-                  {selectedUser.name?.charAt(0)?.toUpperCase()}
-                </Avatar>
+                />
                 <div>
                   <div>
                     <Text strong style={{ fontSize: '16px' }}>
@@ -690,14 +681,11 @@ const UserRoleManagement = () => {
                       gap: '12px',
                     }}
                   >
-                    <Avatar
-                      size={32}
-                      icon={<UserOutlined />}
+                    <UserAvatar
+                      name={user.name}
                       src={user?.avatar}
-                      style={{ backgroundColor: '#1890ff' }}
-                    >
-                      {user.name?.charAt(0)?.toUpperCase()}
-                    </Avatar>
+                      size={32}
+                    />
                     <div>
                       <div>
                         <Text strong>{user.name}</Text>

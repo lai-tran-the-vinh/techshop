@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '@contexts';
 import { UserOutlined } from '@ant-design/icons';
-import { Dropdown, Avatar, Flex, Typography, Skeleton } from 'antd';
+import { Dropdown, Avatar, Flex, Skeleton } from 'antd';
 
 function UserInformation() {
   const { user, logout, loading } = useAppContext();
@@ -10,25 +9,21 @@ function UserInformation() {
   function renderInformation() {
     if (loading) {
       return (
-        <>
-          <Skeleton.Avatar
-            active={loading}
-            size="default"
-            shape="circle"
-            className="w-40! h-40!"
-          />
-        </>
+        <Skeleton.Avatar
+          active={loading}
+          size="default"
+          shape="circle"
+          className="w-40! h-40!"
+        />
       );
     }
 
     return (
-      <>
-        <Avatar
-          src={user?.avatar}
-          icon={<UserOutlined />}
-          className="w-40! h-40!"
-        />
-      </>
+      <Avatar
+        src={user?.avatar}
+        icon={<UserOutlined />}
+        className="w-40! h-40!"
+      />
     );
   }
 
