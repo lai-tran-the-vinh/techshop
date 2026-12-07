@@ -1,29 +1,37 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '@contexts';
-import { UserOutlined } from '@ant-design/icons';
-import { Dropdown, Avatar, Flex, Skeleton } from 'antd';
+import { Dropdown, Skeleton } from 'antd';
+import { IoPerson } from 'react-icons/io5';
 
 function UserInformation() {
   const { user, logout, loading } = useAppContext();
+  const [imgError, setImgError] = useState(false);
 
-  function renderInformation() {
+  useEffect(() => {
+    setImgError(false);
+  }, [user?.avatar]);
+
+  function renderTrigger() {
     if (loading) {
+      return <Skeleton.Avatar active size={40} shape="circle" />;
+    }
+
+    if (user?.avatar && !imgError) {
       return (
-        <Skeleton.Avatar
-          active={loading}
-          size="default"
-          shape="circle"
-          className="w-40! h-40!"
+        <img
+          src={user.avatar}
+          alt={user?.name || 'Tài khoản'}
+          onError={() => setImgError(true)}
+          className="w-[40px] h-[40px] rounded-full object-cover ring-2 ring-white/30 hover:ring-white/70 transition-all"
         />
       );
     }
 
     return (
-      <Avatar
-        src={user?.avatar}
-        icon={<UserOutlined />}
-        className="w-40! h-40!"
-      />
+      <span className="w-[40px] h-[40px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white inline-flex items-center justify-center transition-colors">
+        <IoPerson size={18} />
+      </span>
     );
   }
 
@@ -48,10 +56,10 @@ function UserInformation() {
   ];
 
   return (
-    <Dropdown menu={{ items }}>
-      <Flex align="center" gap={6} className="h-full! cursor-pointer!">
-        {renderInformation()}
-      </Flex>
+    <Dropdown menu={{ items }} placement="bottomRight">
+      <div className="inline-flex items-center cursor-pointer">
+        {renderTrigger()}
+      </div>
     </Dropdown>
   );
 }

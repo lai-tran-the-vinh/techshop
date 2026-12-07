@@ -6,7 +6,7 @@ import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { UserInformation } from '@components/users';
 import { BsFillBagFill, BsGeoAltFill } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
-import { IoSearch } from 'react-icons/io5';
+import { IoPerson, IoSearch } from 'react-icons/io5';
 import {
   Layout,
   Typography,
@@ -270,11 +270,9 @@ function Header() {
               <UserInformation />
             </div>
           ) : (
-            <Flex
-              gap={4}
-              className="hidden! lg:flex! p-10! cursor-pointer! rounded-full! border-0! bg-[#7d161c]!"
-            >
+            <div className="hidden lg:flex items-center">
               <Dropdown
+                placement="bottomRight"
                 menu={{
                   items: [
                     {
@@ -290,20 +288,11 @@ function Header() {
                   ],
                 }}
               >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="white"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M17.7545 13.9999C18.9966 13.9999 20.0034 15.0068 20.0034 16.2488V17.1673C20.0034 17.7406 19.8242 18.2997 19.4908 18.7662C17.9449 20.9294 15.4206 22.0011 12.0004 22.0011C8.5794 22.0011 6.05643 20.9289 4.51427 18.7646C4.18231 18.2987 4.00391 17.7409 4.00391 17.1688V16.2488C4.00391 15.0068 5.01076 13.9999 6.25278 13.9999H17.7545ZM12.0004 2.00464C14.7618 2.00464 17.0004 4.24321 17.0004 7.00464C17.0004 9.76606 14.7618 12.0046 12.0004 12.0046C9.23894 12.0046 7.00036 9.76606 7.00036 7.00464C7.00036 4.24321 9.23894 2.00464 12.0004 2.00464Z"
-                    fill="inherit"
-                  ></path>
-                </svg>
+                <span className="w-[40px] h-[40px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white inline-flex items-center justify-center cursor-pointer transition-colors">
+                  <IoPerson size={18} />
+                </span>
               </Dropdown>
-            </Flex>
+            </div>
           )}
           <Button
             onClick={() => {

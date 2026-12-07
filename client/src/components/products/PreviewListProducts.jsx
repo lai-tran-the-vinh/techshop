@@ -96,7 +96,7 @@ function PreviewListProducts({
       className={`w-full sm:bg-white rounded-none sm:rounded-[12px] sm:border sm:border-gray-200 sm:pb-[10px] overflow-hidden ${className}`}
     >
       <div className="flex items-center justify-between px-[16px] sm:px-[22px] pt-[16px] sm:pt-[22px] pb-[6px]">
-        <h2 className="m-0! text-[18px]! sm:text-[20px]! font-bold! text-[#111827]! leading-snug!">
+        <h2 className="m-0! text-[19px]! sm:text-[21px]! lg:text-[24px]! font-semibold! tracking-[-0.015em]! text-[#111827]! leading-snug!">
           {title}
         </h2>
 
