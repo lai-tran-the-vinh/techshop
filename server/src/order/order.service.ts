@@ -239,6 +239,35 @@ export class OrderService {
       throw new BadRequestException('Đơn hàng phải có ít nhất 1 sản phẩm!');
     }
 
+    // Gộp các item trùng (cùng product + variant + màu + chi nhánh + đơn giá) thành 1 dòng với tổng số lượng
+    const mergedItemsMap = new Map<string, any>();
+    for (const item of itemsToOrder) {
+      const productId = item.product?._id
+        ? item.product._id.toString()
+        : String(item.product || '');
+      const variantId = item.variant?._id
+        ? item.variant._id.toString()
+        : String(item.variant || '');
+      const branchId = item.branch?._id
+        ? item.branch._id.toString()
+        : String(item.branch || '');
+      const normalizedColor = (item.variantColor || item.color || '')
+        .trim()
+        .toLowerCase();
+      const price = Number(item.price || 0);
+      const mergeKey = `${productId}::${variantId}::${normalizedColor}::${branchId}::${price}`;
+
+      if (mergedItemsMap.has(mergeKey)) {
+        mergedItemsMap.get(mergeKey).quantity += Number(item.quantity || 0);
+      } else {
+        mergedItemsMap.set(mergeKey, {
+          ...item,
+          quantity: Number(item.quantity || 0),
+        });
+      }
+    }
+    itemsToOrder = Array.from(mergedItemsMap.values());
+
     // Chuẩn hóa danh sách trừ kho & validate số lượng trước khi lấy lock
     const stockItems = this.inventoryService.normalizeAndSortItems(
       this.extractStockItems(itemsToOrder),
@@ -583,17 +612,17 @@ export class OrderService {
       case RolesUser.Admin:
         return this.orderModel
           .find()
-          .populate({ path: 'items.branch', select: 'name ' })
-          .populate({ path: 'items.product', select: 'name ' })
-          .populate({ path: 'items.variant', select: 'name ' })
+          .populate({ path: 'items.branch', select: 'name' })
+          .populate({ path: 'items.product', select: 'name galleryImages' })
+          .populate({ path: 'items.variant', select: 'name memory color' })
           .sort({ createdAt: -1 });
 
       case RolesUser.Staff:
         return this.orderModel
           .find({ branch: user.branch })
-          .populate({ path: 'items.branch', select: 'name ' })
-          .populate({ path: 'items.product', select: 'name ' })
-          .populate({ path: 'items.variant', select: 'name ' })
+          .populate({ path: 'items.branch', select: 'name' })
+          .populate({ path: 'items.product', select: 'name galleryImages' })
+          .populate({ path: 'items.variant', select: 'name memory color' })
           .sort({ createdAt: -1 });
 
       default:

@@ -1,34 +1,113 @@
 import { formatCurrency } from '@/helpers';
 import {
-  EnvironmentOutlined,
-  UserOutlined,
-  PhoneOutlined,
-  ShopOutlined,
-  CreditCardOutlined,
-  CalendarOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  ExclamationCircleOutlined,
-} from '@ant-design/icons';
+  LuMapPin,
+  LuUser,
+  LuCircleCheck,
+  LuCircleX,
+  LuCircleAlert,
+  LuFileText,
+  LuShoppingBag,
+  LuSlidersHorizontal,
+  LuImage,
+  LuCopy,
+  LuCheck,
+  LuCalendar,
+} from 'react-icons/lu';
 import {
   Modal,
   Button,
   Steps,
-  Descriptions,
-  Typography,
   Select,
   Table,
-  Input,
-  Divider,
-  Card,
-  Row,
-  Col,
-  Tag,
   Space,
   Alert,
-  message,
+  Tooltip,
 } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import dayjs from 'dayjs';
+import { useAppContext } from '@/contexts';
+
+const { Option } = Select;
+
+const STATUS_META = {
+  PENDING: { label: 'Chờ xử lý', tone: 'amber' },
+  PROCESSING: { label: 'Đang xử lý', tone: 'sky' },
+  CONFIRMED: { label: 'Đã xác nhận', tone: 'indigo' },
+  SHIPPING: { label: 'Đang giao hàng', tone: 'violet' },
+  DELIVERED: { label: 'Đã giao hàng', tone: 'emerald' },
+  RETURN_REQUESTED: { label: 'Yêu cầu trả hàng', tone: 'orange' },
+  CANCELLED: { label: 'Đã hủy', tone: 'rose' },
+  RETURNED: { label: 'Đã trả hàng', tone: 'slate' },
+};
+
+const PAYMENT_STATUS_META = {
+  PENDING: { label: 'Chờ thanh toán', tone: 'amber' },
+  COMPLETED: { label: 'Đã thanh toán', tone: 'emerald' },
+  FAILED: { label: 'Thanh toán thất bại', tone: 'rose' },
+  CANCELLED: { label: 'Đã hủy', tone: 'slate' },
+  REFUNDED: { label: 'Đã hoàn tiền', tone: 'blue' },
+};
+
+const ALLOWED_NEXT_STATUSES = {
+  PENDING: [
+    { value: 'PROCESSING', label: 'Đang xử lý' },
+    { value: 'CONFIRMED', label: 'Đã xác nhận' },
+    { value: 'CANCELLED', label: 'Đã hủy' },
+  ],
+  PROCESSING: [
+    { value: 'CONFIRMED', label: 'Đã xác nhận' },
+    { value: 'CANCELLED', label: 'Đã hủy' },
+  ],
+  CONFIRMED: [{ value: 'SHIPPING', label: 'Đang giao hàng' }],
+  SHIPPING: [{ value: 'DELIVERED', label: 'Đã giao hàng' }],
+  DELIVERED: [],
+  CANCELLED: [],
+  RETURNED: [],
+  RETURN_REQUESTED: [],
+};
+
+const PAYMENT_METHOD_LABELS = {
+  cash: 'Thanh toán tiền mặt',
+  vnpay: 'VNPay',
+  momo: 'Ví MoMo',
+  bank: 'Chuyển khoản ngân hàng',
+  bank_transfer: 'Chuyển khoản ngân hàng',
+  cod: 'Thanh toán khi nhận hàng (COD)',
+};
+
+const formatModalItemMeta = (item) => {
+  const variantName = item.variant?.name?.trim() || '';
+  const colorName = item.variantColor?.trim() || '';
+  if (
+    variantName &&
+    colorName &&
+    variantName.toLowerCase().includes(colorName.toLowerCase())
+  ) {
+    return variantName;
+  }
+  return [variantName, colorName].filter(Boolean).join(' · ') || 'Mặc định';
+};
+
+const groupModalItems = (items = []) => {
+  const map = new Map();
+  items.forEach((item) => {
+    const productId = item.product?._id || item.product || '';
+    const variantId = item.variant?._id || item.variant || '';
+    const color = (item.variantColor || item.color || '').trim().toLowerCase();
+    const price = Number(item.price || 0);
+    const key = `${productId}::${variantId}::${color}::${price}`;
+
+    if (map.has(key)) {
+      map.get(key).quantity += Number(item.quantity || 0);
+    } else {
+      map.set(key, {
+        ...item,
+        quantity: Number(item.quantity || 0),
+      });
+    }
+  });
+  return Array.from(map.values());
+};
 
 const OrderDetailsModal = ({
   visible,
@@ -36,11 +115,12 @@ const OrderDetailsModal = ({
   order,
   onUpdate,
   onConfirmReturn,
+  getItemThumbnail,
   loading,
 }) => {
+  const { message } = useAppContext();
   const [editableOrder, setEditableOrder] = useState(null);
-  const { Text, Title } = Typography;
-  const { Option } = Select;
+  const [copiedKey, setCopiedKey] = useState(null);
 
   useEffect(() => {
     if (order) {
@@ -48,61 +128,67 @@ const OrderDetailsModal = ({
     }
   }, [order]);
 
+  const groupedItems = useMemo(
+    () => groupModalItems(editableOrder?.items || []),
+    [editableOrder?.items],
+  );
+
+  const totalUnits = useMemo(
+    () => groupedItems.reduce((sum, item) => sum + (item.quantity || 0), 0),
+    [groupedItems],
+  );
+
   if (!editableOrder) return null;
 
-  const STATUS_OPTIONS = [
-    { value: 'PENDING', label: 'Chờ xử lý', color: 'orange' },
-    { value: 'PROCESSING', label: 'Đang xử lý', color: 'cyan' },
-    { value: 'CONFIRMED', label: 'Đã xác nhận', color: 'blue' },
-    { value: 'SHIPPING', label: 'Đang giao hàng', color: 'purple' },
-    { value: 'DELIVERED', label: 'Đã giao hàng', color: 'green' },
-    { value: 'CANCELLED', label: 'Đã hủy', color: 'red' },
-    { value: 'RETURNED', label: 'Đã trả hàng', color: 'gray' },
-  ];
-
-  const PAYMENT_STATUS_OPTIONS = [
-    { value: 'PENDING', label: 'Đang chờ thanh toán', color: 'orange' },
-    { value: 'COMPLETED', label: 'Đã thanh toán', color: 'green' },
-    { value: 'FAILED', label: 'Thanh toán thất bại', color: 'red' },
-    { value: 'CANCELLED', label: 'Đã hủy', color: 'gray' },
-    { value: 'REFUNDED', label: 'Đã hoàn tiền', color: 'blue' },
-  ];
-
-  const ALLOWED_NEXT_STATUSES = {
-    PENDING: [
-      { value: 'PROCESSING', label: 'Đang xử lý' },
-      { value: 'CANCELLED', label: 'Đã hủy' },
-      { value: 'CONFIRMED', label: 'Đã xác nhận' },
-    ],
-    PROCESSING: [
-      { value: 'CONFIRMED', label: 'Đã xác nhận' },
-      { value: 'CANCELLED', label: 'Đã hủy' },
-    ],
-    CONFIRMED: [{ value: 'SHIPPING', label: 'Đang giao hàng' }],
-    SHIPPING: [{ value: 'DELIVERED', label: 'Đã giao hàng' }],
-    DELIVERED: [],
-    CANCELLED: [],
-    RETURNED: [],
+  const handleCopy = async (key, text, label) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      message.success(`Đã sao chép ${label}`);
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 1500);
+    } catch {
+      message.error('Không thể sao chép');
+    }
   };
 
-  const PAYMENT_METHOD_LABELS = {
-    cash: 'Thanh toán tiền mặt',
-    vnpay: 'Thanh toán qua VNPay',
-    bank_transfer: 'Thanh toán qua chuyển khoản',
-    cod: 'Thanh toán khi nhận hàng',
+  const currentStatusMeta = STATUS_META[editableOrder.status] || {
+    label: editableOrder.status,
+    tone: 'slate',
   };
+
+  const paymentMeta = PAYMENT_STATUS_META[editableOrder.paymentStatus] || {
+    label: editableOrder.paymentStatus || '—',
+    tone: 'slate',
+  };
+
+  const nextStatuses = ALLOWED_NEXT_STATUSES[order?.status] || [];
+  const statusSelectOptions = [
+    {
+      value: order?.status,
+      label: `${STATUS_META[order?.status]?.label || order?.status} (hiện tại)`,
+    },
+    ...nextStatuses.filter((opt) => opt.value !== order?.status),
+  ];
+
+  const hasChanges =
+    editableOrder.status !== order?.status ||
+    editableOrder.paymentStatus !== order?.paymentStatus ||
+    editableOrder.paymentMethod !== order?.paymentMethod;
 
   const getStatusSteps = (status) => {
     const steps = [
-      { title: 'Tạo đơn hàng', icon: <UserOutlined /> },
-      { title: 'Xử lý đơn hàng', icon: <ExclamationCircleOutlined /> },
-      { title: 'Xác nhận đơn hàng', icon: <CheckCircleOutlined /> },
-      { title: 'Vận chuyển', icon: <EnvironmentOutlined /> },
-      { title: 'Đã nhận', icon: <CheckCircleOutlined /> },
+      { title: 'Chờ xử lý' },
+      { title: 'Đang xử lý' },
+      { title: 'Đã xác nhận' },
+      { title: 'Vận chuyển' },
+      { title: 'Đã giao' },
     ];
 
-    let current;
-    let status_type = 'process';
+    let current = 0;
+    let statusType = 'process';
 
     switch (status) {
       case 'PENDING':
@@ -119,33 +205,22 @@ const OrderDetailsModal = ({
         break;
       case 'DELIVERED':
         current = 4;
+        statusType = 'finish';
         break;
       case 'CANCELLED':
         current = 1;
-        status_type = 'error';
+        statusType = 'error';
         break;
       case 'RETURNED':
+      case 'RETURN_REQUESTED':
         current = 3;
-        status_type = 'error';
+        statusType = 'error';
         break;
       default:
         current = 0;
     }
 
-    return { steps, current, status: status_type };
-  };
-
-  const availableStatusOptions = STATUS_OPTIONS.filter((option) =>
-    ALLOWED_NEXT_STATUSES[editableOrder.status]?.some(
-      (allowed) => allowed.value === option.value,
-    ),
-  );
-
-  const getStatusColor = (status) => {
-    return (
-      STATUS_OPTIONS.find((option) => option.value === status)?.color ||
-      'default'
-    );
+    return { steps, current, status: statusType };
   };
 
   const handleSave = () => {
@@ -154,361 +229,359 @@ const OrderDetailsModal = ({
       paymentStatus: editableOrder.paymentStatus,
       paymentMethod: editableOrder.paymentMethod,
     });
-    message.success('Cập nhật đơn hàng thành công!');
-    onCancel();
   };
 
   const stepInfo = getStatusSteps(editableOrder.status);
+  const branchNames = [
+    ...new Set(
+      (editableOrder.items || [])
+        .map((item) => item.branch?.name)
+        .filter(Boolean),
+    ),
+  ].join(', ');
 
   return (
     <Modal
+      className="aod-modal"
       title={
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {/* <PackageOutlined style={{ color: '#1890ff', fontSize: '20px' }} /> */}
-          <span>Chi tiết đơn hàng #{editableOrder._id.slice(-8)}</span>
-          <Tag
-            color={getStatusColor(editableOrder.status)}
-            className="p-5! rounded-2xl!"
-          >
-            {
-              STATUS_OPTIONS.find((s) => s.value === editableOrder.status)
-                ?.label
-            }
-          </Tag>
+        <div className="aod-header-wrap">
+          <div className="aod-header-main">
+            <span className="aod-header-title">
+              Đơn hàng #{editableOrder._id.slice(-8).toUpperCase()}
+            </span>
+            <span className={`ao-pill ${currentStatusMeta.tone}`}>
+              <span className="ao-pill-dot" />
+              {currentStatusMeta.label}
+            </span>
+          </div>
+          <span className="aod-header-sub">
+            <LuCalendar size={12} />
+            Đặt lúc {dayjs(editableOrder.createdAt).format('DD/MM/YYYY · HH:mm')}
+          </span>
         </div>
       }
       open={visible}
       onCancel={onCancel}
       footer={[
-        <Button key="cancel" onClick={onCancel} size="large">
+        <Button key="cancel" onClick={onCancel} className="aod-modal-cancel">
           Đóng
         </Button>,
         <Button
           key="save"
           type="primary"
           loading={loading}
+          disabled={!hasChanges}
           onClick={handleSave}
-          size="large"
+          className="ao-btn-create"
+          style={{ height: 36 }}
         >
           Lưu thay đổi
         </Button>,
       ]}
-      className="overflow-y-auto!"
-      width={1100}
-      style={{ top: 10 }}
+      width={920}
+      centered
     >
-      <div style={{}}>
-        <Card style={{ marginBottom: 20, backgroundColor: '#fafafa' }}>
+      <div className="flex flex-col gap-14">
+        {/* Progress */}
+        <div className="aod-section-card">
           <Steps
             current={stepInfo.current}
             status={stepInfo.status}
             items={stepInfo.steps}
             size="small"
           />
-        </Card>
+        </div>
 
+        {/* Return Request Alert */}
         {editableOrder.isReturned &&
           editableOrder.returnStatus === 'requested' && (
             <Alert
-              message="Yêu cầu trả hàng"
+              message="Khách hàng yêu cầu trả hàng"
               description={
                 <div>
-                  <p>
+                  <p className="mb-8">
                     <strong>Lý do:</strong>{' '}
                     {editableOrder.returnReason || 'Khách hàng không ghi lý do'}
                   </p>
-                  <div style={{ marginTop: 10 }}>
-                    <Space>
-                      <Button
-                        type="primary"
-                        icon={<CheckCircleOutlined />}
-                        onClick={() => onConfirmReturn('approved')}
-                        loading={loading}
-                      >
-                        Chấp nhận
-                      </Button>
-                      <Button
-                        danger
-                        icon={<CloseCircleOutlined />}
-                        onClick={() => onConfirmReturn('rejected')}
-                        loading={loading}
-                      >
-                        Từ chối
-                      </Button>
-                    </Space>
-                  </div>
+                  <Space>
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<LuCircleCheck size={14} />}
+                      onClick={() => onConfirmReturn('approved')}
+                      loading={loading}
+                    >
+                      Chấp nhận trả hàng
+                    </Button>
+                    <Button
+                      danger
+                      size="small"
+                      icon={<LuCircleX size={14} />}
+                      onClick={() => onConfirmReturn('rejected')}
+                      loading={loading}
+                    >
+                      Từ chối
+                    </Button>
+                  </Space>
                 </div>
               }
               type="warning"
               showIcon
-              style={{ marginBottom: 10 }}
+              icon={<LuCircleAlert size={16} />}
+              style={{ borderRadius: 10 }}
             />
           )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-          {/* Order Information */}
-          <div className="col-span-1 md:col-span-2">
-            <Card title="Thông tin đơn hàng" size="small">
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="Mã đơn hàng" span={2}>
-                  <Text
-                    code
-                    copyable={{ text: editableOrder._id }}
-                    style={{ fontSize: '14px' }}
-                  >
-                    {editableOrder._id}
-                  </Text>
-                </Descriptions.Item>
-
-                <Descriptions.Item
-                  label={
-                    <>
-                      <CalendarOutlined /> Ngày tạo
-                    </>
-                  }
+        {/* Order Info + Customer/Recipient Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-14">
+          <div className="aod-section-card">
+            <div className="aod-section-title">
+              <LuFileText size={15} style={{ color: '#64748b' }} />
+              Thông tin đơn hàng
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Mã đơn hàng</span>
+              <span className="aod-info-val">
+                <span className="font-mono text-[12.5px]">
+                  {editableOrder._id}
+                </span>
+                <Tooltip
+                  title={copiedKey === 'id' ? 'Đã sao chép' : 'Sao chép mã đơn'}
                 >
-                  {new Date(editableOrder.createdAt).toLocaleString('vi-VN')}
-                </Descriptions.Item>
-                <Descriptions.Item
-                  label={
-                    <>
-                      <CalendarOutlined /> Cập nhật lần cuối
-                    </>
-                  }
-                >
-                  {new Date(editableOrder.updatedAt).toLocaleString('vi-VN')}
-                </Descriptions.Item>
-
-                <Descriptions.Item
-                  label={
-                    <>
-                      <ShopOutlined /> Chi nhánh
-                    </>
-                  }
-                >
-                  {[
-                    ...new Set(
-                      editableOrder.items
-                        ?.map((item) => item.branch?.name)
-                        .filter(Boolean),
-                    ),
-                  ].join(', ') || 'Không có'}
-                </Descriptions.Item>
-                <Descriptions.Item
-                  label={
-                    <>
-                      <CreditCardOutlined /> Phương thức thanh toán
-                    </>
-                  }
-                >
-                  {PAYMENT_METHOD_LABELS[editableOrder.paymentMethod] ||
-                    editableOrder.paymentMethod}
-                </Descriptions.Item>
-              </Descriptions>
-            </Card>
-          </div>
-
-          {/* Customer Information */}
-          <div>
-            <Card
-              title={
-                <>
-                  <UserOutlined /> Thông tin khách hàng
-                </>
-              }
-              size="small"
-              className="h-full!"
-            >
-              <Descriptions column={1} size="small">
-                <Descriptions.Item label="Người mua">
-                  <div style={{ fontWeight: 500 }}>
-                    {editableOrder.buyer?.name || 'Không có'}
-                  </div>
-                </Descriptions.Item>
-                <Descriptions.Item label="Số điện thoại">
-                  <Text copyable>
-                    <PhoneOutlined /> {editableOrder.buyer?.phone || 'Không có'}
-                  </Text>
-                </Descriptions.Item>
-              </Descriptions>
-            </Card>
-          </div>
-
-          {/* Recipient Information */}
-          <div>
-            <Card
-              title={
-                <>
-                  <EnvironmentOutlined /> Thông tin người nhận
-                </>
-              }
-              size="small"
-              className="h-full!"
-            >
-              <Descriptions column={1} size="small">
-                <Descriptions.Item label="Người nhận">
-                  <div style={{ fontWeight: 500 }}>
-                    {editableOrder.recipient?.name || 'Không có'}
-                  </div>
-                </Descriptions.Item>
-                <Descriptions.Item label="Số điện thoại">
-                  <Text copyable>
-                    <PhoneOutlined />{' '}
-                    {editableOrder.recipient?.phone || 'Không có'}
-                  </Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="" span={2}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      width: '100%',
-                    }}
-                  >
-                    <Text style={{ fontWeight: 500, marginBottom: 4 }}>
-                      Địa chỉ giao hàng
-                    </Text>
-                    <Input.TextArea
-                      value={editableOrder.recipient?.address || ''}
-                      disabled
-                      rows={4}
-                      style={{ fontSize: '13px' }}
-                    />
-                  </div>
-                </Descriptions.Item>
-              </Descriptions>
-            </Card>
-          </div>
-
-          {/* Status Management */}
-          <div className="col-span-1 md:col-span-2">
-            <Card title="Quản lý trạng thái" size="small">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
-                <div>
-                  <div className="mb-8">
-                    <Text strong>Trạng thái đơn hàng:</Text>
-                  </div>
-                  <Select
-                    value={editableOrder.status}
-                    style={{ width: '100%' }}
-                    size="large"
-                    onChange={(value) =>
-                      setEditableOrder({ ...editableOrder, status: value })
+                  <button
+                    type="button"
+                    className="ao-copy-btn"
+                    onClick={() =>
+                      handleCopy('id', editableOrder._id, 'mã đơn hàng')
                     }
                   >
-                    {availableStatusOptions.map((option) => (
-                      <Option key={option.value} value={option.value}>
-                        <Text strong>{option.label}</Text>
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
+                    {copiedKey === 'id' ? (
+                      <LuCheck size={13} style={{ color: '#059669' }} />
+                    ) : (
+                      <LuCopy size={13} />
+                    )}
+                  </button>
+                </Tooltip>
+              </span>
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Cập nhật cuối</span>
+              <span className="aod-info-val tabular-nums">
+                {dayjs(editableOrder.updatedAt).format('DD/MM/YYYY · HH:mm')}
+              </span>
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Chi nhánh</span>
+              <span className="aod-info-val">{branchNames || 'Không có'}</span>
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Phương thức TT</span>
+              <span className="aod-info-val">
+                {PAYMENT_METHOD_LABELS[
+                  editableOrder.paymentMethod?.toLowerCase()
+                ] || editableOrder.paymentMethod}
+              </span>
+            </div>
+          </div>
 
-                <div>
-                  <div className="mb-8">
-                    <Text strong>Trạng thái thanh toán:</Text>
-                  </div>
-                  <Select
-                    value={editableOrder.paymentStatus}
-                    style={{ width: '100%' }}
-                    size="large"
-                    disabled
-                    onChange={(value) => {
-                      setEditableOrder({
-                        ...editableOrder,
-                        paymentStatus: value,
-                      });
-                    }}
+          <div className="aod-section-card">
+            <div className="aod-section-title">
+              <LuUser size={15} style={{ color: '#64748b' }} />
+              Khách hàng & Giao nhận
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Người mua</span>
+              <span className="aod-info-val">
+                {editableOrder.buyer?.name || 'Khách lẻ'}
+              </span>
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Số điện thoại</span>
+              <span className="aod-info-val tabular-nums">
+                <span>{editableOrder.buyer?.phone || '—'}</span>
+                {editableOrder.buyer?.phone && (
+                  <Tooltip
+                    title={
+                      copiedKey === 'phone' ? 'Đã sao chép' : 'Sao chép SĐT'
+                    }
                   >
-                    {PAYMENT_STATUS_OPTIONS.map((option) => (
-                      <Option key={option.value} value={option.value}>
-                        <Text strong>{option.label}</Text>
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-            </Card>
+                    <button
+                      type="button"
+                      className="ao-copy-btn"
+                      onClick={() =>
+                        handleCopy(
+                          'phone',
+                          editableOrder.buyer.phone,
+                          'số điện thoại',
+                        )
+                      }
+                    >
+                      {copiedKey === 'phone' ? (
+                        <LuCheck size={13} style={{ color: '#059669' }} />
+                      ) : (
+                        <LuCopy size={13} />
+                      )}
+                    </button>
+                  </Tooltip>
+                )}
+              </span>
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">Người nhận</span>
+              <span className="aod-info-val">
+                {editableOrder.recipient?.name || '—'}
+                {editableOrder.recipient?.phone
+                  ? ` · ${editableOrder.recipient.phone}`
+                  : ''}
+              </span>
+            </div>
+            <div className="aod-info-row">
+              <span className="aod-info-label">
+                <LuMapPin size={13} />
+                Địa chỉ giao
+              </span>
+              <span className="aod-info-val">
+                {editableOrder.recipient?.address || '—'}
+              </span>
+            </div>
           </div>
         </div>
 
-        <Divider
-          orientation="left"
-          style={{ fontSize: '16px', fontWeight: 600 }}
-        >
-          Sản phẩm đặt hàng
-        </Divider>
+        {/* Status Management */}
+        <div className="aod-section-card">
+          <div className="aod-section-title">
+            <LuSlidersHorizontal size={15} style={{ color: '#64748b' }} />
+            Xử lý trạng thái đơn hàng
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-14 items-end">
+            <div>
+              <div className="aod-field-label">Trạng thái đơn hàng</div>
+              <Select
+                value={editableOrder.status}
+                className="w-full aod-select-height"
+                disabled={nextStatuses.length === 0}
+                onChange={(value) =>
+                  setEditableOrder({ ...editableOrder, status: value })
+                }
+              >
+                {statusSelectOptions.map((option) => (
+                  <Option key={option.value} value={option.value}>
+                    {option.label}
+                  </Option>
+                ))}
+              </Select>
+            </div>
 
-        <Card>
+            <div>
+              <div className="aod-field-label">Trạng thái thanh toán</div>
+              <div className="aod-readonly-field">
+                <span className={`ao-payment-status ${paymentMeta.tone}`}>
+                  <span className="ao-payment-dot" />
+                  {paymentMeta.label}
+                </span>
+                <span className="text-[12px] font-normal text-[#94a3b8]">
+                  Tự động đồng bộ
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Order Items Table */}
+        <div className="aod-section-card is-flush">
+          <div className="aod-section-head">
+            <div className="aod-section-title">
+              <LuShoppingBag size={15} style={{ color: '#64748b' }} />
+              Sản phẩm đặt hàng
+            </div>
+            <span className="aod-count-badge">{totalUnits} sản phẩm</span>
+          </div>
+
           <Table
-            dataSource={editableOrder.items}
+            className="ao-table"
+            dataSource={groupedItems}
             pagination={false}
             size="small"
-            scroll={{ x: 600 }}
+            scroll={{ x: 560 }}
             rowKey={(record, index) =>
-              `${record.product?._id}-${record.variant?._id}-${index}`
+              `${record.product?._id}-${record.variant?._id}-${record.variantColor || ''}-${index}`
             }
             columns={[
               {
                 title: 'Sản phẩm',
-                render: (_, item) => (
-                  <div>
-                    <div style={{ fontWeight: 500, marginBottom: 4 }}>
-                      {item.product?.name || 'Không có tên'}
+                width: '48%',
+                render: (_, item) => {
+                  const thumb = getItemThumbnail ? getItemThumbnail(item) : null;
+                  return (
+                    <div className="ao-item-row">
+                      <div className="ao-item-thumb">
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={item.product?.name || 'Sản phẩm'}
+                          />
+                        ) : (
+                          <LuImage
+                            size={16}
+                            className="ao-item-thumb-placeholder"
+                          />
+                        )}
+                      </div>
+                      <div className="ao-item-info">
+                        <span className="ao-item-name">
+                          {item.product?.name || 'Sản phẩm'}
+                        </span>
+                        <span className="text-[12px] text-[#64748b] truncate">
+                          {formatModalItemMeta(item)}
+                        </span>
+                      </div>
                     </div>
-                    <Tag size="small" color="blue">
-                      {item.variant?.name || 'Không có phân loại'}
-                    </Tag>
-                  </div>
-                ),
-                width: '40%',
+                  );
+                },
               },
               {
-                title: 'Số lượng',
+                title: 'SL',
                 dataIndex: 'quantity',
                 align: 'center',
+                width: 72,
                 render: (quantity) => (
-                  <Tag color="green" style={{ fontSize: '13px' }}>
-                    {quantity}
-                  </Tag>
+                  <span className="ao-item-qty">×{quantity}</span>
                 ),
               },
               {
                 title: 'Đơn giá',
                 dataIndex: 'price',
-                render: (price) => (
-                  <Text strong style={{ color: '#1890ff' }}>
-                    {formatCurrency(price)}
-                  </Text>
-                ),
                 align: 'right',
+                render: (price) => (
+                  <span className="text-[13px] text-[#475569] tabular-nums whitespace-nowrap">
+                    {formatCurrency(price || 0)}₫
+                  </span>
+                ),
               },
               {
                 title: 'Thành tiền',
-                render: (_, item) => (
-                  <Text strong style={{ color: '#52c41a', fontSize: '14px' }}>
-                    {formatCurrency((item.price || 0) * (item.quantity || 0))}
-                  </Text>
-                ),
                 align: 'right',
+                render: (_, item) => (
+                  <span className="ao-price">
+                    {formatCurrency((item.price || 0) * (item.quantity || 0))}₫
+                  </span>
+                ),
               },
             ]}
           />
 
-          <div
-            style={{
-              marginTop: 20,
-              padding: '16px',
-              backgroundColor: '#f5f5f5',
-              borderRadius: '8px',
-              textAlign: 'right',
-            }}
-          >
-            <Title level={4} style={{ margin: 0, color: '#1890ff' }}>
-              Tổng cộng: {formatCurrency(editableOrder.totalPrice || 0)}
-            </Title>
+          <div className="aod-total-bar">
+            <span className="aod-total-meta">
+              Tổng cộng {totalUnits} sản phẩm
+            </span>
+            <div className="aod-total-right">
+              <span className="aod-total-label">Tổng thanh toán:</span>
+              <span className="aod-total-value">
+                {formatCurrency(editableOrder.totalPrice || 0)}₫
+              </span>
+            </div>
           </div>
-        </Card>
+        </div>
       </div>
     </Modal>
   );

@@ -1,42 +1,49 @@
+import { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '@/contexts';
+import { formatCurrency } from '@/helpers';
 import {
-  ShoppingCartOutlined,
-  PlusOutlined,
-  MinusOutlined,
-  DeleteOutlined,
-} from '@ant-design/icons';
+  LuShoppingBag,
+  LuPlus,
+  LuMinus,
+  LuTrash2,
+  LuUser,
+  LuPhone,
+  LuCreditCard,
+  LuStore,
+  LuPackage,
+  LuImage,
+} from 'react-icons/lu';
 import {
-  Card,
-  Col,
-  Divider,
-  Form,
   InputNumber,
   Modal,
-  Row,
   Select,
-  Typography,
   Button,
   Input,
   Table,
   Popconfirm,
   notification,
-  Tag,
-  Tooltip,
 } from 'antd';
-import get from 'lodash.get';
-import { useState } from 'react';
+
+const { Option } = Select;
+
+const PAYMENT_METHODS = [
+  { value: 'cash', label: 'Tiền mặt tại quầy' },
+  { value: 'vnpay', label: 'VNPay' },
+  { value: 'bank', label: 'Chuyển khoản ngân hàng' },
+  { value: 'cod', label: 'Thanh toán khi nhận hàng (COD)' },
+];
 
 const CreateOrderModal = ({
   visible,
   onCancel,
   onSubmit,
   loading,
-  productsInInventory,
+  productsInInventory = [],
+  branches = [],
   user,
-  products,
+  products = [],
 }) => {
   const { message } = useAppContext();
-  const [form] = Form.useForm();
   const [orderData, setOrderData] = useState({
     name: '',
     phone: '',
@@ -44,139 +51,94 @@ const CreateOrderModal = ({
     paymentMethod: 'cash',
     branch: user?.branch,
   });
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [selectedVariant, setSelectedVariant] = useState(null);
+  const [selectedInventory, setSelectedInventory] = useState(null);
+  const [selectedVariantId, setSelectedVariantId] = useState(null);
   const [selectedColor, setSelectedColor] = useState(null);
   const [quantity, setQuantity] = useState(1);
 
-  const { Option } = Select;
-  const { Text } = Typography;
+  const currentBranch = useMemo(
+    () => branches.find((b) => b._id === user?.branch),
+    [branches, user?.branch],
+  );
 
-  const PAYMENT_METHODS = [
-    { value: 'cash', label: 'Thanh toán tiền mặt' },
-    { value: 'vnpay', label: 'Thanh toán qua VNPAY' },
-    { value: 'bank', label: 'Thanh toán qua chuyển khoản' },
-    { value: 'cod', label: 'Thanh toán khi nhận hàng' },
-  ];
+  // Deduplicate variants per product inventory (since inventory.variants stores 1 entry per variant+color)
+  const uniqueVariants = useMemo(() => {
+    if (!selectedInventory?.variants) return [];
+    const map = new Map();
+    selectedInventory.variants.forEach((v) => {
+      const id = v.variantId?._id;
+      if (!id) return;
+      if (!map.has(id)) {
+        map.set(id, {
+          id,
+          name: v.variantId?.name || 'Mặc định',
+          totalStock: Number(v.stock || 0),
+        });
+      } else {
+        map.get(id).totalStock += Number(v.stock || 0);
+      }
+    });
+    return Array.from(map.values());
+  }, [selectedInventory]);
 
-  // Hàm format tiền tệ (giả sử có sẵn)
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-    }).format(amount);
-  };
+  // Matched full product record (for price, colorHex, images)
+  const matchedProduct = useMemo(() => {
+    const productId = selectedInventory?.product?._id;
+    if (!productId) return null;
+    return products.find((p) => p._id === productId) || null;
+  }, [products, selectedInventory]);
 
-  const addProductToCart = () => {
-    if (
-      !selectedProduct ||
-      !selectedVariant ||
-      !selectedColor ||
-      quantity <= 0
-    ) {
-      notification.warning({
-        message: 'Thông tin chưa đầy đủ',
-        description:
-          'Vui lòng chọn sản phẩm, phân loại, màu sắc và nhập số lượng hợp lệ.',
-        duration: 4,
-      });
-      return;
-    }
-
-    const existingItemIndex = orderData.items.findIndex(
-      (item) =>
-        item.product === selectedProduct._id &&
-        item.variant === selectedVariant._id &&
-        item.variantColor === selectedColor,
+  const matchedVariantDoc = useMemo(() => {
+    if (!matchedProduct || !selectedVariantId) return null;
+    return (
+      matchedProduct.variants?.find((v) => v._id === selectedVariantId) || null
     );
+  }, [matchedProduct, selectedVariantId]);
 
-    let newItems;
-    if (existingItemIndex >= 0) {
-      newItems = [...orderData.items];
-      newItems[existingItemIndex].quantity += quantity;
-    } else {
-      const newItem = {
-        product: selectedProduct._id,
-        productName: selectedProduct.product.name,
-        variant: selectedVariant.variantId._id,
-        variantColor: selectedColor,
-        variantName: selectedVariant.variantId.name,
-        quantity: quantity,
-        price: getPriceForSelectedVariant,
-        branch: user?.branch,
-      };
+  // Colors available for selected variant with stock & hex
+  const availableColors = useMemo(() => {
+    if (!selectedInventory?.variants || !selectedVariantId) return [];
+    return selectedInventory.variants
+      .filter((v) => v.variantId?._id === selectedVariantId && v.variantColor)
+      .map((v) => {
+        const colorDoc = matchedVariantDoc?.color?.find(
+          (c) =>
+            (c.colorName || '').trim().toLowerCase() ===
+            (v.variantColor || '').trim().toLowerCase(),
+        );
+        return {
+          colorName: v.variantColor,
+          colorHex: colorDoc?.colorHex || '#cbd5e1',
+          image:
+            colorDoc?.images?.[0] ||
+            matchedProduct?.galleryImages?.[0] ||
+            matchedVariantDoc?.color?.[0]?.images?.[0] ||
+            null,
+          stock: Number(v.stock || 0),
+        };
+      });
+  }, [selectedInventory, selectedVariantId, matchedVariantDoc, matchedProduct]);
 
-      newItems = [...orderData.items, newItem];
+  const selectedColorInfo = useMemo(
+    () => availableColors.find((c) => c.colorName === selectedColor) || null,
+    [availableColors, selectedColor],
+  );
+
+  const selectedVariantPrice = useMemo(() => {
+    if (!matchedVariantDoc) return 0;
+    const basePrice = Number(matchedVariantDoc.price || 0);
+    const discount = Number(matchedProduct?.discount || 0);
+    if (discount > 0 && discount < 100) {
+      return Math.round(basePrice * (1 - discount / 100));
     }
+    return basePrice;
+  }, [matchedVariantDoc, matchedProduct]);
 
-    setOrderData({ ...orderData, items: newItems });
-    setSelectedProduct(null);
-    setSelectedVariant(null);
+  const resetPicker = () => {
+    setSelectedInventory(null);
+    setSelectedVariantId(null);
     setSelectedColor(null);
     setQuantity(1);
-    message.success('Sản phẩm đã được thêm vào đơn hàng');
-  };
-
-  const removeProductFromCart = (index) => {
-    const newItems = orderData.items.filter((_, i) => i !== index);
-    setOrderData({ ...orderData, items: newItems });
-  };
-
-  const updateCartItemQuantity = (index, newQuantity) => {
-    if (newQuantity <= 0) {
-      removeProductFromCart(index);
-      return;
-    }
-
-    const newItems = [...orderData.items];
-    newItems[index].quantity = newQuantity;
-    setOrderData({ ...orderData, items: newItems });
-  };
-
-  const calculateTotal = () => {
-    return orderData.items.reduce((total, item) => {
-      return total + item.price * item.quantity;
-    }, 0);
-  };
-
-  const handleSubmit = () => {
-    if (!orderData.phone) {
-      notification.warning({
-        message: 'Thiếu thông tin bắt buộc',
-        description: 'Vui lòng nhập số điện thoại khách hàng.',
-        duration: 4,
-      });
-      return;
-    }
-
-    if (orderData.items.length === 0) {
-      notification.warning({
-        message: 'Giỏ hàng trống',
-        description: 'Vui lòng thêm ít nhất một sản phẩm vào đơn hàng.',
-        duration: 4,
-      });
-      return;
-    }
-
-    // Tính tổng tiền và thêm vào orderData
-    const finalOrderData = {
-      ...orderData,
-      totalPrice: calculateTotal(),
-      recipient: {
-        name: orderData.name || 'Khách hàng',
-        phone: orderData.phone,
-        address: user?.branch?.address || '',
-        note: '',
-      },
-      buyer: {
-        name: orderData.name || 'Khách hàng',
-        phone: orderData.phone,
-        address: user?.branch?.address || '',
-      },
-      source: 'counter', // Đơn hàng tại quầy
-    };
-
-    onSubmit(finalOrderData);
   };
 
   const resetForm = () => {
@@ -187,37 +149,202 @@ const CreateOrderModal = ({
       paymentMethod: 'cash',
       branch: user?.branch,
     });
-    setSelectedProduct(null);
-    setSelectedVariant(null);
-    setSelectedColor(null);
-    setQuantity(1);
+    resetPicker();
   };
-  const variantColors =
-    selectedProduct?.variants
-      ?.filter((v) => v.variantId._id === selectedVariant?.variantId._id)
-      ?.map((v) => v.variantColor) || [];
-  const getPriceForSelectedVariant =
-    products
-      ?.find((p) => p._id === selectedProduct?.product?._id)
-      ?.variants?.find((v) => v._id === selectedVariant?.variantId._id)
-      ?.price || 0;
+
+  const handleClose = () => {
+    onCancel();
+    resetForm();
+  };
+
+  useEffect(() => {
+    if (!visible) {
+      setOrderData({
+        name: '',
+        phone: '',
+        items: [],
+        paymentMethod: 'cash',
+        branch: user?.branch,
+      });
+      setSelectedInventory(null);
+      setSelectedVariantId(null);
+      setSelectedColor(null);
+      setQuantity(1);
+    }
+  }, [visible, user?.branch]);
+
+  const addProductToCart = () => {
+    if (
+      !selectedInventory ||
+      !selectedVariantId ||
+      !selectedColor ||
+      quantity <= 0
+    ) {
+      notification.warning({
+        message: 'Thông tin chưa đầy đủ',
+        description:
+          'Vui lòng chọn sản phẩm, phân loại, màu sắc và số lượng hợp lệ.',
+        duration: 4,
+      });
+      return;
+    }
+
+    const productId = selectedInventory.product?._id;
+    const variantObj = uniqueVariants.find((v) => v.id === selectedVariantId);
+    const maxStock = selectedColorInfo?.stock ?? 0;
+
+    if (maxStock <= 0) {
+      notification.warning({
+        message: 'Sản phẩm đã hết hàng',
+        description: 'Màu sắc này hiện không còn tồn kho tại chi nhánh.',
+        duration: 4,
+      });
+      return;
+    }
+
+    const existingItemIndex = orderData.items.findIndex(
+      (item) =>
+        item.product === productId &&
+        item.variant === selectedVariantId &&
+        item.variantColor === selectedColor,
+    );
+
+    const existingQty =
+      existingItemIndex >= 0 ? orderData.items[existingItemIndex].quantity : 0;
+
+    if (existingQty + quantity > maxStock) {
+      notification.warning({
+        message: 'Vượt quá tồn kho chi nhánh',
+        description: `Tồn kho hiện có ${maxStock} sản phẩm (đã chọn ${existingQty}).`,
+        duration: 4,
+      });
+      return;
+    }
+
+    let newItems;
+    if (existingItemIndex >= 0) {
+      newItems = orderData.items.map((item, idx) =>
+        idx === existingItemIndex
+          ? { ...item, quantity: item.quantity + quantity }
+          : item,
+      );
+    } else {
+      newItems = [
+        ...orderData.items,
+        {
+          product: productId,
+          productName: selectedInventory.product?.name || 'Sản phẩm',
+          variant: selectedVariantId,
+          variantName: variantObj?.name || 'Mặc định',
+          variantColor: selectedColor,
+          colorHex: selectedColorInfo?.colorHex || '#cbd5e1',
+          thumbnail: selectedColorInfo?.image || null,
+          maxStock,
+          quantity,
+          price: selectedVariantPrice,
+          branch: user?.branch,
+        },
+      ];
+    }
+
+    setOrderData((prev) => ({ ...prev, items: newItems }));
+    resetPicker();
+    message.success('Đã thêm sản phẩm vào đơn hàng');
+  };
+
+  const removeProductFromCart = (index) => {
+    setOrderData((prev) => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateCartItemQuantity = (index, newQuantity) => {
+    if (newQuantity <= 0) {
+      removeProductFromCart(index);
+      return;
+    }
+    const target = orderData.items[index];
+    if (target?.maxStock && newQuantity > target.maxStock) {
+      message.warning(`Tồn kho tối đa là ${target.maxStock} sản phẩm`);
+      return;
+    }
+    setOrderData((prev) => ({
+      ...prev,
+      items: prev.items.map((item, idx) =>
+        idx === index ? { ...item, quantity: newQuantity } : item,
+      ),
+    }));
+  };
+
+  const totalUnits = useMemo(
+    () => orderData.items.reduce((sum, item) => sum + item.quantity, 0),
+    [orderData.items],
+  );
+
+  const totalAmount = useMemo(
+    () =>
+      orderData.items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+      ),
+    [orderData.items],
+  );
+
+  const handleSubmit = () => {
+    if (!orderData.phone.trim()) {
+      notification.warning({
+        message: 'Thiếu số điện thoại',
+        description: 'Vui lòng nhập số điện thoại khách hàng.',
+        duration: 4,
+      });
+      return;
+    }
+
+    if (orderData.items.length === 0) {
+      notification.warning({
+        message: 'Chưa có sản phẩm',
+        description: 'Vui lòng thêm ít nhất một sản phẩm vào đơn hàng.',
+        duration: 4,
+      });
+      return;
+    }
+
+    const finalOrderData = {
+      ...orderData,
+      name: orderData.name.trim() || 'Khách lẻ',
+      phone: orderData.phone.trim(),
+      branch: user?.branch,
+      totalPrice: totalAmount,
+      source: 'counter',
+    };
+
+    onSubmit(finalOrderData);
+  };
 
   return (
     <Modal
-      title="Tạo Đơn Hàng Tại Quầy"
+      className="aod-modal"
+      title={
+        <div className="aod-header-wrap">
+          <div className="aod-header-main">
+            <span className="aod-header-title">Tạo đơn hàng tại quầy</span>
+            {currentBranch?.name && (
+              <span className="aod-branch-pill">
+                <LuStore size={12} />
+                {currentBranch.name}
+              </span>
+            )}
+          </div>
+          <span className="aod-header-sub">
+            Lập hóa đơn bán trực tiếp và tự động trừ tồn kho tại chi nhánh
+          </span>
+        </div>
+      }
       open={visible}
-      onCancel={() => {
-        onCancel();
-        resetForm();
-      }}
+      onCancel={handleClose}
       footer={[
-        <Button
-          key="cancel"
-          onClick={() => {
-            onCancel();
-            resetForm();
-          }}
-        >
+        <Button key="cancel" onClick={handleClose} className="aod-modal-cancel">
           Hủy
         </Button>,
         <Button
@@ -225,307 +352,377 @@ const CreateOrderModal = ({
           type="primary"
           loading={loading}
           onClick={handleSubmit}
+          className="ao-btn-create"
+          style={{ height: 36 }}
         >
-          Tạo Đơn Hàng
+          Tạo đơn hàng
         </Button>,
       ]}
-      width={1000}
+      width={940}
+      centered
     >
-      <div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16 mb-16">
-          <div>
-            <div className="mb-8">
-              <Text strong>Khách hàng</Text>
-            </div>
-            <Input
-              placeholder="Nhập tên khách hàng"
-              value={orderData.name}
-              onChange={(e) =>
-                setOrderData({ ...orderData, name: e.target.value })
-              }
-            />
+      <div className="flex flex-col gap-14">
+        {/* Section 1: Customer & Payment */}
+        <div className="aod-section-card">
+          <div className="aod-section-title">
+            <LuUser size={15} style={{ color: '#64748b' }} />
+            Thông tin khách hàng & Thanh toán
           </div>
-          <div>
-            <div className="mb-8">
-              <Text strong>Số điện thoại</Text>
-              <Text className="text-[#ff4d4f]"> *</Text>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div>
+              <label className="aod-field-label">Tên khách hàng</label>
+              <Input
+                className="aod-input-height"
+                placeholder="VD: Nguyễn Văn A (mặc định Khách lẻ)"
+                prefix={<LuUser size={14} style={{ color: '#94a3b8' }} />}
+                value={orderData.name}
+                onChange={(e) =>
+                  setOrderData((prev) => ({ ...prev, name: e.target.value }))
+                }
+              />
             </div>
-            <Input
-              placeholder="Nhập số điện thoại"
-              value={orderData.phone}
-              onChange={(e) =>
-                setOrderData({ ...orderData, phone: e.target.value })
-              }
-            />
-          </div>
-          <div>
-            <div className="mb-8">
-              <Text strong>Phương thức thanh toán</Text>
+
+            <div>
+              <label className="aod-field-label">
+                Số điện thoại <span className="aod-field-required">*</span>
+              </label>
+              <Input
+                className="aod-input-height"
+                placeholder="Nhập số điện thoại"
+                prefix={<LuPhone size={14} style={{ color: '#94a3b8' }} />}
+                value={orderData.phone}
+                onChange={(e) =>
+                  setOrderData((prev) => ({ ...prev, phone: e.target.value }))
+                }
+              />
             </div>
-            <Select
-              className="w-full"
-              value={orderData.paymentMethod}
-              onChange={(value) =>
-                setOrderData({ ...orderData, paymentMethod: value })
-              }
-            >
-              {PAYMENT_METHODS.map((method) => (
-                <Option key={method.value} value={method.value}>
-                  {method.label}
-                </Option>
-              ))}
-            </Select>
+
+            <div>
+              <label className="aod-field-label">
+                <LuCreditCard size={13} style={{ color: '#64748b' }} />
+                Phương thức thanh toán
+              </label>
+              <Select
+                className="w-full aod-select-height"
+                value={orderData.paymentMethod}
+                onChange={(value) =>
+                  setOrderData((prev) => ({ ...prev, paymentMethod: value }))
+                }
+              >
+                {PAYMENT_METHODS.map((method) => (
+                  <Option key={method.value} value={method.value}>
+                    {method.label}
+                  </Option>
+                ))}
+              </Select>
+            </div>
           </div>
         </div>
 
-        <Divider>Chọn sản phẩm</Divider>
+        {/* Section 2: Product Picker */}
+        <div className="aod-section-card">
+          <div className="aod-section-title">
+            <LuPackage size={15} style={{ color: '#64748b' }} />
+            Chọn sản phẩm trong kho chi nhánh
+          </div>
 
-        <Card size="small" className="mb-16 bg-[#fafafa]">
-          <div className="grid grid-cols-12 gap-10 items-end">
+          <div className="grid grid-cols-12 gap-12 items-end">
             <div className="col-span-12 md:col-span-6">
-              <div className="mb-8">
-                <Text strong>Sản phẩm</Text>
-                <Text className="text-[#ff4d4f]"> *</Text>
-              </div>
+              <label className="aod-field-label">
+                Sản phẩm <span className="aod-field-required">*</span>
+              </label>
               <Select
                 showSearch
-                placeholder="Tìm và chọn sản phẩm"
-                className="w-full"
-                value={selectedProduct?.product?._id}
+                optionFilterProp="label"
+                placeholder="Tìm và chọn sản phẩm..."
+                className="w-full aod-select-height"
+                value={selectedInventory?.product?._id}
                 onChange={(value) => {
-                  const product = productsInInventory?.find(
-                    (inv) => inv.product?._id === value,
+                  const inv = productsInInventory.find(
+                    (item) => item.product?._id === value,
                   );
-
-                  setSelectedProduct(product);
-                  setSelectedVariant(null);
+                  setSelectedInventory(inv || null);
+                  setSelectedVariantId(null);
                   setSelectedColor(null);
+                  setQuantity(1);
                 }}
               >
-                {productsInInventory?.map((inventory) => (
-                  <Option key={inventory._id} value={inventory.product?._id}>
-                    {inventory.product?.name}
+                {productsInInventory.map((inv) => (
+                  <Option
+                    key={inv._id}
+                    value={inv.product?._id}
+                    label={inv.product?.name || ''}
+                  >
+                    {inv.product?.name}
                   </Option>
                 ))}
               </Select>
             </div>
 
             <div className="col-span-12 md:col-span-6">
-              <div className="mb-8">
-                <Text strong>Phân loại</Text>
-                <Text className="text-[#ff4d4f]"> *</Text>
-              </div>
+              <label className="aod-field-label">
+                Phân loại <span className="aod-field-required">*</span>
+              </label>
               <Select
-                placeholder="Chọn biến thể"
-                className="w-full"
-                value={selectedVariant?.variantId?._id}
+                placeholder="Chọn phiên bản"
+                className="w-full aod-select-height"
+                value={selectedVariantId}
+                disabled={!selectedInventory}
                 onChange={(value) => {
-                  const variant = selectedProduct?.variants?.find(
-                    (v) => v.variantId._id === value,
-                  );
-
-                  setSelectedVariant(variant);
+                  setSelectedVariantId(value);
                   setSelectedColor(null);
+                  setQuantity(1);
                 }}
-                disabled={!selectedProduct}
               >
-                {selectedProduct?.variants?.map((variant) => (
-                  <Option
-                    key={variant.variantId._id}
-                    value={variant.variantId._id}
-                  >
-                    <Tooltip title={variant.variantId.description}>
-                      {variant.variantId.name}
-                    </Tooltip>
+                {uniqueVariants.map((variant) => (
+                  <Option key={variant.id} value={variant.id}>
+                    <div className="flex items-center justify-between gap-8">
+                      <span className="truncate">{variant.name}</span>
+                      <span className="text-[11.5px] text-[#94a3b8] shrink-0">
+                        Tồn: {variant.totalStock}
+                      </span>
+                    </div>
                   </Option>
                 ))}
               </Select>
             </div>
 
             <div className="col-span-12 md:col-span-4">
-              <div className="mb-8">
-                <Text strong>Màu sắc</Text>
-                <Text className="text-[#ff4d4f]"> *</Text>
-              </div>
+              <label className="aod-field-label">
+                Màu sắc <span className="aod-field-required">*</span>
+              </label>
               <Select
-                placeholder="Chọn màu"
-                className="w-full"
+                placeholder="Chọn màu sắc"
+                className="w-full aod-select-height"
                 value={selectedColor}
-                onChange={(value) => setSelectedColor(value)}
-                disabled={!selectedVariant}
+                disabled={!selectedVariantId}
+                onChange={(value) => {
+                  setSelectedColor(value);
+                  setQuantity(1);
+                }}
               >
-                {variantColors.map((color) => (
-                  <Option key={color} value={color}>
-                    <div className="flex items-center gap-8">
-                      <div
-                        className="w-16 h-16 rounded-full border border-[#d9d9d9]"
-                        style={{ backgroundColor: color?.toLowerCase() }}
-                      />
-                      {color}
+                {availableColors.map((color) => (
+                  <Option
+                    key={color.colorName}
+                    value={color.colorName}
+                    disabled={color.stock <= 0}
+                  >
+                    <div className="flex items-center justify-between gap-8">
+                      <span className="inline-flex items-center gap-6 truncate">
+                        <span
+                          className="aoc-color-swatch"
+                          style={{ backgroundColor: color.colorHex }}
+                        />
+                        <span className="truncate">{color.colorName}</span>
+                      </span>
+                      <span className="text-[11.5px] text-[#94a3b8] shrink-0">
+                        {color.stock > 0 ? `Tồn: ${color.stock}` : 'Hết hàng'}
+                      </span>
                     </div>
                   </Option>
                 ))}
               </Select>
             </div>
 
-            <div className="col-span-12 md:col-span-3">
-              <div className="mb-8">
-                <Text strong>Số lượng</Text>
-                <Text className="text-[#ff4d4f]"> *</Text>
-              </div>
+            <div className="col-span-5 md:col-span-2">
+              <label className="aod-field-label">
+                Số lượng <span className="aod-field-required">*</span>
+              </label>
               <InputNumber
                 min={1}
-                className="w-full"
+                max={selectedColorInfo?.stock || undefined}
+                className="w-full aod-input-height flex! items-center!"
                 value={quantity}
                 onChange={(value) => setQuantity(value || 1)}
               />
             </div>
 
-            <div className="col-span-12 md:col-span-3">
-              <div className="mb-8">
-                <Text strong>Giá bán</Text>
+            <div className="col-span-7 md:col-span-3">
+              <label className="aod-field-label">Đơn giá bán</label>
+              <div className="aod-readonly-field">
+                <span>
+                  {selectedVariantPrice > 0
+                    ? `${formatCurrency(selectedVariantPrice)}₫`
+                    : '0₫'}
+                </span>
               </div>
-              <Input
-                value={formatCurrency(getPriceForSelectedVariant) || '0'}
-                disabled
-                className="w-full"
-              />
             </div>
 
-            <div className="col-span-12 md:col-span-2">
+            <div className="col-span-12 md:col-span-3">
               <Button
-                type="primary"
-                icon={<PlusOutlined />}
+                className="w-full aoc-btn-add"
+                icon={<LuPlus size={15} />}
                 onClick={addProductToCart}
                 disabled={
-                  !selectedProduct || !selectedVariant || !selectedColor
+                  !selectedInventory || !selectedVariantId || !selectedColor
                 }
-                className="w-full"
-              />
+              >
+                Thêm vào đơn
+              </Button>
             </div>
           </div>
-        </Card>
+        </div>
 
-        <Divider>Giỏ hàng ({orderData.items.length} sản phẩm)</Divider>
-
-        {orderData.items.length === 0 ? (
-          <div className="text-center py-[40px] text-[#999]">
-            <ShoppingCartOutlined className="text-[48px] mb-16" />
-            <div>Chưa có sản phẩm nào trong giỏ hàng</div>
-            <div>Vui lòng chọn sản phẩm ở trên để thêm vào đơn hàng</div>
+        {/* Section 3: Order Cart */}
+        <div className="aod-section-card is-flush">
+          <div className="aod-section-head">
+            <div className="aod-section-title">
+              <LuShoppingBag size={15} style={{ color: '#64748b' }} />
+              Sản phẩm trong đơn
+            </div>
+            <span className="aod-count-badge">{totalUnits} sản phẩm</span>
           </div>
-        ) : (
-          <Table
-            dataSource={orderData.items}
-            pagination={false}
-            size="small"
-            scroll={{ x: 600 }}
-            rowKey={(record, index) =>
-              `${record.product}-${record.variant}-${record.variantColor}-${index}`
-            }
-            columns={[
-              {
-                title: 'Sản phẩm',
-                render: (_, item) => (
-                  <div>
-                    <div className="font-medium">{item.productName}</div>
-                    <div className="text-[12px] text-[#666] flex items-center gap-8">
-                      <span>{item.variantName}</span>
-                      <Tag color={item.variantColor?.toLowerCase()}>
-                        <div className="flex items-center gap-4">
-                          <div
-                            className="w-10 h-10 rounded-full border border-white"
-                            style={{
-                              backgroundColor: item.variantColor?.toLowerCase(),
-                            }}
-                          />
-                          {item.variantColor}
+
+          {orderData.items.length === 0 ? (
+            <div className="aoc-empty">
+              <div className="aoc-empty-icon">
+                <LuShoppingBag size={20} />
+              </div>
+              <div className="aoc-empty-title">
+                Chưa có sản phẩm nào trong đơn
+              </div>
+              <div className="aoc-empty-desc">
+                Chọn sản phẩm, phiên bản và màu sắc ở phía trên rồi nhấn &ldquo;Thêm vào đơn&rdquo;
+              </div>
+            </div>
+          ) : (
+            <>
+              <Table
+                className="ao-table"
+                dataSource={orderData.items}
+                pagination={false}
+                size="small"
+                scroll={{ x: 600 }}
+                rowKey={(record) =>
+                  `${record.product}-${record.variant}-${record.variantColor}`
+                }
+                columns={[
+                  {
+                    title: 'Sản phẩm',
+                    width: '44%',
+                    render: (_, item) => (
+                      <div className="ao-item-row">
+                        <div className="ao-item-thumb">
+                          {item.thumbnail ? (
+                            <img src={item.thumbnail} alt={item.productName} />
+                          ) : (
+                            <LuImage
+                              size={16}
+                              className="ao-item-thumb-placeholder"
+                            />
+                          )}
                         </div>
-                      </Tag>
-                    </div>
-                  </div>
-                ),
-                width: '35%',
-              },
-              {
-                title: 'Đơn giá',
-                render: (_, item) => formatCurrency(item.price),
-                align: 'right',
-                width: '20%',
-              },
-              {
-                title: 'Số lượng',
-                render: (_, item, index) => (
-                  <div className="flex items-center justify-center">
-                    <Button
-                      size="small"
-                      icon={<MinusOutlined />}
-                      onClick={() =>
-                        updateCartItemQuantity(index, item.quantity - 1)
-                      }
-                      disabled={item.quantity <= 1}
-                    />
-                    <InputNumber
-                      size="small"
-                      min={1}
-                      value={item.quantity}
-                      onChange={(value) =>
-                        updateCartItemQuantity(index, value || 1)
-                      }
-                      className="w-[60px] mx-8"
-                    />
-                    <Button
-                      size="small"
-                      icon={<PlusOutlined />}
-                      onClick={() =>
-                        updateCartItemQuantity(index, item.quantity + 1)
-                      }
-                    />
-                  </div>
-                ),
-                align: 'center',
-                width: '25%',
-              },
-              {
-                title: 'Thành tiền',
-                render: (_, item) => (
-                  <Text strong className="text-[#1890ff]!">
-                    {formatCurrency(item.price * item.quantity)}
-                  </Text>
-                ),
-                align: 'right',
-                width: '15%',
-              },
-              {
-                title: '',
-                render: (_, item, index) => (
-                  <Popconfirm
-                    title="Bạn có chắc muốn xóa sản phẩm này?"
-                    onConfirm={() => removeProductFromCart(index)}
-                    okText="Có"
-                    cancelText="Không"
-                  >
-                    <Button
-                      type="text"
-                      danger
-                      icon={<DeleteOutlined />}
-                      size="small"
-                    />
-                  </Popconfirm>
-                ),
-                width: '5%',
-              },
-            ]}
-          />
-        )}
+                        <div className="ao-item-info">
+                          <span className="ao-item-name">
+                            {item.productName}
+                          </span>
+                          <div className="flex items-center gap-6 flex-wrap mt-2">
+                            <span className="text-[12px] text-[#64748b] truncate">
+                              {item.variantName}
+                            </span>
+                            {item.variantColor && (
+                              <span className="aoc-color-chip">
+                                <span
+                                  className="aoc-color-swatch"
+                                  style={{ backgroundColor: item.colorHex }}
+                                />
+                                {item.variantColor}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: 'Đơn giá',
+                    align: 'right',
+                    render: (_, item) => (
+                      <span className="text-[13px] text-[#475569] tabular-nums whitespace-nowrap">
+                        {formatCurrency(item.price)}₫
+                      </span>
+                    ),
+                  },
+                  {
+                    title: 'Số lượng',
+                    align: 'center',
+                    width: 120,
+                    render: (_, item, index) => (
+                      <div className="aoc-stepper">
+                        <button
+                          type="button"
+                          className="aoc-stepper-btn"
+                          disabled={item.quantity <= 1}
+                          onClick={() =>
+                            updateCartItemQuantity(index, item.quantity - 1)
+                          }
+                        >
+                          <LuMinus size={13} />
+                        </button>
+                        <span className="aoc-stepper-val">{item.quantity}</span>
+                        <button
+                          type="button"
+                          className="aoc-stepper-btn"
+                          disabled={
+                            item.maxStock && item.quantity >= item.maxStock
+                          }
+                          onClick={() =>
+                            updateCartItemQuantity(index, item.quantity + 1)
+                          }
+                        >
+                          <LuPlus size={13} />
+                        </button>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: 'Thành tiền',
+                    align: 'right',
+                    render: (_, item) => (
+                      <span className="ao-price">
+                        {formatCurrency(item.price * item.quantity)}₫
+                      </span>
+                    ),
+                  },
+                  {
+                    title: '',
+                    align: 'center',
+                    width: 48,
+                    render: (_, __, index) => (
+                      <Popconfirm
+                        title="Xóa sản phẩm khỏi đơn?"
+                        onConfirm={() => removeProductFromCart(index)}
+                        okText="Xóa"
+                        cancelText="Hủy"
+                        okButtonProps={{ danger: true }}
+                      >
+                        <Button
+                          type="text"
+                          danger
+                          icon={<LuTrash2 size={15} />}
+                          size="small"
+                        />
+                      </Popconfirm>
+                    ),
+                  },
+                ]}
+              />
 
-        {orderData.items.length > 0 && (
-          <div className="mt-16 p-16 bg-[#f5f5f5] rounded-lg text-right">
-            <Text strong className="text-[18px] text-[#1890ff]!">
-              Tổng cộng: {formatCurrency(calculateTotal())}
-            </Text>
-          </div>
-        )}
+              <div className="aod-total-bar">
+                <span className="aod-total-meta">
+                  Tổng cộng {totalUnits} sản phẩm
+                </span>
+                <div className="aod-total-right">
+                  <span className="aod-total-label">Tổng thanh toán:</span>
+                  <span className="aod-total-value">
+                    {formatCurrency(totalAmount)}₫
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </Modal>
   );
