@@ -11,7 +11,6 @@ import {
   Popconfirm,
   Row,
   Col,
-  Divider,
   Select,
   DatePicker,
   Switch,
@@ -489,7 +488,7 @@ const PromotionManagement = () => {
       </div>
 
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={editingRecord ? 'Cập nhật khuyến mãi' : 'Thêm khuyến mãi mới'}
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
@@ -526,141 +525,179 @@ const PromotionManagement = () => {
             minOrder: 0,
           }}
         >
-          <Form.Item
-            name="title"
-            label="Tiêu đề khuyến mãi"
-            rules={[
-              { required: true, message: 'Vui lòng nhập tiêu đề' },
-              { min: 5, message: 'Tiêu đề cần ít nhất 5 ký tự' },
-            ]}
-          >
-            <Input placeholder="VD: Giảm 10% đơn điện thoại cuối tuần" />
-          </Form.Item>
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuGift size={15} />
+                  Thông tin chương trình
+                </span>
+              </div>
 
-          <Row gutter={14}>
-            <Col span={12}>
               <Form.Item
-                name="valueType"
-                label="Loại giảm giá"
-                rules={[{ required: true, message: 'Vui lòng chọn loại' }]}
-              >
-                <Select>
-                  <Option value="percent">Phần trăm (%)</Option>
-                  <Option value="fixed">Số tiền cố định (₫)</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="value"
-                label="Giá trị ưu đãi"
+                name="title"
+                label="Tiêu đề khuyến mãi"
                 rules={[
-                  { required: true, message: 'Vui lòng nhập giá trị' },
-                  { type: 'number', min: 0, message: 'Giá trị phải lớn hơn 0' },
+                  { required: true, message: 'Vui lòng nhập tiêu đề' },
+                  { min: 5, message: 'Tiêu đề cần ít nhất 5 ký tự' },
                 ]}
               >
-                <InputNumber
-                  min={0}
-                  className="w-full"
-                  formatter={(value) =>
-                    form.getFieldValue('valueType') === 'percent'
-                      ? `${value}`
-                      : `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                  }
-                  parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                  addonAfter={
-                    <Form.Item name="valueType" noStyle>
-                      {({ getFieldValue }) =>
-                        getFieldValue('valueType') === 'percent' ? '%' : '₫'
-                      }
-                    </Form.Item>
-                  }
-                />
+                <Input placeholder="VD: Giảm 10% đơn điện thoại cuối tuần" />
               </Form.Item>
-            </Col>
-          </Row>
 
-          <Form.Item
-            name="dateRange"
-            label="Thời gian áp dụng"
-            rules={[
-              { required: true, message: 'Vui lòng chọn thời gian áp dụng' },
-            ]}
-          >
-            <RangePicker
-              showTime
-              format="DD/MM/YYYY HH:mm"
-              placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
-              className="w-full"
-            />
-          </Form.Item>
+              <Row gutter={14}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="valueType"
+                    label="Loại giảm giá"
+                    rules={[
+                      { required: true, message: 'Vui lòng chọn loại' },
+                    ]}
+                  >
+                    <Select>
+                      <Option value="percent">Phần trăm (%)</Option>
+                      <Option value="fixed">Số tiền cố định (₫)</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="value"
+                    label="Giá trị ưu đãi"
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập giá trị' },
+                      {
+                        type: 'number',
+                        min: 0,
+                        message: 'Giá trị phải lớn hơn 0',
+                      },
+                    ]}
+                  >
+                    <InputNumber
+                      min={0}
+                      className="w-full"
+                      placeholder="Nhập mức giảm"
+                      formatter={(value) =>
+                        form.getFieldValue('valueType') === 'percent'
+                          ? `${value}`
+                          : `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                      }
+                      parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                      addonAfter={
+                        <Form.Item
+                          shouldUpdate={(prev, cur) =>
+                            prev.valueType !== cur.valueType
+                          }
+                          noStyle
+                        >
+                          {({ getFieldValue }) =>
+                            getFieldValue('valueType') === 'percent' ? '%' : '₫'
+                          }
+                        </Form.Item>
+                      }
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
 
-          <Form.Item
-            name="categories"
-            label="Danh mục áp dụng (để trống nếu áp dụng tất cả)"
-          >
-            <Select
-              mode="multiple"
-              placeholder="Chọn danh mục áp dụng"
-              allowClear
-              optionFilterProp="children"
-            >
-              {categories.map((cat) => (
-                <Option key={cat._id} value={cat._id}>
-                  {cat.name}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Divider orientation="left" style={{ fontSize: 13, color: '#64748b' }}>
-            Điều kiện áp dụng
-          </Divider>
-
-          <Row gutter={14}>
-            <Col span={12}>
               <Form.Item
-                name="minOrder"
-                label="Đơn hàng tối thiểu"
+                name="dateRange"
+                label="Thời gian áp dụng"
                 rules={[
                   {
-                    type: 'number',
-                    min: 0,
-                    message: 'Giá trị phải lớn hơn hoặc bằng 0',
+                    required: true,
+                    message: 'Vui lòng chọn thời gian áp dụng',
                   },
                 ]}
               >
-                <InputNumber
-                  min={0}
+                <RangePicker
+                  showTime
+                  format="DD/MM/YYYY HH:mm"
+                  placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
                   className="w-full"
-                  formatter={(value) =>
-                    `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                  }
-                  parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                  addonAfter="₫"
                 />
               </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="payment" label="Phương thức thanh toán">
-                <Select placeholder="Tất cả phương thức" allowClear>
-                  <Option value="CASH">Tiền mặt</Option>
-                  <Option value="VNPAY">VNPay</Option>
-                  <Option value="BANK">Chuyển khoản</Option>
-                  <Option value="COD">Thanh toán khi nhận hàng</Option>
+
+              <Form.Item
+                name="categories"
+                label="Danh mục áp dụng (để trống nếu áp dụng tất cả)"
+                className="mb-0!"
+              >
+                <Select
+                  mode="multiple"
+                  placeholder="Chọn danh mục áp dụng"
+                  allowClear
+                  optionFilterProp="children"
+                >
+                  {categories.map((cat) => (
+                    <Option key={cat._id} value={cat._id}>
+                      {cat.name}
+                    </Option>
+                  ))}
                 </Select>
               </Form.Item>
-            </Col>
-          </Row>
+            </div>
 
-          <Form.Item
-            name="isActive"
-            label="Trạng thái kích hoạt"
-            valuePropName="checked"
-            className="mb-0!"
-          >
-            <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
-          </Form.Item>
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuCreditCard size={15} />
+                  Điều kiện & Kích hoạt
+                </span>
+              </div>
+
+              <Row gutter={14} align="middle">
+                <Col xs={24} sm={10}>
+                  <Form.Item
+                    name="minOrder"
+                    label="Đơn hàng tối thiểu"
+                    className="mb-0!"
+                    rules={[
+                      {
+                        type: 'number',
+                        min: 0,
+                        message: 'Giá trị phải lớn hơn hoặc bằng 0',
+                      },
+                    ]}
+                  >
+                    <InputNumber
+                      min={0}
+                      className="w-full"
+                      formatter={(value) =>
+                        `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                      }
+                      parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                      addonAfter="₫"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={9}>
+                  <Form.Item
+                    name="payment"
+                    label="Phương thức thanh toán"
+                    className="mb-0!"
+                  >
+                    <Select placeholder="Tất cả phương thức" allowClear>
+                      <Option value="CASH">Tiền mặt</Option>
+                      <Option value="VNPAY">VNPay</Option>
+                      <Option value="BANK">Chuyển khoản</Option>
+                      <Option value="COD">Thanh toán khi nhận hàng</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={5}>
+                  <Form.Item
+                    name="isActive"
+                    label="Kích hoạt"
+                    valuePropName="checked"
+                    className="mb-0!"
+                  >
+                    <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          </div>
         </Form>
       </Modal>
     </div>

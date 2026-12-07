@@ -12,7 +12,6 @@ import {
   Form,
   Checkbox,
   Collapse,
-  Divider,
 } from 'antd';
 import {
   LuTrash2,
@@ -21,6 +20,8 @@ import {
   LuRefreshCw,
   LuSearch,
   LuEye,
+  LuShield,
+  LuFileText,
 } from 'react-icons/lu';
 import {
   callFetchRoles,
@@ -305,7 +306,8 @@ const RoleManagement = () => {
         confirmLoading={submitting}
         okText="Xóa"
         cancelText="Hủy"
-        okButtonProps={{ danger: true }}
+        okButtonProps={{ className: 'adm-btn-danger' }}
+        cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
         centered
       >
         <p className="text-[13.5px] text-[#475569] m-0">
@@ -417,7 +419,7 @@ const RoleManagement = () => {
 
       {/* Preview Modal */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={selectedRole?.name || 'Chi tiết vai trò'}
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
@@ -448,19 +450,34 @@ const RoleManagement = () => {
         width={640}
       >
         {selectedRole && (
-          <div className="flex flex-col gap-14">
-            <div>
-              <div className="text-[12.5px] font-medium text-[#64748b] mb-4">
-                Mô tả
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuFileText size={15} />
+                  Thông tin vai trò
+                </span>
               </div>
-              <p className="text-[13.5px] text-[#334155] m-0">
-                {selectedRole.description || 'Chưa có mô tả.'}
-              </p>
+              <div className="adm-kv-list">
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Tên vai trò</span>
+                  <span className="adm-kv-val">{selectedRole.name}</span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Mô tả</span>
+                  <span className="adm-kv-val font-normal text-[#475569]">
+                    {selectedRole.description || 'Chưa có mô tả.'}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div>
-              <div className="text-[12.5px] font-medium text-[#64748b] mb-8">
-                Danh sách quyền ({selectedRole.permissions?.length || 0})
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuShield size={15} />
+                  Danh sách quyền ({selectedRole.permissions?.length || 0})
+                </span>
               </div>
               {selectedRole.permissions?.length > 0 ? (
                 <div className="flex items-center gap-6 flex-wrap">
@@ -480,7 +497,7 @@ const RoleManagement = () => {
 
       {/* Create / Edit Modal */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={dataInit ? 'Cập nhật vai trò' : 'Tạo vai trò mới'}
         open={openModal}
         onCancel={handleCancel}
@@ -505,7 +522,7 @@ const RoleManagement = () => {
             {dataInit ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>,
         ]}
-        width={660}
+        width={680}
       >
         <Form
           form={form}
@@ -513,70 +530,92 @@ const RoleManagement = () => {
           onFinish={handleSubmit}
           autoComplete="off"
         >
-          <Row gutter={14}>
-            <Col xs={24} sm={12}>
-              <Form.Item
-                label="Tên vai trò"
-                name="name"
-                rules={[
-                  { required: true, message: 'Vui lòng nhập tên vai trò' },
-                ]}
-              >
-                <Input placeholder="VD: Quản lý cửa hàng" />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item
-                label="Mô tả"
-                name="description"
-                rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
-              >
-                <Input placeholder="Mô tả phạm vi công việc" />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Divider orientation="left" style={{ fontSize: 13, color: '#64748b' }}>
-            Quyền hạn theo chức năng
-          </Divider>
-
-          <Form.Item name="permissions" className="mb-0!">
-            <Checkbox.Group style={{ width: '100%' }}>
-              <div className="flex flex-col gap-10 w-full">
-                {moduleKeys.map((moduleKey) => (
-                  <Collapse
-                    key={moduleKey}
-                    size="small"
-                    items={[
-                      {
-                        forceRender: true,
-                        key: moduleKey,
-                        label: (
-                          <span className="text-[13px] font-semibold text-[#111827] capitalize">
-                            {moduleKey} ({groupedPermissions[moduleKey].length})
-                          </span>
-                        ),
-                        children: (
-                          <Row gutter={[10, 10]}>
-                            {groupedPermissions[moduleKey].map((permission) => (
-                              <Col xs={24} sm={12} key={permission._id}>
-                                <Checkbox
-                                  value={permission._id}
-                                  className="w-full! px-10! py-8! rounded-lg border border-[#eaecf0] bg-[#fafbfc] hover:border-[#cbd5e1] text-[13px]!"
-                                >
-                                  {permission.name}
-                                </Checkbox>
-                              </Col>
-                            ))}
-                          </Row>
-                        ),
-                      },
-                    ]}
-                  />
-                ))}
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuFileText size={15} />
+                  Thông tin vai trò
+                </span>
               </div>
-            </Checkbox.Group>
-          </Form.Item>
+              <Row gutter={14}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Tên vai trò"
+                    name="name"
+                    className="mb-0!"
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập tên vai trò' },
+                    ]}
+                  >
+                    <Input placeholder="VD: Quản lý cửa hàng" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Mô tả"
+                    name="description"
+                    className="mb-0!"
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập mô tả' },
+                    ]}
+                  >
+                    <Input placeholder="Mô tả phạm vi công việc" />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuShield size={15} />
+                  Quyền hạn theo chức năng
+                </span>
+              </div>
+
+              <Form.Item name="permissions" className="mb-0!">
+                <Checkbox.Group style={{ width: '100%' }}>
+                  <div className="flex flex-col gap-10 w-full">
+                    {moduleKeys.map((moduleKey) => (
+                      <Collapse
+                        key={moduleKey}
+                        size="small"
+                        items={[
+                          {
+                            forceRender: true,
+                            key: moduleKey,
+                            label: (
+                              <span className="text-[13px] font-semibold text-[#111827] capitalize">
+                                {moduleKey} (
+                                {groupedPermissions[moduleKey].length})
+                              </span>
+                            ),
+                            children: (
+                              <Row gutter={[10, 10]}>
+                                {groupedPermissions[moduleKey].map(
+                                  (permission) => (
+                                    <Col xs={24} sm={12} key={permission._id}>
+                                      <Checkbox
+                                        value={permission._id}
+                                        className="w-full! px-10! py-8! rounded-lg border border-[#eaecf0] bg-[#fafbfc] hover:border-[#cbd5e1] text-[13px]!"
+                                      >
+                                        {permission.name}
+                                      </Checkbox>
+                                    </Col>
+                                  ),
+                                )}
+                              </Row>
+                            ),
+                          },
+                        ]}
+                      />
+                    ))}
+                  </div>
+                </Checkbox.Group>
+              </Form.Item>
+            </div>
+          </div>
         </Form>
       </Modal>
     </div>

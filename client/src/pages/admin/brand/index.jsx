@@ -314,7 +314,8 @@ const BrandManagement = () => {
         confirmLoading={submitting}
         okText="Xóa"
         cancelText="Hủy"
-        okButtonProps={{ danger: true }}
+        okButtonProps={{ className: 'adm-btn-danger' }}
+        cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
         centered
       >
         <p className="text-[13.5px] text-[#475569] m-0">
@@ -428,7 +429,7 @@ const BrandManagement = () => {
       </div>
 
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={selectedBrand?.name || 'Chi tiết thương hiệu'}
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
@@ -459,30 +460,36 @@ const BrandManagement = () => {
         width={520}
       >
         {selectedBrand && (
-          <div className="flex flex-col items-center gap-14">
+          <div className="adm-modal-stack">
             {selectedBrand.logo && (
-              <div className="p-16 bg-[#f8fafc] border border-[#eaecf0] rounded-xl flex items-center justify-center w-full">
+              <div className="adm-modal-section flex items-center justify-center">
                 <img
                   src={selectedBrand.logo}
                   alt={selectedBrand.name}
-                  className="max-h-[120px] object-contain"
+                  className="max-h-[110px] object-contain"
                 />
               </div>
             )}
-            <div className="w-full">
-              <div className="text-[12.5px] font-medium text-[#64748b] mb-4">
-                Mô tả
+            <div className="adm-modal-section">
+              <div className="adm-kv-list">
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Tên thương hiệu</span>
+                  <span className="adm-kv-val">{selectedBrand.name}</span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Mô tả</span>
+                  <span className="adm-kv-val font-normal text-[#475569]">
+                    {selectedBrand.description || 'Chưa có mô tả.'}
+                  </span>
+                </div>
               </div>
-              <p className="text-[13.5px] text-[#334155] m-0 leading-relaxed">
-                {selectedBrand.description || 'Chưa có mô tả.'}
-              </p>
             </div>
           </div>
         )}
       </Modal>
 
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={dataInit ? 'Cập nhật thương hiệu' : 'Thêm thương hiệu mới'}
         open={openModal}
         onCancel={handleCancel}
@@ -516,38 +523,40 @@ const BrandManagement = () => {
           onFinish={handleSubmit}
           autoComplete="off"
         >
-          <Form.Item
-            label="Tên thương hiệu"
-            name="name"
-            rules={[
-              { required: true, message: 'Vui lòng nhập tên thương hiệu' },
-            ]}
-          >
-            <Input placeholder="Nhập tên thương hiệu" />
-          </Form.Item>
-
-          <Form.Item label="Mô tả" name="description">
-            <TextArea rows={3} placeholder="Nhập mô tả thương hiệu" />
-          </Form.Item>
-
-          <Form.Item label="Logo thương hiệu" className="mb-0!">
-            <Upload
-              listType="picture-card"
-              fileList={fileList}
-              onPreview={handlePreview}
-              onChange={({ fileList: next }) => setFileList(next.slice(-1))}
-              beforeUpload={beforeUpload}
-              onRemove={() => setFileList([])}
-              maxCount={1}
+          <div className="adm-modal-section">
+            <Form.Item
+              label="Tên thương hiệu"
+              name="name"
+              rules={[
+                { required: true, message: 'Vui lòng nhập tên thương hiệu' },
+              ]}
             >
-              {fileList.length >= 1 ? null : (
-                <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                  <LuPlus size={18} />
-                  <span className="text-[12px]">Tải logo</span>
-                </div>
-              )}
-            </Upload>
-          </Form.Item>
+              <Input placeholder="VD: Apple, Samsung..." />
+            </Form.Item>
+
+            <Form.Item label="Mô tả" name="description">
+              <TextArea rows={3} placeholder="Nhập mô tả thương hiệu" />
+            </Form.Item>
+
+            <Form.Item label="Logo thương hiệu" className="mb-0!">
+              <Upload
+                listType="picture-card"
+                fileList={fileList}
+                onPreview={handlePreview}
+                onChange={({ fileList: next }) => setFileList(next.slice(-1))}
+                beforeUpload={beforeUpload}
+                onRemove={() => setFileList([])}
+                maxCount={1}
+              >
+                {fileList.length >= 1 ? null : (
+                  <div className="flex flex-col items-center gap-4 text-[#64748b]">
+                    <LuPlus size={18} />
+                    <span className="text-[12px]">Tải logo</span>
+                  </div>
+                )}
+              </Upload>
+            </Form.Item>
+          </div>
         </Form>
       </Modal>
 

@@ -5,14 +5,13 @@ import {
   Input,
   Select,
   Upload,
-  message,
   Row,
   Col,
   DatePicker,
   InputNumber,
   Switch,
 } from 'antd';
-import { LuPlus } from 'react-icons/lu';
+import { LuPlus, LuImage, LuCalendar } from 'react-icons/lu';
 import dayjs from 'dayjs';
 import { callCreateBanners, callUpdateBanners } from '@/services/apis';
 import { BannerPosition, BannerPositionLabels } from '@/pages/admin/banner';
@@ -25,7 +24,7 @@ const { Option } = Select;
 const ModalBanner = (props) => {
   const { openModal, reloadTable, dataInit, setDataInit, setOpenModal } = props;
   const [form] = Form.useForm();
-
+  const [submitting, setSubmitting] = useState(false);
   const [image, setImage] = useState([]);
   const { message } = useAppContext();
 
@@ -33,11 +32,13 @@ const ModalBanner = (props) => {
     if (dataInit?._id) {
       form.setFieldsValue({
         ...dataInit,
-        startDate: dayjs(dataInit.startDate),
-        endDate: dayjs(dataInit.endDate),
+        startDate: dataInit.startDate ? dayjs(dataInit.startDate) : undefined,
+        endDate: dataInit.endDate ? dayjs(dataInit.endDate) : undefined,
       });
       if (dataInit?.imageUrl && typeof dataInit?.imageUrl === 'string') {
         setImage([{ uid: '-1', url: dataInit.imageUrl }]);
+      } else {
+        setImage([]);
       }
     } else {
       form.resetFields();
@@ -56,11 +57,11 @@ const ModalBanner = (props) => {
     const isImage = file.type.startsWith('image/');
     const isLt2M = file.size / 1024 / 1024 < 2;
     if (!isImage) {
-      message.error('Chỉ được upload hình ảnh!');
+      message.error('Chỉ được tải lên tệp hình ảnh');
       return Upload.LIST_IGNORE;
     }
     if (!isLt2M) {
-      message.error('Kích thước phải dưới 2MB!');
+      message.error('Dung lượng ảnh phải dưới 2MB');
       return Upload.LIST_IGNORE;
     }
     return false;
@@ -72,62 +73,60 @@ const ModalBanner = (props) => {
 
   const handleSubmit = async (values) => {
     const { startDate, endDate, ...rest } = values;
-    message.loading({
-      content: dataInit?._id ? 'Đang cập nhật banner' : 'Đang tạo banner',
-      key: 'banner',
-    });
-    const bannerData = {
-      ...rest,
-      _id: dataInit?._id,
-      startDate: startDate?.toISOString(),
-      endDate: endDate?.toISOString(),
-    };
-    if (image[0]?.originFileObj) {
-      const filePathImage = await Files.upload(image[0]?.originFileObj);
-      bannerData.imageUrl = filePathImage;
-    }
-
+    setSubmitting(true);
     try {
+      const bannerData = {
+        ...rest,
+        _id: dataInit?._id,
+        startDate: startDate?.toISOString(),
+        endDate: endDate?.toISOString(),
+      };
+      if (image[0]?.originFileObj) {
+        const filePathImage = await Files.upload(image[0]?.originFileObj);
+        bannerData.imageUrl = filePathImage;
+      }
+
       const res = dataInit?._id
         ? await callUpdateBanners(bannerData)
         : await callCreateBanners(bannerData);
 
       if (res.data) {
-        message.success({
-          content: dataInit?._id
+        message.success(
+          dataInit?._id
             ? 'Cập nhật banner thành công'
             : 'Tạo banner thành công',
-          key: 'banner',
-        });
+        );
         reloadTable();
         handleReset();
       } else {
-        message.error({
-          content: dataInit?._id
+        message.error(
+          dataInit?._id
             ? 'Cập nhật banner thất bại'
             : 'Tạo banner thất bại',
-          key: 'banner',
-        });
+        );
       }
     } catch (err) {
       console.error(err);
-      message.error('Đã xảy ra lỗi!');
+      message.error('Đã xảy ra lỗi khi lưu banner');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <Modal
-      className="adm-modal"
+      className="adm-modal is-subtle-body"
       title={dataInit?._id ? 'Cập nhật banner' : 'Thêm banner mới'}
       open={openModal}
       centered
       onCancel={handleReset}
       onOk={form.submit}
+      confirmLoading={submitting}
       okText={dataInit?._id ? 'Lưu thay đổi' : 'Thêm mới'}
       cancelText="Hủy"
       okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
       cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
-      width={760}
+      width={720}
     >
       <Form
         form={form}
@@ -140,106 +139,150 @@ const ModalBanner = (props) => {
           position: BannerPosition.HOME_MAIN,
         }}
       >
-        <div className="flex flex-col md:flex-row gap-0 md:gap-4">
-          <div className="w-full md:w-1/2">
-            <Form.Item
-              name="title"
-              label="Tiêu đề banner"
-              rules={[{ required: true, message: 'Vui lòng nhập tiêu đề!' }]}
-            >
-              <Input placeholder="Nhập tiêu đề banner" />
+        <div className="adm-modal-stack">
+          <div className="adm-modal-section">
+            <div className="adm-modal-section-title">
+              <span className="adm-modal-section-title-left">
+                <LuImage size={15} />
+                Nội dung & Hình ảnh
+              </span>
+            </div>
+
+            <Row gutter={14}>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="title"
+                  label="Tiêu đề banner"
+                  rules={[
+                    { required: true, message: 'Vui lòng nhập tiêu đề' },
+                  ]}
+                >
+                  <Input placeholder="VD: Khuyến mãi iPhone cuối tuần" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="position"
+                  label="Vị trí hiển thị"
+                  rules={[{ required: true, message: 'Vui lòng chọn vị trí' }]}
+                >
+                  <Select placeholder="Chọn vị trí">
+                    {Object.values(BannerPosition).map((item) => (
+                      <Option key={item} value={item}>
+                        {BannerPositionLabels[item] || item}
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Form.Item name="description" label="Mô tả">
+              <TextArea rows={2} placeholder="Mô tả ngắn nội dung banner" />
             </Form.Item>
-          </div>
-          <div className="w-full md:w-1/2">
+
             <Form.Item
-              name="position"
-              label="Vị trí hiển thị"
-              rules={[{ required: true, message: 'Vui lòng chọn vị trí!' }]}
-            >
-              <Select placeholder="Chọn vị trí">
-                {Object.values(BannerPosition).map((item) => (
-                  <Option key={item} value={item}>
-                    {BannerPositionLabels[item] || item}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </div>
-        </div>
-
-        <Form.Item name="description" label="Mô tả">
-          <TextArea rows={3} />
-        </Form.Item>
-
-        <Form.Item
-          label="Hình ảnh banner"
-          name="imageUrl"
-          rules={[{ required: true, message: 'Vui lòng upload hình ảnh!' }]}
-        >
-          <Upload
-            listType="picture-card"
-            fileList={image}
-            onChange={({ fileList }) => handleChange({ fileList })}
-            beforeUpload={beforeUpload}
-            maxCount={1}
-          >
-            {image.length >= 1 ? null : (
-              <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                <LuPlus size={18} />
-                <span className="text-[12px]">Tải ảnh</span>
-              </div>
-            )}
-          </Upload>
-        </Form.Item>
-
-        <Form.Item
-          name="linkTo"
-          label="Đường dẫn"
-          rules={[
-            { required: true, message: 'Vui lòng nhập đường dẫn!' },
-            { type: 'url', message: 'Vui lòng nhập URL hợp lệ!' },
-          ]}
-        >
-          <Input placeholder="https://example.com" />
-        </Form.Item>
-
-        <div className="flex flex-col md:flex-row gap-0 md:gap-4">
-          <div className="w-full md:w-1/3">
-            <Form.Item
-              name="priority"
-              label="Độ ưu tiên"
-              rules={[{ required: true, message: 'Vui lòng nhập độ ưu tiên!' }]}
-            >
-              <InputNumber min={1} max={100} style={{ width: '100%' }} />
-            </Form.Item>
-          </div>
-          <div className="w-full md:w-1/3">
-            <Form.Item
-              name="startDate"
-              label="Ngày bắt đầu"
+              name="linkTo"
+              label="Đường dẫn khi nhấn vào"
               rules={[
-                { required: true, message: 'Vui lòng chọn ngày bắt đầu!' },
+                { required: true, message: 'Vui lòng nhập đường dẫn' },
+                { type: 'url', message: 'Vui lòng nhập URL hợp lệ' },
               ]}
             >
-              <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
+              <Input placeholder="https://example.com/uu-dai" />
             </Form.Item>
-          </div>
-          <div className="w-full md:w-1/3">
+
             <Form.Item
-              name="endDate"
-              label="Ngày kết thúc"
+              label="Hình ảnh banner"
+              name="imageUrl"
+              className="mb-0!"
               rules={[
-                { required: true, message: 'Vui lòng chọn ngày kết thúc!' },
+                { required: true, message: 'Vui lòng tải hình ảnh banner' },
               ]}
             >
-              <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
+              <Upload
+                listType="picture-card"
+                fileList={image}
+                onChange={({ fileList }) => handleChange({ fileList })}
+                beforeUpload={beforeUpload}
+                maxCount={1}
+              >
+                {image.length >= 1 ? null : (
+                  <div className="flex flex-col items-center gap-4 text-[#64748b]">
+                    <LuPlus size={18} />
+                    <span className="text-[12px]">Tải ảnh</span>
+                  </div>
+                )}
+              </Upload>
             </Form.Item>
           </div>
-        </div>
 
-        <Form.Item name="isActive" label="Trạng thái" valuePropName="checked">
-          <Switch checkedChildren="Hoạt động" unCheckedChildren="Tạm dừng" />
-        </Form.Item>
+          <div className="adm-modal-section">
+            <div className="adm-modal-section-title">
+              <span className="adm-modal-section-title-left">
+                <LuCalendar size={15} />
+                Lịch hiển thị & Trạng thái
+              </span>
+            </div>
+
+            <Row gutter={14} align="middle">
+              <Col xs={24} sm={6}>
+                <Form.Item
+                  name="priority"
+                  label="Độ ưu tiên"
+                  className="mb-0!"
+                  rules={[
+                    { required: true, message: 'Vui lòng nhập độ ưu tiên' },
+                  ]}
+                >
+                  <InputNumber min={1} max={100} style={{ width: '100%' }} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={7}>
+                <Form.Item
+                  name="startDate"
+                  label="Ngày bắt đầu"
+                  className="mb-0!"
+                  rules={[
+                    { required: true, message: 'Vui lòng chọn ngày bắt đầu' },
+                  ]}
+                >
+                  <DatePicker
+                    style={{ width: '100%' }}
+                    format="DD/MM/YYYY"
+                    placeholder="Chọn ngày"
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={7}>
+                <Form.Item
+                  name="endDate"
+                  label="Ngày kết thúc"
+                  className="mb-0!"
+                  rules={[
+                    { required: true, message: 'Vui lòng chọn ngày kết thúc' },
+                  ]}
+                >
+                  <DatePicker
+                    style={{ width: '100%' }}
+                    format="DD/MM/YYYY"
+                    placeholder="Chọn ngày"
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={4}>
+                <Form.Item
+                  name="isActive"
+                  label="Trạng thái"
+                  valuePropName="checked"
+                  className="mb-0!"
+                >
+                  <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+        </div>
       </Form>
     </Modal>
   );

@@ -14,20 +14,14 @@ import {
   Row,
   Col,
   Input,
-  message,
+  InputNumber,
   Tooltip,
-  Flex,
   Modal,
   Empty,
   Form,
   Select,
-  Space,
-  Avatar,
-  Descriptions,
-  Divider,
   Switch,
   Checkbox,
-  Badge,
   Spin,
 } from 'antd';
 import { UserAvatar } from '@/components/app';
@@ -42,6 +36,7 @@ import {
   LuTrash2,
   LuMapPin,
   LuPhone,
+  LuTag,
 } from 'react-icons/lu';
 import { callFetchUsers } from '@/services/apis';
 
@@ -502,17 +497,8 @@ const UserManagement = () => {
 
       {/* User Detail Preview Modal */}
       <Modal
-        className="adm-modal"
-        title={
-          <div className="flex items-center gap-10">
-            <UserAvatar
-              name={previewUser?.name}
-              src={previewUser?.avatar}
-              size={34}
-            />
-            <span>Chi tiết người dùng</span>
-          </div>
-        }
+        className="adm-modal is-subtle-body"
+        title="Chi tiết người dùng"
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
         centered
@@ -542,76 +528,127 @@ const UserManagement = () => {
         width={580}
       >
         {previewUser && (
-          <div style={{ padding: '16px 0' }}>
-            <Descriptions column={1} bordered>
-              <Descriptions.Item label="Tên người dùng">
-                <Text strong>{previewUser.name}</Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Email">
-                <Text code>{previewUser.email}</Text>
-              </Descriptions.Item>
-
-              <Descriptions.Item label="Số điện thoại">
-                {previewUser.phone ? (
-                  <Text>{previewUser.phone}</Text>
-                ) : (
-                  <Text type="secondary">Chưa cập nhật</Text>
-                )}
-              </Descriptions.Item>
-              <Descriptions.Item label="Tuổi">
-                <Text>{previewUser.age || 'Chưa cập nhật'}</Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Giới tính">
-                <Text
-                  color={
-                    previewUser.gender === 'male'
-                      ? 'blue'
-                      : previewUser.gender === 'female'
-                        ? 'pink'
-                        : 'default'
-                  }
-                >
-                  {previewUser.gender === 'male'
-                    ? 'Nam'
-                    : previewUser.gender === 'female'
-                      ? 'Nữ'
-                      : 'Chưa xác định'}
-                </Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Địa chỉ">
-                {previewUser.addresses?.length > 0 ? (
-                  <div>
-                    {previewUser.addresses.map((addr, index) => (
-                      <div key={index} style={{ marginBottom: 4 }}>
-                        <Text
-                          className={`font-semibold ${addr.default ? 'text-red-500!' : ''}`}
-                        >
-                          {addr.default ? 'Mặc định: ' : 'Phụ: '}
-                        </Text>
-                        <Text>
-                          {addr.specificAddress}, {addr.addressDetail}
-                        </Text>
-                      </div>
-                    ))}
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="flex items-center justify-between gap-12 flex-wrap">
+                <div className="flex items-center gap-12 min-w-0">
+                  <UserAvatar
+                    name={previewUser.name}
+                    src={previewUser.avatar}
+                    size={46}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[#111827] truncate">
+                      {previewUser.name}
+                    </div>
+                    <div className="text-[13px] text-[#64748b] truncate">
+                      {previewUser.email}
+                    </div>
                   </div>
-                ) : (
-                  <Text type="secondary">Chưa có địa chỉ</Text>
-                )}
-              </Descriptions.Item>
-              <Descriptions.Item label="Trạng thái">
-                <Badge
-                  color={previewUser.isActive ? 'green' : 'red'}
-                  text={previewUser.isActive ? 'Hoạt động' : 'Khóa'}
-                />
-              </Descriptions.Item>
-            </Descriptions>
+                </div>
+                <span
+                  className={`adm-pill ${previewUser.isActive ? 'emerald' : 'rose'}`}
+                >
+                  <span className="adm-pill-dot" />
+                  {previewUser.isActive ? 'Hoạt động' : 'Tạm khóa'}
+                </span>
+              </div>
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuUser size={15} />
+                  Thông tin cá nhân
+                </span>
+              </div>
+              <div className="adm-kv-list">
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Số điện thoại</span>
+                  <span className="adm-kv-val tabular-nums">
+                    {previewUser.phone || (
+                      <span className="text-[#94a3b8] font-normal">
+                        Chưa cập nhật
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Tuổi</span>
+                  <span className="adm-kv-val tabular-nums">
+                    {previewUser.age || (
+                      <span className="text-[#94a3b8] font-normal">
+                        Chưa cập nhật
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Giới tính</span>
+                  <span className="adm-kv-val">
+                    {previewUser.gender === 'male'
+                      ? 'Nam'
+                      : previewUser.gender === 'female'
+                        ? 'Nữ'
+                        : previewUser.gender === 'other'
+                          ? 'Khác'
+                          : 'Chưa xác định'}
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Phân loại</span>
+                  <span className="adm-kv-val">
+                    <span className="adm-chip">
+                      {previewUser.userType === 'VIP'
+                        ? 'Khách VIP'
+                        : previewUser.userType === 'MEMBER'
+                          ? 'Thành viên'
+                          : previewUser.userType === 'NEW'
+                            ? 'Khách mới'
+                            : 'Khách'}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuMapPin size={15} />
+                  Địa chỉ ({previewUser.addresses?.length || 0})
+                </span>
+              </div>
+              {previewUser.addresses?.length > 0 ? (
+                <div className="flex flex-col gap-8">
+                  {previewUser.addresses.map((addr, index) => (
+                    <div
+                      key={index}
+                      className="p-10 px-12 rounded-lg border border-[#f1f5f9] bg-[#fafbfc] flex items-start justify-between gap-10"
+                    >
+                      <span className="text-[13px] text-[#334155] leading-relaxed">
+                        {addr.specificAddress}
+                        {addr.addressDetail ? `, ${addr.addressDetail}` : ''}
+                      </span>
+                      {addr.default && (
+                        <span className="adm-pill rose shrink-0">Mặc định</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-[13px] text-[#94a3b8]">
+                  Chưa có địa chỉ nào được lưu.
+                </div>
+              )}
+            </div>
           </div>
         )}
       </Modal>
 
       {/* Create/Edit User Modal */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={selectedUser ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}
         open={openModal}
         onCancel={handleCancel}
@@ -636,7 +673,7 @@ const UserManagement = () => {
             {selectedUser ? 'Lưu thay đổi' : 'Thêm người dùng'}
           </Button>,
         ]}
-        width={760}
+        width={740}
         destroyOnClose
       >
         <Form
@@ -650,485 +687,439 @@ const UserManagement = () => {
             addresses: [],
           }}
         >
-          <Divider orientation="left">
-            <span style={{ color: '#666', fontWeight: 500 }}>
-              Thông tin cơ bản
-            </span>
-          </Divider>
+          <Form.Item name="_id" hidden>
+            <Input />
+          </Form.Item>
 
-          <Row gutter={16}>
-            <Form.Item name="_id" hidden>
-              <Input />
-            </Form.Item>
-            <Col span={8}>
-              <Form.Item
-                name="name"
-                label="Tên người dùng"
-                rules={[
-                  { required: true, message: 'Vui lòng nhập tên người dùng!' },
-                  { min: 2, message: 'Tên phải có ít nhất 2 ký tự!' },
-                ]}
-              >
-                <Input
-                  placeholder="Nhập tên người dùng"
-                  prefix={<LuUser size={14} style={{ color: '#94a3b8' }} />}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item
-                name="email"
-                label="Email"
-                rules={[
-                  { required: true, message: 'Vui lòng nhập email!' },
-                  { type: 'email', message: 'Email không hợp lệ!' },
-                ]}
-              >
-                <Input
-                  placeholder="Nhập email"
-                  prefix={<LuMail size={14} style={{ color: '#94a3b8' }} />}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item name="age" label="Tuổi">
-                <Input type="number" size="large" placeholder="Nhập tuổi" />
-              </Form.Item>
-            </Col>
-          </Row>
+          <div className="adm-modal-stack">
+            {/* Section 1: Thông tin cơ bản */}
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuUser size={15} />
+                  Thông tin cơ bản
+                </span>
+              </div>
 
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="gender" label="Giới tính">
-                <Select size="large" placeholder="Chọn giới tính" allowClear>
-                  <Option value="male">Nam</Option>
-                  <Option value="female">Nữ</Option>
-                  <Option value="other">Khác</Option>
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="phone" label="Số điện thoại">
-                <Input
-                  placeholder="Nhập số điện thoại"
-                  prefix={<LuPhone size={14} style={{ color: '#94a3b8' }} />}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          {!selectedUser && (
-            <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item
-                  name="password"
-                  label="Mật khẩu"
-                  rules={[
-                    { required: true, message: 'Vui lòng nhập mật khẩu!' },
-                    { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự!' },
-                  ]}
-                >
-                  <Input.Password size="large" placeholder="Nhập mật khẩu" />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="confirmPassword"
-                  label="Xác nhận mật khẩu"
-                  dependencies={['password']}
-                  rules={[
-                    { required: true, message: 'Vui lòng xác nhận mật khẩu!' },
-                    ({ getFieldValue }) => ({
-                      validator(_, value) {
-                        if (!value || getFieldValue('password') === value) {
-                          return Promise.resolve();
-                        }
-                        return Promise.reject(
-                          new Error('Mật khẩu không khớp!'),
-                        );
+              <Row gutter={14}>
+                <Col xs={24} sm={9}>
+                  <Form.Item
+                    name="name"
+                    label="Họ và tên"
+                    rules={[
+                      {
+                        required: true,
+                        message: 'Vui lòng nhập tên người dùng',
                       },
-                    }),
-                  ]}
-                >
-                  <Input.Password
-                    size="large"
-                    placeholder="Xác nhận mật khẩu"
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-          )}
-
-          <Divider orientation="left">
-            <span style={{ color: '#1890ff', fontWeight: 600 }}>Địa chỉ</span>
-          </Divider>
-
-          <Form.List name="addresses">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <div
-                    key={key}
-                    style={{
-                      border: '1px solid #f0f0f0',
-                      borderRadius: 8,
-                      padding: 16,
-                      marginBottom: 16,
-                      backgroundColor: '#fafafa',
-                    }}
+                      { min: 2, message: 'Tên phải có ít nhất 2 ký tự' },
+                    ]}
                   >
-                    <Row gutter={16} align="middle">
-                      <Col span={22}>
-                        <Text strong>Địa chỉ #{key + 1}</Text>
-                      </Col>
-                      <Col span={2} style={{ textAlign: 'right' }}>
-                        <Button
-                          className="adm-btn-icon is-danger"
-                          icon={<LuTrash2 size={14} />}
-                          onClick={() => remove(name)}
-                        />
-                      </Col>
-                    </Row>
+                    <Input
+                      placeholder="Nhập họ và tên"
+                      prefix={<LuUser size={14} />}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={9}>
+                  <Form.Item
+                    name="email"
+                    label="Email"
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập email' },
+                      { type: 'email', message: 'Email không hợp lệ' },
+                    ]}
+                  >
+                    <Input
+                      placeholder="example@email.com"
+                      prefix={<LuMail size={14} />}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={6}>
+                  <Form.Item name="age" label="Tuổi">
+                    <InputNumber
+                      min={1}
+                      max={120}
+                      placeholder="Nhập tuổi"
+                      style={{ width: '100%' }}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
 
-                    <Row gutter={16} style={{ marginTop: 12 }}>
-                      <Col span={24}>
-                        <Form.Item
-                          {...restField}
-                          name={[name, 'specificAddress']}
-                          label="Địa chỉ cụ thể (số nhà, tên đường, thôn, xóm)"
-                          rules={[
-                            {
-                              required: true,
-                              message: 'Vui lòng nhập địa chỉ cụ thể!',
-                            },
-                          ]}
+              <Row gutter={14}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="gender"
+                    label="Giới tính"
+                    className={selectedUser ? 'mb-0!' : undefined}
+                  >
+                    <Select placeholder="Chọn giới tính" allowClear>
+                      <Option value="male">Nam</Option>
+                      <Option value="female">Nữ</Option>
+                      <Option value="other">Khác</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="phone"
+                    label="Số điện thoại"
+                    className={selectedUser ? 'mb-0!' : undefined}
+                  >
+                    <Input
+                      placeholder="Nhập số điện thoại"
+                      prefix={<LuPhone size={14} />}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              {!selectedUser && (
+                <Row gutter={14}>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      name="password"
+                      label="Mật khẩu"
+                      className="mb-0!"
+                      rules={[
+                        { required: true, message: 'Vui lòng nhập mật khẩu' },
+                        {
+                          min: 6,
+                          message: 'Mật khẩu phải có ít nhất 6 ký tự',
+                        },
+                      ]}
+                    >
+                      <Input.Password placeholder="Nhập mật khẩu" />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      name="confirmPassword"
+                      label="Xác nhận mật khẩu"
+                      className="mb-0!"
+                      dependencies={['password']}
+                      rules={[
+                        {
+                          required: true,
+                          message: 'Vui lòng xác nhận mật khẩu',
+                        },
+                        ({ getFieldValue }) => ({
+                          validator(_, value) {
+                            if (!value || getFieldValue('password') === value) {
+                              return Promise.resolve();
+                            }
+                            return Promise.reject(
+                              new Error('Mật khẩu không khớp'),
+                            );
+                          },
+                        }),
+                      ]}
+                    >
+                      <Input.Password placeholder="Nhập lại mật khẩu" />
+                    </Form.Item>
+                  </Col>
+                </Row>
+              )}
+            </div>
+
+            {/* Section 2: Địa chỉ */}
+            <Form.List name="addresses">
+              {(fields, { add, remove }) => (
+                <div className="adm-modal-section">
+                  <div className="adm-modal-section-title">
+                    <span className="adm-modal-section-title-left">
+                      <LuMapPin size={15} />
+                      Địa chỉ ({fields.length})
+                    </span>
+                    <Button
+                      size="small"
+                      className="adm-btn-row"
+                      icon={<LuPlus size={13} />}
+                      onClick={() => add({ addressDetail: '', default: false })}
+                    >
+                      Thêm địa chỉ
+                    </Button>
+                  </div>
+
+                  {fields.length === 0 ? (
+                    <div className="py-16 px-12 rounded-lg border border-dashed border-[#e2e8f0] bg-[#fafbfc] text-center text-[13px] text-[#64748b]">
+                      Chưa có địa chỉ nào. Nhấn &ldquo;Thêm địa chỉ&rdquo; nếu
+                      cần lưu sẵn địa chỉ giao hàng.
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-12">
+                      {fields.map(({ key, name, ...restField }, index) => (
+                        <div
+                          key={key}
+                          className="p-14 rounded-xl border border-[#eaecf0] bg-[#fafbfc]"
                         >
-                          <Input.TextArea
-                            placeholder="Ví dụ: số nhà, tên đường, thôn, xóm, ..."
-                            autoSize={{ minRows: 1, maxRows: 3 }}
-                          />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-
-                    <Row gutter={16}>
-                      <Col span={24}>
-                        <Form.Item
-                          {...restField}
-                          name={[name, 'addressDetail']}
-                          label="Địa chỉ hành chính"
-                          rules={[
-                            {
-                              required: true,
-                              message: 'Vui lòng chọn địa chỉ!',
-                            },
-                          ]}
-                        >
-                          <div style={{ position: 'relative' }}>
-                            <Input
-                              readOnly
-                              placeholder="Chọn địa chỉ"
-                              value={
-                                form.getFieldValue('addresses')?.[key]
-                                  ?.addressDetail || ''
-                              }
-                              onClick={() => {
-                                const newShowAddressDropdown = {};
-                                newShowAddressDropdown[key] =
-                                  !addressStates.showAddressDropdown[key];
-
-                                setAddressStates((prev) => ({
-                                  ...prev,
-                                  showAddressDropdown: newShowAddressDropdown,
-                                  activeAddressKey: newShowAddressDropdown[key]
-                                    ? key
-                                    : null,
-                                  selectedPlace: 'Tỉnh/Thành phố',
-                                  selectedProvince: {},
-                                  selectedCommune: {},
-                                  communes: [],
-                                }));
-                              }}
-                              prefix={
-                                <LuMapPin
-                                  size={14}
-                                  style={{ color: '#94a3b8' }}
-                                />
-                              }
-                              style={{
-                                borderRadius: 8,
-                                padding: '10px 12px',
-                                cursor: 'pointer',
-                                backgroundColor: '#fff',
-                              }}
+                          <div className="flex items-center justify-between mb-10">
+                            <span className="text-[13px] font-semibold text-[#111827]">
+                              Địa chỉ #{index + 1}
+                            </span>
+                            <Button
+                              className="adm-btn-icon is-danger"
+                              icon={<LuTrash2 size={14} />}
+                              onClick={() => remove(name)}
                             />
+                          </div>
 
-                            {addressStates.showAddressDropdown[key] && (
-                              <div
-                                ref={(element) => {
-                                  if (key === addressStates.activeAddressKey) {
-                                    addressDropdownRef.current = element;
-                                  }
-                                }}
-                                style={{
-                                  backgroundColor: 'white',
-                                  position: 'absolute',
-                                  zIndex: 1000,
-                                  top: '100%',
-                                  marginTop: 8,
-                                  left: 0,
-                                  right: 0,
-                                  borderRadius: 8,
-                                  border: '1px solid #d9d9d9',
-                                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                                  maxHeight: 300,
-                                  overflow: 'hidden',
-                                }}
+                          <Row gutter={14}>
+                            <Col xs={24} sm={12}>
+                              <Form.Item
+                                {...restField}
+                                name={[name, 'specificAddress']}
+                                label="Địa chỉ cụ thể"
+                                rules={[
+                                  {
+                                    required: true,
+                                    message: 'Vui lòng nhập địa chỉ cụ thể',
+                                  },
+                                ]}
                               >
-                                <div
-                                  style={{
-                                    display: 'flex',
-                                    justifyContent: 'center',
-                                    borderBottom: '1px solid #f0f0f0',
-                                  }}
-                                >
-                                  {places.map((place, index) => (
+                                <Input placeholder="Số nhà, tên đường, thôn/xóm..." />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={24} sm={12}>
+                              <Form.Item
+                                {...restField}
+                                name={[name, 'addressDetail']}
+                                label="Tỉnh/Thành phố & Quận/Huyện"
+                                rules={[
+                                  {
+                                    required: true,
+                                    message: 'Vui lòng chọn địa chỉ hành chính',
+                                  },
+                                ]}
+                              >
+                                <div className="relative">
+                                  <Input
+                                    readOnly
+                                    placeholder="Chọn Tỉnh/TP, Quận/Huyện"
+                                    value={
+                                      form.getFieldValue([
+                                        'addresses',
+                                        name,
+                                        'addressDetail',
+                                      ]) || ''
+                                    }
+                                    onClick={() => {
+                                      const nextDropdown = {};
+                                      nextDropdown[name] =
+                                        !addressStates.showAddressDropdown[
+                                          name
+                                        ];
+
+                                      setAddressStates((prev) => ({
+                                        ...prev,
+                                        showAddressDropdown: nextDropdown,
+                                        activeAddressKey: nextDropdown[name]
+                                          ? name
+                                          : null,
+                                        selectedPlace: 'Tỉnh/Thành phố',
+                                        selectedProvince: {},
+                                        selectedCommune: {},
+                                        communes: [],
+                                      }));
+                                    }}
+                                    prefix={<LuMapPin size={14} />}
+                                    style={{
+                                      cursor: 'pointer',
+                                      backgroundColor: '#ffffff',
+                                    }}
+                                  />
+
+                                  {addressStates.showAddressDropdown[name] && (
                                     <div
-                                      key={index}
-                                      onClick={() =>
-                                        setAddressStates((prev) => ({
-                                          ...prev,
-                                          selectedPlace: place,
-                                        }))
-                                      }
+                                      ref={(element) => {
+                                        if (
+                                          name ===
+                                          addressStates.activeAddressKey
+                                        ) {
+                                          addressDropdownRef.current = element;
+                                        }
+                                      }}
                                       style={{
-                                        width: '50%',
-                                        cursor: 'pointer',
-                                        padding: '12px 8px',
-                                        textAlign: 'center',
-                                        fontSize: 14,
-                                        borderBottom:
-                                          addressStates.selectedPlace === place
-                                            ? '2px solid #667eea'
-                                            : '2px solid transparent',
-                                        color:
-                                          addressStates.selectedPlace === place
-                                            ? '#667eea'
-                                            : '#262626',
-                                        fontWeight:
-                                          addressStates.selectedPlace === place
-                                            ? 500
-                                            : 400,
+                                        backgroundColor: '#ffffff',
+                                        position: 'absolute',
+                                        zIndex: 1000,
+                                        top: '100%',
+                                        marginTop: 6,
+                                        left: 0,
+                                        right: 0,
+                                        borderRadius: 10,
+                                        border: '1px solid #e2e8f0',
+                                        boxShadow:
+                                          '0 10px 28px rgba(15, 23, 42, 0.12)',
+                                        maxHeight: 280,
+                                        overflow: 'hidden',
                                       }}
                                     >
-                                      {place}
+                                      <div className="flex border-b border-[#f1f5f9]">
+                                        {places.map((place, placeIdx) => (
+                                          <div
+                                            key={placeIdx}
+                                            onClick={() =>
+                                              setAddressStates((prev) => ({
+                                                ...prev,
+                                                selectedPlace: place,
+                                              }))
+                                            }
+                                            style={{
+                                              width: '50%',
+                                              cursor: 'pointer',
+                                              padding: '10px 8px',
+                                              textAlign: 'center',
+                                              fontSize: 13,
+                                              borderBottom:
+                                                addressStates.selectedPlace ===
+                                                place
+                                                  ? '2px solid #cb1c22'
+                                                  : '2px solid transparent',
+                                              color:
+                                                addressStates.selectedPlace ===
+                                                place
+                                                  ? '#cb1c22'
+                                                  : '#64748b',
+                                              fontWeight:
+                                                addressStates.selectedPlace ===
+                                                place
+                                                  ? 600
+                                                  : 500,
+                                            }}
+                                          >
+                                            {place}
+                                          </div>
+                                        ))}
+                                      </div>
+
+                                      <div
+                                        style={{
+                                          overflowY: 'auto',
+                                          maxHeight: 200,
+                                          padding: 6,
+                                        }}
+                                      >
+                                        {addressStates.selectedPlace ===
+                                          'Tỉnh/Thành phố' &&
+                                          provinces.map(
+                                            (province, provIdx) => {
+                                              const isSelected =
+                                                addressStates.selectedProvince
+                                                  .name === province.name;
+                                              return (
+                                                <div
+                                                  key={provIdx}
+                                                  onClick={() =>
+                                                    handleProvinceSelect(
+                                                      province,
+                                                      name,
+                                                    )
+                                                  }
+                                                  className={`px-10 py-8 rounded-md text-[13px] cursor-pointer transition-colors ${
+                                                    isSelected
+                                                      ? 'bg-[#fef2f2] text-[#cb1c22] font-medium'
+                                                      : 'text-[#334155] hover:bg-[#f8fafc]'
+                                                  }`}
+                                                >
+                                                  {province.name}
+                                                </div>
+                                              );
+                                            },
+                                          )}
+
+                                        {addressStates.selectedPlace ===
+                                          'Quận/Huyện' &&
+                                          addressStates.communes.map(
+                                            (commune, comIdx) => {
+                                              const isSelected =
+                                                addressStates.selectedCommune
+                                                  .name === commune.name;
+                                              return (
+                                                <div
+                                                  key={comIdx}
+                                                  onClick={() =>
+                                                    handleCommuneSelect(
+                                                      commune,
+                                                      name,
+                                                    )
+                                                  }
+                                                  className={`px-10 py-8 rounded-md text-[13px] cursor-pointer transition-colors ${
+                                                    isSelected
+                                                      ? 'bg-[#fef2f2] text-[#cb1c22] font-medium'
+                                                      : 'text-[#334155] hover:bg-[#f8fafc]'
+                                                  }`}
+                                                >
+                                                  {commune.name}
+                                                </div>
+                                              );
+                                            },
+                                          )}
+                                      </div>
                                     </div>
-                                  ))}
+                                  )}
                                 </div>
+                              </Form.Item>
+                            </Col>
+                          </Row>
 
-                                <div
-                                  style={{
-                                    overflowY: 'auto',
-                                    maxHeight: 200,
-                                    padding: 8,
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  {addressStates.selectedPlace ===
-                                    'Tỉnh/Thành phố' &&
-                                    provinces.map(
-                                      (province, index) => (
-                                        <div
-                                          key={index}
-                                          onClick={() =>
-                                            handleProvinceSelect(province, key)
-                                          }
-                                          style={{
-                                            padding: '8px 12px',
-                                            margin: '4px 0',
-                                            borderRadius: 6,
-                                            fontSize: 14,
-                                            backgroundColor:
-                                              addressStates.selectedProvince
-                                                .name === province.name
-                                                ? '#f6f6f6'
-                                                : 'transparent',
-                                            transition: 'background-color 0.2s',
-                                          }}
-                                          onMouseEnter={(e) => {
-                                            if (
-                                              addressStates.selectedProvince
-                                                .name !== province.name
-                                            ) {
-                                              e.target.style.backgroundColor =
-                                                '#f9f9f9';
-                                            }
-                                          }}
-                                          onMouseLeave={(e) => {
-                                            if (
-                                              addressStates.selectedProvince
-                                                .name !== province.name
-                                            ) {
-                                              e.target.style.backgroundColor =
-                                                'transparent';
-                                            }
-                                          }}
-                                        >
-                                          {province.name}
-                                        </div>
-                                      ),
-                                    )}
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'default']}
+                            valuePropName="checked"
+                            className="mb-0!"
+                          >
+                            <Checkbox>Đặt làm địa chỉ mặc định</Checkbox>
+                          </Form.Item>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </Form.List>
 
-                                  {addressStates.selectedPlace ===
-                                    'Quận/Huyện' &&
-                                    addressStates.communes.map(
-                                      (commune, index) => (
-                                        <div
-                                          key={index}
-                                          onClick={() =>
-                                            handleCommuneSelect(commune, key)
-                                          }
-                                          style={{
-                                            padding: '8px 12px',
-                                            margin: '4px 0',
-                                            borderRadius: 6,
-                                            fontSize: 14,
-                                            backgroundColor:
-                                              addressStates.selectedCommune
-                                                .name === commune.name
-                                                ? '#f6f6f6'
-                                                : 'transparent',
-                                            transition: 'background-color 0.2s',
-                                          }}
-                                          onMouseEnter={(e) => {
-                                            if (
-                                              addressStates.selectedCommune
-                                                .name !== commune.name
-                                            ) {
-                                              e.target.style.backgroundColor =
-                                                '#f9f9f9';
-                                            }
-                                          }}
-                                          onMouseLeave={(e) => {
-                                            if (
-                                              addressStates.selectedCommune
-                                                .name !== commune.name
-                                            ) {
-                                              e.target.style.backgroundColor =
-                                                'transparent';
-                                            }
-                                          }}
-                                        >
-                                          {commune.name}
-                                        </div>
-                                      ),
-                                    )}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </Form.Item>
-                      </Col>
-                    </Row>
+            {/* Section 3: Phân loại & Trạng thái */}
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuTag size={15} />
+                  Phân loại & Trạng thái
+                </span>
+              </div>
 
-                    <Row gutter={16}>
-                      <Col span={24}>
-                        <Form.Item
-                          {...restField}
-                          name={[name, 'default']}
-                          valuePropName="checked"
-                          style={{ marginBottom: 0 }}
-                        >
-                          <Checkbox>Đặt làm địa chỉ mặc định</Checkbox>
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                  </div>
-                ))}
-
-                <Form.Item>
-                  <Button
-                    type="dashed"
-                    onClick={() => add({ addressDetail: '', default: false })}
-                    block
-                    icon={<LuPlus size={14} />}
-                    style={{
-                      borderRadius: 8,
-                      height: 38,
-                    }}
+              <Row gutter={14} align="middle">
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="userType"
+                    label="Loại người dùng"
+                    className="mb-0!"
                   >
-                    Thêm địa chỉ mới
-                  </Button>
-                </Form.Item>
-              </>
-            )}
-          </Form.List>
-
-          <Divider orientation="left">
-            <span style={{ color: '#1890ff', fontWeight: 600 }}>
-              Phân loại & Trạng thái
-            </span>
-          </Divider>
-
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="userType" label="Loại người dùng">
-                <Select
-                  placeholder="Chọn loại người dùng"
-                  size="large"
-                  style={{ borderRadius: 8 }}
-                  allowClear
-                >
-                  <Option value="GUEST">
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                    >
-                      <Text color="default">GUEST</Text>
-                      <span>Khách</span>
-                    </div>
-                  </Option>
-                  <Option value="NEW">
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                    >
-                      <Text color="green">NEW</Text>
-                      <span>Khách hàng mới</span>
-                    </div>
-                  </Option>
-                  <Option value="MEMBER">
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                    >
-                      <Text color="blue">MEMBER</Text>
-                      <span>Thành viên</span>
-                    </div>
-                  </Option>
-                  <Option value="VIP">
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                    >
-                      <Text color="gold">VIP</Text>
-                      <span>Khách VIP</span>
-                    </div>
-                  </Option>
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="isActive"
-                label="Trạng thái hoạt động"
-                valuePropName="checked"
-              >
-                <Switch
-                  checkedChildren="Hoạt động"
-                  unCheckedChildren="Tạm khóa"
-                  size="default"
-                  style={{ backgroundColor: '#52c41a' }}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
+                    <Select placeholder="Chọn loại người dùng" allowClear>
+                      <Option value="GUEST">Khách (GUEST)</Option>
+                      <Option value="NEW">Khách hàng mới (NEW)</Option>
+                      <Option value="MEMBER">Thành viên (MEMBER)</Option>
+                      <Option value="VIP">Khách VIP (VIP)</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="isActive"
+                    label="Trạng thái tài khoản"
+                    valuePropName="checked"
+                    className="mb-0!"
+                  >
+                    <Switch
+                      checkedChildren="Hoạt động"
+                      unCheckedChildren="Tạm khóa"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          </div>
         </Form>
       </Modal>
     </div>

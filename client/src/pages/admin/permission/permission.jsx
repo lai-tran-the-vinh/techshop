@@ -336,7 +336,8 @@ const PermissionsManagement = () => {
         confirmLoading={submitting}
         okText="Xóa"
         cancelText="Hủy"
-        okButtonProps={{ danger: true }}
+        okButtonProps={{ className: 'adm-btn-danger' }}
+        cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
         centered
       >
         <p className="text-[13.5px] text-[#475569] m-0">
@@ -509,7 +510,7 @@ const PermissionsManagement = () => {
 
       {/* Preview Modal */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={selectedPermission?.name || 'Chi tiết quyền hạn'}
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
@@ -540,35 +541,54 @@ const PermissionsManagement = () => {
         width={520}
       >
         {selectedPermission && (
-          <div className="flex flex-col gap-12 text-[13.5px]">
-            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
-              <span className="text-[#64748b]">Tên quyền</span>
-              <span className="adm-chip mono">{selectedPermission.name}</span>
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-kv-list">
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Tên quyền</span>
+                  <span className="adm-kv-val">
+                    <span className="adm-chip mono">
+                      {selectedPermission.name}
+                    </span>
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Thao tác</span>
+                  <span className="adm-kv-val">
+                    <span
+                      className={`adm-pill ${ACTION_TONE[selectedPermission.action] || 'slate'}`}
+                    >
+                      {selectedPermission.action}
+                    </span>
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Phân hệ</span>
+                  <span className="adm-kv-val">
+                    <span className="adm-chip mono">
+                      {selectedPermission.module}
+                    </span>
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Trạng thái</span>
+                  <span className="adm-kv-val">
+                    <span
+                      className={`adm-pill ${selectedPermission.isActive ? 'emerald' : 'slate'}`}
+                    >
+                      <span className="adm-pill-dot" />
+                      {selectedPermission.isActive ? 'Hoạt động' : 'Tạm ngưng'}
+                    </span>
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
-              <span className="text-[#64748b]">Thao tác</span>
-              <span
-                className={`adm-pill ${ACTION_TONE[selectedPermission.action] || 'slate'}`}
-              >
-                {selectedPermission.action}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
-              <span className="text-[#64748b]">Phân hệ</span>
-              <span className="adm-chip mono">{selectedPermission.module}</span>
-            </div>
-            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
-              <span className="text-[#64748b]">Trạng thái</span>
-              <span
-                className={`adm-pill ${selectedPermission.isActive ? 'emerald' : 'slate'}`}
-              >
-                <span className="adm-pill-dot" />
-                {selectedPermission.isActive ? 'Hoạt động' : 'Tạm ngưng'}
-              </span>
-            </div>
-            <div>
-              <div className="text-[12.5px] text-[#64748b] mb-4">Mô tả</div>
-              <p className="m-0 text-[#334155]">
+
+            <div className="adm-modal-section">
+              <div className="text-[12.5px] font-medium text-[#64748b] mb-6">
+                Mô tả
+              </div>
+              <p className="m-0 text-[13.5px] text-[#334155] leading-relaxed">
                 {selectedPermission.description || 'Chưa có mô tả.'}
               </p>
             </div>
@@ -578,7 +598,7 @@ const PermissionsManagement = () => {
 
       {/* Create / Edit Modal */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={dataInit ? 'Cập nhật quyền hạn' : 'Tạo quyền hạn mới'}
         open={openModal}
         onCancel={handleCancel}
@@ -612,64 +632,68 @@ const PermissionsManagement = () => {
           autoComplete="off"
           initialValues={{ isActive: true }}
         >
-          <Form.Item
-            label="Tên quyền"
-            name="name"
-            rules={[{ required: true, message: 'Vui lòng nhập tên quyền' }]}
-          >
-            <Input placeholder="VD: product.create" />
-          </Form.Item>
+          <div className="adm-modal-section">
+            <Form.Item
+              label="Tên quyền"
+              name="name"
+              rules={[{ required: true, message: 'Vui lòng nhập tên quyền' }]}
+            >
+              <Input placeholder="VD: product.create" />
+            </Form.Item>
 
-          <Row gutter={14}>
-            <Col span={8}>
-              <Form.Item
-                label="Thao tác"
-                name="action"
-                rules={[{ required: true, message: 'Vui lòng chọn thao tác' }]}
-              >
-                <Select placeholder="Chọn">
-                  {actionOptions.map((option) => (
-                    <Select.Option key={option.value} value={option.value}>
-                      {option.label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item
-                label="Phân hệ"
-                name="module"
-                rules={[{ required: true, message: 'Vui lòng chọn phân hệ' }]}
-              >
-                <Select showSearch placeholder="Chọn">
-                  {moduleOptions.map((option) => (
-                    <Select.Option key={option.value} value={option.value}>
-                      {option.label}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item
-                label="Trạng thái"
-                name="isActive"
-                valuePropName="checked"
-              >
-                <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
-              </Form.Item>
-            </Col>
-          </Row>
+            <Row gutter={14} align="middle">
+              <Col xs={24} sm={9}>
+                <Form.Item
+                  label="Thao tác"
+                  name="action"
+                  rules={[
+                    { required: true, message: 'Vui lòng chọn thao tác' },
+                  ]}
+                >
+                  <Select placeholder="Chọn thao tác">
+                    {actionOptions.map((option) => (
+                      <Select.Option key={option.value} value={option.value}>
+                        {option.label}
+                      </Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={9}>
+                <Form.Item
+                  label="Phân hệ"
+                  name="module"
+                  rules={[{ required: true, message: 'Vui lòng chọn phân hệ' }]}
+                >
+                  <Select showSearch placeholder="Chọn phân hệ">
+                    {moduleOptions.map((option) => (
+                      <Select.Option key={option.value} value={option.value}>
+                        {option.label}
+                      </Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={6}>
+                <Form.Item
+                  label="Trạng thái"
+                  name="isActive"
+                  valuePropName="checked"
+                >
+                  <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
+                </Form.Item>
+              </Col>
+            </Row>
 
-          <Form.Item
-            label="Mô tả"
-            name="description"
-            rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
-            className="mb-0!"
-          >
-            <TextArea rows={3} placeholder="Mô tả chi tiết quyền hạn" />
-          </Form.Item>
+            <Form.Item
+              label="Mô tả"
+              name="description"
+              rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
+              className="mb-0!"
+            >
+              <TextArea rows={3} placeholder="Mô tả chi tiết quyền hạn" />
+            </Form.Item>
+          </div>
         </Form>
       </Modal>
     </div>

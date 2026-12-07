@@ -21,6 +21,8 @@ import {
   LuTrash2,
   LuSearch,
   LuRefreshCw,
+  LuShield,
+  LuClock,
 } from 'react-icons/lu';
 import Policy from '@/services/policy';
 import { formatCurrency } from '@/helpers';
@@ -310,7 +312,7 @@ const WarrantyPolicyManagement = () => {
       </div>
 
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={
           editingRecord
             ? 'Cập nhật chính sách bảo hành'
@@ -339,99 +341,123 @@ const WarrantyPolicyManagement = () => {
             {editingRecord ? 'Lưu thay đổi' : 'Thêm mới'}
           </Button>,
         ]}
-        width={600}
+        width={620}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
-          <Form.Item
-            name="name"
-            label="Tên chính sách"
-            rules={[
-              { required: true, message: 'Vui lòng nhập tên chính sách' },
-              { min: 2, message: 'Tên chính sách cần ít nhất 2 ký tự' },
-            ]}
-          >
-            <Input placeholder="VD: Bảo hành chính hãng 12 tháng" />
-          </Form.Item>
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuShield size={15} />
+                  Thông tin chính sách
+                </span>
+              </div>
 
-          <Form.Item
-            name="description"
-            label="Mô tả"
-            rules={[{ max: 500, message: 'Mô tả tối đa 500 ký tự' }]}
-          >
-            <TextArea
-              rows={3}
-              placeholder="Nhập nội dung quyền lợi bảo hành..."
-              showCount
-              maxLength={500}
-            />
-          </Form.Item>
-
-          <Form.Item
-            name="categories"
-            label="Danh mục áp dụng (để trống nếu áp dụng tất cả)"
-          >
-            <Select
-              mode="multiple"
-              placeholder="Chọn danh mục áp dụng"
-              allowClear
-              optionFilterProp="children"
-            >
-              {categories.map((cat) => (
-                <Option key={cat._id} value={cat._id}>
-                  {cat.name}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Row gutter={14}>
-            <Col span={12}>
               <Form.Item
-                name="durationMonths"
-                label="Thời hạn (tháng)"
+                name="name"
+                label="Tên chính sách"
                 rules={[
-                  { required: true, message: 'Vui lòng nhập thời hạn' },
-                  {
-                    type: 'number',
-                    min: 1,
-                    max: 120,
-                    message: 'Thời hạn từ 1 đến 120 tháng',
-                  },
+                  { required: true, message: 'Vui lòng nhập tên chính sách' },
+                  { min: 2, message: 'Tên chính sách cần ít nhất 2 ký tự' },
                 ]}
               >
-                <InputNumber
-                  min={1}
-                  max={120}
-                  className="w-full"
-                  addonAfter="tháng"
-                />
+                <Input placeholder="VD: Bảo hành chính hãng 12 tháng" />
               </Form.Item>
-            </Col>
-            <Col span={12}>
+
               <Form.Item
-                name="price"
-                label="Chi phí (₫)"
-                rules={[
-                  {
-                    type: 'number',
-                    min: 0,
-                    message: 'Giá phải lớn hơn hoặc bằng 0',
-                  },
-                ]}
-                initialValue={0}
+                name="description"
+                label="Mô tả quyền lợi"
+                rules={[{ max: 500, message: 'Mô tả tối đa 500 ký tự' }]}
               >
-                <InputNumber
-                  min={0}
-                  className="w-full"
-                  formatter={(value) =>
-                    `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                  }
-                  parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                  addonAfter="₫"
+                <TextArea
+                  rows={3}
+                  placeholder="Nhập nội dung quyền lợi bảo hành..."
+                  showCount
+                  maxLength={500}
                 />
               </Form.Item>
-            </Col>
-          </Row>
+
+              <Form.Item
+                name="categories"
+                label="Danh mục áp dụng (để trống nếu áp dụng tất cả)"
+                className="mb-0!"
+              >
+                <Select
+                  mode="multiple"
+                  placeholder="Chọn danh mục áp dụng"
+                  allowClear
+                  optionFilterProp="children"
+                >
+                  {categories.map((cat) => (
+                    <Option key={cat._id} value={cat._id}>
+                      {cat.name}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuClock size={15} />
+                  Thời hạn & Chi phí
+                </span>
+              </div>
+
+              <Row gutter={14}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="durationMonths"
+                    label="Thời hạn bảo hành"
+                    className="mb-0!"
+                    rules={[
+                      { required: true, message: 'Vui lòng nhập thời hạn' },
+                      {
+                        type: 'number',
+                        min: 1,
+                        max: 120,
+                        message: 'Thời hạn từ 1 đến 120 tháng',
+                      },
+                    ]}
+                  >
+                    <InputNumber
+                      min={1}
+                      max={120}
+                      className="w-full"
+                      placeholder="VD: 12"
+                      addonAfter="tháng"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="price"
+                    label="Chi phí áp dụng"
+                    className="mb-0!"
+                    rules={[
+                      {
+                        type: 'number',
+                        min: 0,
+                        message: 'Giá phải lớn hơn hoặc bằng 0',
+                      },
+                    ]}
+                    initialValue={0}
+                  >
+                    <InputNumber
+                      min={0}
+                      className="w-full"
+                      formatter={(value) =>
+                        `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                      }
+                      parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                      addonAfter="₫"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          </div>
         </Form>
       </Modal>
     </div>

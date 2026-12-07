@@ -262,7 +262,8 @@ const BannerManagement = () => {
         onOk={handleBulkDelete}
         onCancel={() => setOpenModalDelete(false)}
         confirmLoading={deleting}
-        okButtonProps={{ danger: true }}
+        okButtonProps={{ className: 'adm-btn-danger' }}
+        cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
         okText="Xóa"
         cancelText="Hủy"
         centered

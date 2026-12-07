@@ -1,18 +1,8 @@
 import React from 'react';
-import {
-  Drawer,
-  Button,
-  Space,
-  Descriptions,
-  Divider,
-  Typography,
-  Table,
-  Badge,
-  Tag,
-} from 'antd';
-import { LuPrinter } from 'react-icons/lu';
+import { Drawer, Button, Typography, Table } from 'antd';
+import { LuPrinter, LuFileText, LuPackage } from 'react-icons/lu';
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 const InboundDetailDrawer = ({
   inbound,
@@ -446,161 +436,190 @@ const InboundDetailDrawer = ({
     }
   };
 
+  const totalQuantity =
+    selectedInboundDetail?.variants?.reduce(
+      (sum, record) => sum + (record.quantity || 0),
+      0,
+    ) || 0;
+  const totalValue =
+    selectedInboundDetail?.variants?.reduce(
+      (sum, record) => sum + (record.quantity || 0) * (record.cost || 0),
+      0,
+    ) || 0;
+
   return (
     <Drawer
-      title={inbound ? 'Chi tiết phiếu nhập' : 'Chi tiết phiếu xuất'}
+      className="adm-drawer"
+      title={inbound ? 'Chi tiết phiếu nhập kho' : 'Chi tiết phiếu xuất kho'}
       placement="right"
       onClose={onClose}
       open={open}
-      width={600}
+      width={620}
       extra={
-        <Space>
-          <Button
-            className="adm-btn-default"
-            style={{ height: 34 }}
-            icon={<LuPrinter size={15} />}
-            onClick={handlePrint}
-            disabled={!selectedInboundDetail}
-          >
-            In phiếu
-          </Button>
-        </Space>
+        <Button
+          className="adm-btn-default"
+          style={{ height: 34 }}
+          icon={<LuPrinter size={15} />}
+          onClick={handlePrint}
+          disabled={!selectedInboundDetail}
+        >
+          In phiếu
+        </Button>
       }
     >
       {selectedInboundDetail && (
-        <div>
-          <Descriptions
-            title={inbound ? 'Chi tiết phiếu nhập' : 'Chi tiết phiếu xuất'}
-            bordered
-            column={1}
-          >
-            <Descriptions.Item label="Mã phiếu">
-              <Text copyable>{selectedInboundDetail._id}</Text>
-            </Descriptions.Item>
-            <Descriptions.Item label="Chi nhánh">
-              {selectedInboundDetail.branchId?.name}
-            </Descriptions.Item>
-            <Descriptions.Item label="Sản phẩm">
-              {selectedInboundDetail.productId?.name}
-            </Descriptions.Item>
-            <Descriptions.Item label={inbound ? 'Ngày nhập' : 'Ngày xuất'}>
-              {new Date(selectedInboundDetail.createdAt).toLocaleString(
-                'vi-VN',
-              )}
-            </Descriptions.Item>
-            <Descriptions.Item label="Người tạo">
-              {selectedInboundDetail.createdBy?.name}
-            </Descriptions.Item>
-            <Descriptions.Item label="Ghi chú">
-              {selectedInboundDetail.note || 'Không có ghi chú'}
-            </Descriptions.Item>
-          </Descriptions>
-
-          <Divider />
-
-          <Title level={5}>Chi tiết biến thể</Title>
-          <Table
-            columns={[
-              {
-                title: 'Biến thể',
-                key: 'variant',
-                render: (_, record) => (
-                  <div>
-                    <Tag color="blue">{record.variantId?.name || 'N/A'}</Tag>
-                    <br />
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        marginTop: 4,
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 12,
-                          height: 12,
-                          backgroundColor: record.variantColorHex || '#ccc',
-                          border: '1px solid #ccc',
-                          borderRadius: '50%',
-                        }}
-                      />
-                      <Text type="secondary" style={{ fontSize: '11px' }}>
-                        {record.variantColor || 'N/A'}
-                      </Text>
-                    </div>
-                  </div>
-                ),
-              },
-              {
-                title: 'Số lượng',
-                dataIndex: 'quantity',
-                key: 'quantity',
-                align: 'center',
-                render: (quantity) => (
-                  <Badge
-                    count={quantity}
-                    style={{ backgroundColor: '#52c41a' }}
-                  />
-                ),
-              },
-              {
-                title: 'Giá vốn',
-                dataIndex: 'cost',
-                key: 'cost',
-                align: 'right',
-                render: (cost) => (
-                  <Text>{cost?.toLocaleString('vi-VN')} ₫</Text>
-                ),
-              },
-              {
-                title: 'Thành tiền',
-                key: 'total',
-                align: 'right',
-                render: (_, record) => (
-                  <Text strong style={{ color: '#fa8c16' }}>
-                    {(record.quantity * record.cost).toLocaleString('vi-VN')} ₫
+        <div className="adm-modal-stack">
+          <div className="adm-modal-section">
+            <div className="adm-modal-section-title">
+              <span className="adm-modal-section-title-left">
+                <LuFileText size={15} />
+                Thông tin phiếu
+              </span>
+            </div>
+            <div className="adm-kv-list">
+              <div className="adm-kv-row">
+                <span className="adm-kv-label">Mã phiếu</span>
+                <span className="adm-kv-val">
+                  <Text
+                    copyable={{ text: selectedInboundDetail._id }}
+                    className="font-mono text-[12.5px] text-[#111827]!"
+                  >
+                    #{selectedInboundDetail._id?.slice(-8).toUpperCase()}
                   </Text>
-                ),
-              },
-            ]}
-            dataSource={selectedInboundDetail.variants || []}
-            rowKey={(record, index) =>
-              `${record.variantId?._id || record.variantId}-${record.variantColor}-${index}`
-            }
-            pagination={false}
-            size="small"
-            summary={(pageData) => {
-              const totalQuantity = pageData.reduce(
-                (sum, record) => sum + record.quantity,
-                0,
-              );
-              const totalValue = pageData.reduce(
-                (sum, record) => sum + record.quantity * record.cost,
-                0,
-              );
+                </span>
+              </div>
+              <div className="adm-kv-row">
+                <span className="adm-kv-label">Chi nhánh</span>
+                <span className="adm-kv-val">
+                  {selectedInboundDetail.branchId?.name || '—'}
+                </span>
+              </div>
+              <div className="adm-kv-row">
+                <span className="adm-kv-label">Sản phẩm</span>
+                <span className="adm-kv-val">
+                  {selectedInboundDetail.productId?.name || '—'}
+                </span>
+              </div>
+              <div className="adm-kv-row">
+                <span className="adm-kv-label">
+                  {inbound ? 'Ngày nhập' : 'Ngày xuất'}
+                </span>
+                <span className="adm-kv-val tabular-nums">
+                  {new Date(selectedInboundDetail.createdAt).toLocaleString(
+                    'vi-VN',
+                  )}
+                </span>
+              </div>
+              <div className="adm-kv-row">
+                <span className="adm-kv-label">Người tạo</span>
+                <span className="adm-kv-val">
+                  {selectedInboundDetail.createdBy?.name || '—'}
+                </span>
+              </div>
+              <div className="adm-kv-row">
+                <span className="adm-kv-label">Ghi chú</span>
+                <span className="adm-kv-val font-normal text-[#475569]">
+                  {selectedInboundDetail.note || 'Không có ghi chú'}
+                </span>
+              </div>
+            </div>
+          </div>
 
-              return (
-                <Table.Summary.Row>
-                  <Table.Summary.Cell>
-                    <Text strong>Tổng cộng:</Text>
-                  </Table.Summary.Cell>
-                  <Table.Summary.Cell align="center">
-                    <Badge
-                      count={totalQuantity}
-                      style={{ backgroundColor: '#fa8c16' }}
-                    />
-                  </Table.Summary.Cell>
-                  <Table.Summary.Cell />
-                  <Table.Summary.Cell align="right">
-                    <Text strong style={{ color: '#fa8c16', fontSize: '16px' }}>
-                      {totalValue.toLocaleString('vi-VN')} ₫
-                    </Text>
-                  </Table.Summary.Cell>
-                </Table.Summary.Row>
-              );
-            }}
-          />
+          <div className="adm-modal-section is-flush">
+            <div className="adm-modal-section-head">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuPackage size={15} />
+                  Chi tiết phiên bản ({selectedInboundDetail.variants?.length || 0})
+                </span>
+              </div>
+            </div>
+            <Table
+              className="adm-table is-compact"
+              columns={[
+                {
+                  title: 'Phiên bản',
+                  key: 'variant',
+                  render: (_, record) => (
+                    <div className="flex flex-col gap-4">
+                      <span className="text-[13px] font-medium text-[#111827]">
+                        {record.variantId?.name || '—'}
+                      </span>
+                      <div className="flex items-center gap-6">
+                        <span
+                          className="w-11 h-11 rounded-full border border-black/15 inline-block shrink-0"
+                          style={{
+                            backgroundColor:
+                              record.variantColorHex || '#cbd5e1',
+                          }}
+                        />
+                        <span className="text-[12px] text-[#64748b]">
+                          {record.variantColor || '—'}
+                        </span>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  title: 'SL',
+                  dataIndex: 'quantity',
+                  key: 'quantity',
+                  width: 72,
+                  align: 'center',
+                  render: (quantity) => (
+                    <span
+                      className={`adm-pill ${inbound ? 'emerald' : 'rose'} tabular-nums`}
+                    >
+                      {inbound ? `+${quantity}` : `-${quantity}`}
+                    </span>
+                  ),
+                },
+                {
+                  title: 'Giá vốn',
+                  dataIndex: 'cost',
+                  key: 'cost',
+                  align: 'right',
+                  render: (cost) => (
+                    <span className="text-[13px] text-[#475569] tabular-nums">
+                      {(cost || 0).toLocaleString('vi-VN')}₫
+                    </span>
+                  ),
+                },
+                {
+                  title: 'Thành tiền',
+                  key: 'total',
+                  align: 'right',
+                  render: (_, record) => (
+                    <span className="text-[13px] font-semibold text-[#111827] tabular-nums">
+                      {(
+                        (record.quantity || 0) * (record.cost || 0)
+                      ).toLocaleString('vi-VN')}
+                      ₫
+                    </span>
+                  ),
+                },
+              ]}
+              dataSource={selectedInboundDetail.variants || []}
+              rowKey={(record, index) =>
+                `${record.variantId?._id || record.variantId}-${record.variantColor}-${index}`
+              }
+              pagination={false}
+            />
+            <div className="px-16 py-12 border-t border-[#f1f5f9] bg-[#fafbfc] flex items-center justify-between gap-12">
+              <span className="text-[13px] text-[#64748b]">
+                Tổng số lượng:{' '}
+                <strong className="text-[#111827] tabular-nums">
+                  {totalQuantity}
+                </strong>
+              </span>
+              <div className="flex items-baseline gap-8">
+                <span className="text-[13px] text-[#64748b]">Tổng giá trị:</span>
+                <span className="text-[16px] font-bold text-[#cb1c22] tabular-nums">
+                  {totalValue.toLocaleString('vi-VN')}₫
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </Drawer>

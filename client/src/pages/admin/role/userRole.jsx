@@ -3,25 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
-  Typography,
-  Card,
-  Row,
-  Col,
   Input,
-  message,
   Tooltip,
-  Tag,
-  Flex,
   Modal,
   Empty,
   Form,
   Select,
-  Space,
-  Avatar,
-  Descriptions,
-  Divider,
-  Switch,
-  Badge,
 } from 'antd';
 import { UserAvatar } from '@/components/app';
 import {
@@ -31,6 +18,7 @@ import {
   LuUserCog,
   LuPlus,
   LuShield,
+  LuUser,
 } from 'react-icons/lu';
 import {
   callFetchUsers,
@@ -45,7 +33,6 @@ import Branchs from '@/services/branches';
 import UserService from '@/services/users';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
-const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 
 const UserRoleManagement = () => {
@@ -398,17 +385,8 @@ const UserRoleManagement = () => {
       </div>
 
       <Modal
-        className="adm-modal"
-        title={
-          <div className="flex items-center gap-10">
-            <UserAvatar
-              name={previewUser?.name}
-              src={previewUser?.avatar}
-              size={34}
-            />
-            <span>{previewUser?.name}</span>
-          </div>
-        }
+        className="adm-modal is-subtle-body"
+        title="Chi tiết phân quyền người dùng"
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
         centered
@@ -435,50 +413,85 @@ const UserRoleManagement = () => {
             Đổi vai trò
           </Button>,
         ]}
-        width={560}
+        width={540}
       >
         {previewUser && (
-          <div style={{ padding: '16px 0' }}>
-            <Descriptions column={1} bordered>
-              <Descriptions.Item label="Tên Người dùng">
-                <Text strong>{previewUser.name}</Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Email">
-                <Text code>{previewUser.email}</Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Vai trò hiện tại">
-                {previewUser.role ? (
-                  <div>
-                    <Text>{previewUser.role.name || 'Chưa có vai trò'}</Text>
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="flex items-center justify-between gap-12 flex-wrap">
+                <div className="flex items-center gap-12 min-w-0">
+                  <UserAvatar
+                    name={previewUser.name}
+                    src={previewUser.avatar}
+                    size={44}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[#111827] truncate">
+                      {previewUser.name}
+                    </div>
+                    <div className="text-[13px] text-[#64748b] truncate">
+                      {previewUser.email}
+                    </div>
                   </div>
-                ) : (
-                  <Text>Không có role</Text>
-                )}
-              </Descriptions.Item>
-              <Descriptions.Item label="Cửa hàng">
-                {previewUser.branch ? (
-                  <Text color="green">{previewUser.branch.name}</Text>
-                ) : (
-                  <Text color="default">Chưa có cửa hàng</Text>
-                )}
-              </Descriptions.Item>
-              <Descriptions.Item label="Số quyền">
-                <Text>{previewUser?.role?.permissions?.length || 0} quyền</Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Trạng thái">
-                <Badge
-                  status={previewUser.isActive ? 'success' : 'default'}
-                  text={previewUser.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-                />
-              </Descriptions.Item>
-            </Descriptions>
+                </div>
+                <span
+                  className={`adm-pill ${previewUser.isActive ? 'emerald' : 'slate'}`}
+                >
+                  <span className="adm-pill-dot" />
+                  {previewUser.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
+                </span>
+              </div>
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuShield size={15} />
+                  Thông tin phân quyền
+                </span>
+              </div>
+              <div className="adm-kv-list">
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Vai trò hiện tại</span>
+                  <span className="adm-kv-val">
+                    {previewUser.role?.name ? (
+                      <span className="adm-pill blue">
+                        {previewUser.role.name}
+                      </span>
+                    ) : (
+                      <span className="text-[#94a3b8] font-normal">
+                        Chưa gán vai trò
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Chi nhánh phụ trách</span>
+                  <span className="adm-kv-val">
+                    {previewUser.branch?.name || (
+                      <span className="text-[#94a3b8] font-normal">
+                        Chưa gán chi nhánh
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="adm-kv-row">
+                  <span className="adm-kv-label">Số lượng quyền hạn</span>
+                  <span className="adm-kv-val tabular-nums">
+                    <span className="adm-chip">
+                      {previewUser?.role?.permissions?.length || 0} quyền
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </Modal>
 
-      {/* Modal gán role cho user hiện có */}
+      {/* Modal cập nhật vai trò cho người dùng hiện có */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title="Cập nhật vai trò người dùng"
         open={openModal}
         onCancel={handleCancel}
@@ -511,112 +524,84 @@ const UserRoleManagement = () => {
           onFinish={handleSubmit}
           autoComplete="off"
         >
-          <Divider orientation="left">
-            <span style={{ color: '#666', fontWeight: 500 }}>
-              Thông tin người dùng
-            </span>
-          </Divider>
-
-          <Form.Item name="userId" style={{ display: 'none' }}>
-            <Input type="hidden" />
+          <Form.Item name="userId" hidden>
+            <Input />
           </Form.Item>
 
-          {selectedUser && (
-            <div
-              style={{
-                background: '#f8f9fa',
-                padding: '16px',
-                borderRadius: '8px',
-                marginBottom: '10px',
-              }}
-            >
-              <div
-                style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
-              >
-                <UserAvatar
-                  name={selectedUser.name}
-                  src={selectedUser.avatar}
-                  size={48}
-                />
-                <div>
-                  <div>
-                    <Text strong style={{ fontSize: '16px' }}>
+          <div className="adm-modal-stack">
+            {selectedUser && (
+              <div className="adm-modal-section">
+                <div className="flex items-center gap-12 min-w-0">
+                  <UserAvatar
+                    name={selectedUser.name}
+                    src={selectedUser.avatar}
+                    size={44}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[14.5px] font-semibold text-[#111827] truncate">
                       {selectedUser.name}
-                    </Text>
-                  </div>
-                  <div className="text-[#64748b] text-[13px]">
-                    {selectedUser.email}
+                    </div>
+                    <div className="text-[13px] text-[#64748b] truncate">
+                      {selectedUser.email}
+                    </div>
                   </div>
                 </div>
               </div>
+            )}
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuShield size={15} />
+                  Chi nhánh & Vai trò
+                </span>
+              </div>
+
+              <Form.Item name="branch" label="Chi nhánh">
+                <Select placeholder="Chọn chi nhánh" allowClear>
+                  {branches?.map((branch) => (
+                    <Option key={branch._id} value={branch._id}>
+                      {branch.name}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+
+              <Form.Item name="roleId" label="Vai trò" className="mb-0!">
+                <Select
+                  placeholder="Chọn vai trò"
+                  optionLabelProp="label"
+                  allowClear
+                >
+                  {roles.map((role) => (
+                    <Option key={role._id} value={role._id} label={role.name}>
+                      <div className="py-4">
+                        <div className="flex items-center justify-between gap-8">
+                          <span className="text-[13.5px] font-medium text-[#111827]">
+                            {role.name}
+                          </span>
+                          <span className="text-[11.5px] text-[#64748b]">
+                            {role.permissions?.length || 0} quyền
+                          </span>
+                        </div>
+                        {role.description && (
+                          <div className="text-[12px] text-[#64748b] mt-2 truncate">
+                            {role.description}
+                          </div>
+                        )}
+                      </div>
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
             </div>
-          )}
-
-          <Form.Item name="branch" label="Cửa hàng">
-            <Select placeholder="Chọn cửa hàng">
-              {branches?.map((branch, index) => (
-                <Select.Option key={index} value={branch._id}>
-                  {branch?.name}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Divider orientation="left">
-            <span style={{ color: '#1890ff', fontWeight: 600 }}>
-              Chọn Vai trò
-            </span>
-          </Divider>
-
-          <Form.Item name="roleId" label="Vai trò">
-            <Select
-              placeholder="Chọn role cho user"
-              size="large"
-              style={{ borderRadius: 8 }}
-              allowClear
-            >
-              {roles.map((role) => (
-                <Option key={role._id} value={role._id}>
-                  <div style={{ padding: '8px 0' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                      }}
-                    >
-                      <LuShield size={14} style={{ color: '#64748b' }} />
-                      <Text strong>{role.name}</Text>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        color: '#666',
-                        marginTop: '4px',
-                      }}
-                    >
-                      {role.description}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        color: '#999',
-                        marginTop: '2px',
-                      }}
-                    >
-                      {role.permissions?.length || 0} quyền
-                    </div>
-                  </div>
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
+          </div>
         </Form>
       </Modal>
 
-      {/* Modal thêm user từ danh sách tất cả user */}
+      {/* Modal gán vai trò cho người dùng mới */}
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title="Gán vai trò cho người dùng"
         open={openAddUserModal}
         onCancel={handleCancelAddUser}
@@ -649,126 +634,113 @@ const UserRoleManagement = () => {
           onFinish={handleAddUser}
           autoComplete="off"
         >
-          <Divider orientation="left">
-            <span style={{ color: '#666', fontWeight: 500 }}>
-              Chọn người dùng
-            </span>
-          </Divider>
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuUser size={15} />
+                  Chọn tài khoản
+                </span>
+              </div>
 
-          <Form.Item
-            name="userId"
-            label="Người dùng"
-            rules={[{ required: true, message: 'Vui lòng chọn người dùng' }]}
-          >
-            <Select
-              placeholder="Chọn người dùng để thêm vào hệ thống"
-              size="large"
-              style={{ borderRadius: 8 }}
-              showSearch
-              optionFilterProp="children"
-              filterOption={(input, option) =>
-                option.children.props.children[1].props.children[0].props.children
-                  .toLowerCase()
-                  .includes(input.toLowerCase()) ||
-                option.children.props.children[1].props.children[1].props.children[1]
-                  .toLowerCase()
-                  .includes(input.toLowerCase())
-              }
-            >
-              {getUsersWithoutPermissions().map((user) => (
-                <Option key={user._id} value={user._id}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
-                    }}
-                  >
-                    <UserAvatar
-                      name={user.name}
-                      src={user?.avatar}
-                      size={32}
-                    />
-                    <div>
-                      <div>
-                        <Text strong>{user.name}</Text>
+              <Form.Item
+                name="userId"
+                label="Người dùng"
+                className="mb-0!"
+                rules={[
+                  { required: true, message: 'Vui lòng chọn người dùng' },
+                ]}
+              >
+                <Select
+                  placeholder="Tìm và chọn người dùng..."
+                  showSearch
+                  optionLabelProp="label"
+                  filterOption={(input, option) =>
+                    (option?.searchText || '')
+                      .toLowerCase()
+                      .includes(input.toLowerCase())
+                  }
+                >
+                  {getUsersWithoutPermissions().map((user) => (
+                    <Option
+                      key={user._id}
+                      value={user._id}
+                      label={`${user.name} (${user.email})`}
+                      searchText={`${user.name} ${user.email}`}
+                    >
+                      <div className="flex items-center gap-10 py-4">
+                        <UserAvatar
+                          name={user.name}
+                          src={user?.avatar}
+                          size={30}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-medium text-[#111827] truncate">
+                            {user.name}
+                          </div>
+                          <div className="text-[12px] text-[#64748b] truncate">
+                            {user.email}
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ fontSize: '12px', color: '#666' }}>
-                        {user.email}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuShield size={15} />
+                  Chi nhánh & Vai trò áp dụng
+                </span>
+              </div>
+
+              <Form.Item
+                name="branch"
+                label="Chi nhánh"
+                rules={[{ required: true, message: 'Vui lòng chọn chi nhánh' }]}
+              >
+                <Select placeholder="Chọn chi nhánh">
+                  {branches?.map((branch) => (
+                    <Option key={branch._id} value={branch._id}>
+                      {branch.name}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+
+              <Form.Item
+                name="roleId"
+                label="Vai trò"
+                className="mb-0!"
+                rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
+              >
+                <Select placeholder="Chọn vai trò" optionLabelProp="label">
+                  {roles.map((role) => (
+                    <Option key={role._id} value={role._id} label={role.name}>
+                      <div className="py-4">
+                        <div className="flex items-center justify-between gap-8">
+                          <span className="text-[13.5px] font-medium text-[#111827]">
+                            {role.name}
+                          </span>
+                          <span className="text-[11.5px] text-[#64748b]">
+                            {role.permissions?.length || 0} quyền
+                          </span>
+                        </div>
+                        {role.description && (
+                          <div className="text-[12px] text-[#64748b] mt-2 truncate">
+                            {role.description}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </div>
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Form.Item
-            name="branch"
-            label="Cửa hàng"
-            rules={[{ required: true, message: 'Vui lòng chọn cửa hàng' }]}
-          >
-            <Select placeholder="Chọn cửa hàng">
-              {branches?.map((branch, index) => (
-                <Select.Option key={index} value={branch._id}>
-                  {branch?.name}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-
-          <Divider orientation="left">
-            <span style={{ color: '#52c41a', fontWeight: 600 }}>
-              Gán vai trò
-            </span>
-          </Divider>
-
-          <Form.Item
-            name="roleId"
-            label="Vai trò"
-            rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
-          >
-            <Select
-              placeholder="Chọn role cho user"
-              size="large"
-              style={{ borderRadius: 8 }}
-            >
-              {roles.map((role) => (
-                <Option key={role._id} value={role._id}>
-                  <div style={{ padding: '8px 0' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                      }}
-                    >
-                      <LuShield size={14} style={{ color: '#059669' }} />
-                      <Text strong>{role.name}</Text>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        color: '#666',
-                        marginTop: '4px',
-                      }}
-                    >
-                      {role.description}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        color: '#999',
-                        marginTop: '2px',
-                      }}
-                    >
-                      {role.permissions?.length || 0} quyền
-                    </div>
-                  </div>
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </div>
+          </div>
         </Form>
       </Modal>
     </div>

@@ -8,16 +8,9 @@ import {
   Input,
   Select,
   InputNumber,
-  Space,
-  Tag,
-  Card,
   Steps,
-  Descriptions,
-  Divider,
   Row,
   Col,
-  Typography,
-  Badge,
   Spin,
 } from 'antd';
 import {
@@ -27,6 +20,10 @@ import {
   LuPrinter,
   LuCheck,
   LuRefreshCw,
+  LuArrowLeftRight,
+  LuPackage,
+  LuSlidersHorizontal,
+  LuFileText,
 } from 'react-icons/lu';
 import dayjs from 'dayjs';
 import ModalSearchProduct from '@/components/admin/warehouse/modalSearchProduct';
@@ -39,7 +36,6 @@ import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
-const { Title, Text } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
 
@@ -526,237 +522,301 @@ const WarehouseTransferManagement = () => {
       </div>
 
       <Modal
-        className="adm-modal"
+        className="adm-modal is-subtle-body"
         title={
           editingTransfer ? 'Sửa phiếu chuyển kho' : 'Tạo phiếu chuyển kho'
         }
         open={isModalVisible}
         centered
-        onCancel={() => (
-          setIsModalVisible(false),
-          form.resetFields(),
-          setItems([]),
-          setSelectedProduct(null),
-          setFromWarehouse(null),
-          setToWarehouse(null)
-        )}
-        footer={
-          <>
-            <Button
-              className="adm-btn-default"
-              style={{ height: 36 }}
-              onClick={() => setIsModalVisible(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="primary"
-              className="adm-btn-primary"
-              style={{ height: 36 }}
-              htmlType="submit"
-              loading={submitting}
-              onClick={() => form.submit()}
-            >
-              {editingTransfer ? 'Cập nhật' : 'Tạo phiếu'}
-            </Button>
-          </>
-        }
-        width={780}
+        onCancel={() => {
+          setIsModalVisible(false);
+          form.resetFields();
+          setItems([]);
+          setSelectedProduct(null);
+          setFromWarehouse(null);
+          setToWarehouse(null);
+        }}
+        footer={[
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => {
+              setIsModalVisible(false);
+              form.resetFields();
+              setItems([]);
+              setSelectedProduct(null);
+              setFromWarehouse(null);
+              setToWarehouse(null);
+            }}
+          >
+            Hủy
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
+            loading={submitting}
+            onClick={() => form.submit()}
+          >
+            {editingTransfer ? 'Lưu thay đổi' : 'Tạo phiếu'}
+          </Button>,
+        ]}
+        width={800}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                label="Từ kho"
-                name="fromWarehouse"
-                rules={[{ required: true, message: 'Vui lòng chọn kho xuất' }]}
-              >
-                <Select
-                  placeholder="Chọn kho xuất"
-                  onChange={(value) => setFromWarehouse(value)}
-                >
-                  {warehouses.map((warehouse) => (
-                    <Option key={warehouse._id} value={warehouse._id}>
-                      {warehouse.name}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                label="Đến kho"
-                name="toWarehouse"
-                rules={[{ required: true, message: 'Vui lòng chọn kho nhập' }]}
-              >
-                <Select
-                  placeholder="Chọn kho nhập"
-                  onChange={(value) => setToWarehouse(value)}
-                >
-                  {warehouses
-                    .filter((w) => w._id !== fromWarehouse)
-                    .map((warehouse) => (
-                      <Option key={warehouse._id} value={warehouse._id}>
-                        {warehouse.name}
-                      </Option>
-                    ))}
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Divider>Thêm sản phẩm</Divider>
-
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item label="Sản phẩm" name="productId">
-                {/* <Form.Item name="productId" style={{ display: 'none' }}>
-                  <Input type="hidden" />
-                </Form.Item>
-                <Input
-                  placeholder="Click để tìm kiếm sản phẩm"
-                  readOnly
-                  onClick={() => setIsProductSearchVisible(true)}
-                  value={selectedProduct?.name || ''}
-                  suffix={<SearchOutlined />}
-                  style={{ cursor: 'pointer' }}
-                /> */}
-                <Select
-                  showSearch
-                  placeholder="Chọn sản phẩm"
-                  disabled={!fromWarehouse}
-                  onChange={(value) =>
-                    setSelectedProduct(
-                      inventory.find((p) => p.product._id === value),
-                    )
-                  }
-                >
-                  {productInInventory.map((p) => (
-                    <Option key={p.product._id} value={p.product._id}>
-                      {p.product.name}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="variantId" label="Biến thể">
-                <Select placeholder="Chọn biến thể" disabled={!selectedProduct}>
-                  {selectedProduct?.variants?.map((variant) => (
-                    <Option
-                      key={variant.variantId._id}
-                      value={variant.variantId._id}
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuArrowLeftRight size={15} />
+                  Kho xuất & Kho nhập
+                </span>
+              </div>
+              <Row gutter={14}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Từ kho"
+                    name="fromWarehouse"
+                    className="mb-0!"
+                    rules={[
+                      { required: true, message: 'Vui lòng chọn kho xuất' },
+                    ]}
+                  >
+                    <Select
+                      placeholder="Chọn kho xuất"
+                      onChange={(value) => setFromWarehouse(value)}
                     >
-                      {variant.variantId.name} - Tồn {variant.stock}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Row gutter={[16, 16]}>
-            <Col span={8}>
-              <Form.Item
-                name="quantity"
-                label="Số lượng"
-                rules={[
-                  {
-                    type: 'number',
-                    min: 1,
-                    message: 'Số lượng phải lớn hơn 0',
-                  },
-                ]}
-              >
-                <InputNumber
-                  placeholder="Nhập số lượng"
-                  style={{ width: '100%' }}
-                  min={1}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item name="unit" label="Đơn vị">
-                <Input placeholder="Nhập đơn vị" />
-              </Form.Item>
-            </Col>
-            <Col span={8} style={{ display: 'flex', alignItems: 'end' }}>
-              <Form.Item>
-                <Button
-                  type="primary"
-                  className="adm-btn-primary w-full"
-                  icon={<LuPlus size={15} />}
-                  onClick={handleAddItem}
-                >
-                  Thêm
-                </Button>
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Divider>Danh sách sản phẩm đã chọn</Divider>
-
-          {items.length > 0 ? (
-            <Table
-              dataSource={items}
-              rowKey={(record, index) => index}
-              pagination={false}
-              size="small"
-              columns={[
-                {
-                  title: 'STT',
-                  width: 60,
-                  render: (_, __, index) => index + 1,
-                },
-                {
-                  title: 'Tên sản phẩm',
-                  dataIndex: 'name',
-                  key: 'name',
-                },
-                {
-                  title: 'Số lượng',
-                  dataIndex: 'quantity',
-                  key: 'quantity',
-                  width: 100,
-                },
-                {
-                  title: 'Đơn vị',
-                  dataIndex: 'unit',
-                  key: 'unit',
-                  width: 100,
-                  render: (text) => text || 'N/A',
-                },
-                {
-                  title: 'Thao tác',
-                  key: 'action',
-                  width: 100,
-                  render: (_, __, index) => (
-                    <Button
-                      className="adm-btn-icon is-danger"
-                      icon={<LuTrash2 size={14} />}
-                      onClick={() => removeItem(index)}
-                    />
-                  ),
-                },
-              ]}
-            />
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              Chưa có sản phẩm nào được thêm
+                      {warehouses.map((warehouse) => (
+                        <Option key={warehouse._id} value={warehouse._id}>
+                          {warehouse.name}
+                        </Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Đến kho"
+                    name="toWarehouse"
+                    className="mb-0!"
+                    rules={[
+                      { required: true, message: 'Vui lòng chọn kho nhập' },
+                    ]}
+                  >
+                    <Select
+                      placeholder="Chọn kho nhập"
+                      onChange={(value) => setToWarehouse(value)}
+                    >
+                      {warehouses
+                        .filter((w) => w._id !== fromWarehouse)
+                        .map((warehouse) => (
+                          <Option key={warehouse._id} value={warehouse._id}>
+                            {warehouse.name}
+                          </Option>
+                        ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+              </Row>
             </div>
-          )}
 
-          <Divider />
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuPackage size={15} />
+                  Thêm sản phẩm vào phiếu
+                </span>
+              </div>
+              <Row gutter={14}>
+                <Col xs={24} sm={12}>
+                  <Form.Item label="Sản phẩm" name="productId">
+                    <Select
+                      showSearch
+                      placeholder={
+                        fromWarehouse
+                          ? 'Chọn sản phẩm trong kho xuất'
+                          : 'Chọn kho xuất trước'
+                      }
+                      disabled={!fromWarehouse}
+                      onChange={(value) =>
+                        setSelectedProduct(
+                          inventory.find((p) => p.product._id === value),
+                        )
+                      }
+                    >
+                      {productInInventory.map((p) => (
+                        <Option key={p.product._id} value={p.product._id}>
+                          {p.product.name}
+                        </Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item name="variantId" label="Phiên bản">
+                    <Select
+                      placeholder="Chọn phiên bản"
+                      disabled={!selectedProduct}
+                    >
+                      {selectedProduct?.variants?.map((variant) => (
+                        <Option
+                          key={variant.variantId._id}
+                          value={variant.variantId._id}
+                        >
+                          {variant.variantId.name} — Tồn {variant.stock}
+                        </Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+              </Row>
 
-          <Form.Item label="Ghi chú" name="note">
-            <TextArea rows={3} placeholder="Nhập ghi chú (nếu có)" />
-          </Form.Item>
+              <Row gutter={14} align="bottom">
+                <Col xs={24} sm={9}>
+                  <Form.Item
+                    name="quantity"
+                    label="Số lượng"
+                    className="mb-0!"
+                    rules={[
+                      {
+                        type: 'number',
+                        min: 1,
+                        message: 'Số lượng phải lớn hơn 0',
+                      },
+                    ]}
+                  >
+                    <InputNumber
+                      placeholder="Nhập số lượng"
+                      style={{ width: '100%' }}
+                      min={1}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={9}>
+                  <Form.Item name="unit" label="Đơn vị" className="mb-0!">
+                    <Input placeholder="VD: cái, hộp..." />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={6}>
+                  <Button
+                    type="primary"
+                    className="adm-btn-primary w-full"
+                    icon={<LuPlus size={15} />}
+                    onClick={handleAddItem}
+                  >
+                    Thêm vào phiếu
+                  </Button>
+                </Col>
+              </Row>
+            </div>
+
+            <div className="adm-modal-section is-flush">
+              <div className="adm-modal-section-head">
+                <div className="adm-modal-section-title">
+                  <span className="adm-modal-section-title-left">
+                    <LuPackage size={15} />
+                    Danh sách sản phẩm ({items.length})
+                  </span>
+                </div>
+              </div>
+              {items.length > 0 ? (
+                <Table
+                  className="adm-table is-compact"
+                  dataSource={items}
+                  rowKey={(record, index) => index}
+                  pagination={false}
+                  columns={[
+                    {
+                      title: '#',
+                      width: 50,
+                      align: 'center',
+                      render: (_, __, index) => (
+                        <span className="text-[12.5px] text-[#64748b] tabular-nums">
+                          {index + 1}
+                        </span>
+                      ),
+                    },
+                    {
+                      title: 'Sản phẩm',
+                      dataIndex: 'name',
+                      key: 'name',
+                      render: (text) => (
+                        <span className="text-[13px] font-medium text-[#111827]">
+                          {text}
+                        </span>
+                      ),
+                    },
+                    {
+                      title: 'Số lượng',
+                      dataIndex: 'quantity',
+                      key: 'quantity',
+                      width: 96,
+                      align: 'center',
+                      render: (qty) => (
+                        <span className="adm-chip tabular-nums">{qty}</span>
+                      ),
+                    },
+                    {
+                      title: 'Đơn vị',
+                      dataIndex: 'unit',
+                      key: 'unit',
+                      width: 90,
+                      align: 'center',
+                      render: (text) => (
+                        <span className="text-[13px] text-[#475569]">
+                          {text || 'cái'}
+                        </span>
+                      ),
+                    },
+                    {
+                      title: '',
+                      key: 'action',
+                      width: 56,
+                      align: 'center',
+                      render: (_, __, index) => (
+                        <Button
+                          className="adm-btn-icon is-danger"
+                          icon={<LuTrash2 size={14} />}
+                          onClick={() => removeItem(index)}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              ) : (
+                <div className="py-24 px-16 text-center text-[13px] text-[#94a3b8]">
+                  Chưa có sản phẩm nào trong phiếu chuyển kho.
+                </div>
+              )}
+            </div>
+
+            <div className="adm-modal-section">
+              <Form.Item label="Ghi chú" name="note" className="mb-0!">
+                <TextArea rows={2} placeholder="Nhập ghi chú (nếu có)..." />
+              </Form.Item>
+            </div>
+          </div>
         </Form>
       </Modal>
 
       <Modal
-        className="adm-modal"
-        title="Chi tiết phiếu chuyển kho"
+        className="adm-modal is-subtle-body"
+        title={
+          <div className="flex items-center gap-10 flex-wrap">
+            <span>Chi tiết phiếu chuyển kho</span>
+            {viewingTransfer && (
+              <span
+                className={`adm-pill ${statusConfig[viewingTransfer.status]?.tone || 'slate'}`}
+              >
+                <span className="adm-pill-dot" />
+                {statusConfig[viewingTransfer.status]?.text ||
+                  viewingTransfer.status}
+              </span>
+            )}
+          </div>
+        }
         open={isViewModalVisible}
         centered
         onCancel={() => setIsViewModalVisible(false)}
@@ -786,64 +846,100 @@ const WarehouseTransferManagement = () => {
         width={780}
       >
         {viewingTransfer && (
-          <div>
-            <Steps
-              current={getStatusSteps(viewingTransfer.status).current}
-              items={getStatusSteps(viewingTransfer.status).steps}
-              className="mb-10!"
-            />
+          <div className="adm-modal-stack">
+            <div className="adm-modal-section">
+              <Steps
+                size="small"
+                current={getStatusSteps(viewingTransfer.status).current}
+                items={getStatusSteps(viewingTransfer.status).steps}
+              />
+            </div>
 
-            <Descriptions bordered column={2}>
-              <Descriptions.Item label="Trạng thái" span={2}>
-                <Typography.Text className="flex! flex-row! gap-5!  w-[100px]!">
-                  <div>{statusConfig[viewingTransfer.status].text}</div>
-                </Typography.Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Từ kho">
-                {viewingTransfer.fromBranchId.name}
-              </Descriptions.Item>
-              <Descriptions.Item label="Đến kho">
-                {viewingTransfer.toBranchId.name}
-              </Descriptions.Item>
-              <Descriptions.Item label="Ngày tạo">
-                {dayjs(viewingTransfer.createdAt).format('DD/MM/YYYY HH:mm')}
-              </Descriptions.Item>
-              <Descriptions.Item label="Người tạo" span={2}>
-                {viewingTransfer.createdBy.name}
-              </Descriptions.Item>
-              {viewingTransfer.approvedBy && (
-                <>
-                  <Descriptions.Item label="Ngày duyệt">
-                    {viewingTransfer.approvedDate}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Người duyệt">
-                    {viewingTransfer.approvedBy}
-                  </Descriptions.Item>
-                </>
-              )}
-              <Descriptions.Item label="Ghi chú" span={2}>
-                {viewingTransfer.note || 'Không có ghi chú'}
-              </Descriptions.Item>
-            </Descriptions>
-
-            <Divider>Cập nhật trạng thái</Divider>
-            <div className="mb-4">
-              <Row gutter={16} align="middle">
-                <Col span={8}>
-                  <Text strong>Trạng thái hiện tại:</Text>
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuFileText size={15} />
+                  Thông tin phiếu chuyển
+                </span>
+              </div>
+              <Row gutter={24}>
+                <Col xs={24} sm={12}>
+                  <div className="adm-kv-list">
+                    <div className="adm-kv-row">
+                      <span className="adm-kv-label">Từ kho</span>
+                      <span className="adm-kv-val">
+                        {viewingTransfer.fromBranchId?.name || '—'}
+                      </span>
+                    </div>
+                    <div className="adm-kv-row">
+                      <span className="adm-kv-label">Đến kho</span>
+                      <span className="adm-kv-val">
+                        {viewingTransfer.toBranchId?.name || '—'}
+                      </span>
+                    </div>
+                    <div className="adm-kv-row">
+                      <span className="adm-kv-label">Ngày tạo</span>
+                      <span className="adm-kv-val tabular-nums">
+                        {dayjs(viewingTransfer.createdAt).format(
+                          'DD/MM/YYYY HH:mm',
+                        )}
+                      </span>
+                    </div>
+                  </div>
                 </Col>
-                <Col span={16}>
-                  <Text className="flex! flex-row! gap-5!">
-                    <div>{statusConfig[viewingTransfer.status].text}</div>
-                  </Text>
+                <Col xs={24} sm={12}>
+                  <div className="adm-kv-list">
+                    <div className="adm-kv-row">
+                      <span className="adm-kv-label">Người tạo</span>
+                      <span className="adm-kv-val">
+                        {viewingTransfer.createdBy?.name || '—'}
+                      </span>
+                    </div>
+                    {viewingTransfer.approvedBy && (
+                      <>
+                        <div className="adm-kv-row">
+                          <span className="adm-kv-label">Người duyệt</span>
+                          <span className="adm-kv-val">
+                            {viewingTransfer.approvedBy}
+                          </span>
+                        </div>
+                        <div className="adm-kv-row">
+                          <span className="adm-kv-label">Ngày duyệt</span>
+                          <span className="adm-kv-val tabular-nums">
+                            {viewingTransfer.approvedDate}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                    <div className="adm-kv-row">
+                      <span className="adm-kv-label">Ghi chú</span>
+                      <span className="adm-kv-val font-normal text-[#475569]">
+                        {viewingTransfer.note || 'Không có ghi chú'}
+                      </span>
+                    </div>
+                  </div>
                 </Col>
               </Row>
 
-              <Row gutter={16} align="middle" className="mt-3">
-                <Col span={8}>
-                  <Text strong>Cập nhật trạng thái:</Text>
-                </Col>
-                <Col span={10}>
+              {viewingTransfer.status === 'rejected' &&
+                viewingTransfer.rejectNote && (
+                  <div className="mt-12 p-12 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-[13px] text-[#b91c1c]">
+                    <strong>Lý do từ chối:</strong>{' '}
+                    {viewingTransfer.rejectNote}
+                  </div>
+                )}
+            </div>
+
+            <div className="adm-modal-section">
+              <div className="adm-modal-section-title">
+                <span className="adm-modal-section-title-left">
+                  <LuSlidersHorizontal size={15} />
+                  Xử lý trạng thái phiếu
+                </span>
+              </div>
+
+              <Row gutter={12} align="middle">
+                <Col xs={24} sm={17}>
                   <Select
                     style={{ width: '100%' }}
                     value={newStatus}
@@ -861,11 +957,10 @@ const WarehouseTransferManagement = () => {
                     ))}
                   </Select>
                 </Col>
-                <Col span={6}>
+                <Col xs={24} sm={7}>
                   <Button
                     type="primary"
-                    className="adm-btn-primary"
-                    style={{ height: 34 }}
+                    className="adm-btn-primary w-full"
                     icon={<LuCheck size={14} />}
                     loading={statusLoading}
                     onClick={handleUpdateStatus}
@@ -882,77 +977,87 @@ const WarehouseTransferManagement = () => {
                   </Button>
                 </Col>
               </Row>
-              {newStatus === 'rejected' ? (
-                <Row gutter={10} className="mt-3">
-                  <Col span={8}>
-                    <Text strong>Lý do từ chối:</Text>
-                  </Col>
-                  <Col span={10}>
-                    <Input.TextArea
-                      className="w-full!"
-                      rows={3}
-                      placeholder="Nhập lý do từ chối"
-                      value={rejectNote}
-                      onChange={(e) => setRejectNote(e.target.value)}
-                    />
-                    {!rejectNote.trim() && (
-                      <Text type="danger">Vui lòng nhập lý do từ chối</Text>
-                    )}
-                  </Col>
-                </Row>
-              ) : null}
 
-              {viewingTransfer.status === 'rejected' &&
-              viewingTransfer.rejectNote ? (
-                <Row gutter={16} className="mt-3">
-                  <Col span={8}>
-                    <Text strong>Lý do từ chối:</Text>
-                  </Col>
-                  <Col span={16}>
-                    <div className="p-3 bg-red-50 border border-red-200 rounded">
-                      <Text type="danger">{viewingTransfer.rejectNote}</Text>
+              {newStatus === 'rejected' && (
+                <div className="mt-12">
+                  <div className="text-[12.5px] font-medium text-[#374151] mb-6">
+                    Lý do từ chối <span className="text-[#cb1c22]">*</span>
+                  </div>
+                  <Input.TextArea
+                    rows={2}
+                    placeholder="Nhập lý do từ chối phiếu chuyển kho..."
+                    value={rejectNote}
+                    onChange={(e) => setRejectNote(e.target.value)}
+                  />
+                  {!rejectNote.trim() && (
+                    <div className="text-[12px] text-[#dc2626] mt-4">
+                      Vui lòng nhập lý do từ chối
                     </div>
-                  </Col>
-                </Row>
-              ) : null}
+                  )}
+                </div>
+              )}
             </div>
 
-            <Divider>Danh sách sản phẩm</Divider>
-
-            <Table
-              dataSource={viewingTransfer.items}
-              rowKey="_id"
-              pagination={false}
-              size="small"
-              columns={[
-                {
-                  title: 'STT',
-                  width: 60,
-                  render: (_, __, index) => index + 1,
-                },
-                {
-                  title: 'Tên sản phẩm',
-                  dataIndex: 'productId',
-                  key: 'productId',
-                  render: (productId) => productId.name,
-                },
-                {
-                  title: 'Số lượng',
-                  dataIndex: 'quantity',
-                  key: 'quantity',
-                  width: 100,
-                  align: 'center',
-                },
-                {
-                  title: 'Đơn vị',
-                  dataIndex: 'unit',
-                  key: 'unit',
-                  width: 100,
-                  align: 'center',
-                  render: (text) => text || 'N/A',
-                },
-              ]}
-            />
+            <div className="adm-modal-section is-flush">
+              <div className="adm-modal-section-head">
+                <div className="adm-modal-section-title">
+                  <span className="adm-modal-section-title-left">
+                    <LuPackage size={15} />
+                    Danh sách sản phẩm ({viewingTransfer.items?.length || 0})
+                  </span>
+                </div>
+              </div>
+              <Table
+                className="adm-table is-compact"
+                dataSource={viewingTransfer.items}
+                rowKey="_id"
+                pagination={false}
+                columns={[
+                  {
+                    title: '#',
+                    width: 50,
+                    align: 'center',
+                    render: (_, __, index) => (
+                      <span className="text-[12.5px] text-[#64748b] tabular-nums">
+                        {index + 1}
+                      </span>
+                    ),
+                  },
+                  {
+                    title: 'Sản phẩm',
+                    dataIndex: 'productId',
+                    key: 'productId',
+                    render: (productId) => (
+                      <span className="text-[13px] font-medium text-[#111827]">
+                        {productId?.name || '—'}
+                      </span>
+                    ),
+                  },
+                  {
+                    title: 'Số lượng',
+                    dataIndex: 'quantity',
+                    key: 'quantity',
+                    width: 100,
+                    align: 'center',
+                    render: (qty) => (
+                      <span className="adm-chip tabular-nums">{qty}</span>
+                    ),
+                  },
+                  {
+                    title: 'Đơn vị',
+                    dataIndex: 'unit',
+                    key: 'unit',
+                    width: 100,
+                    align: 'center',
+                    render: (text) => (
+                      <span className="text-[13px] text-[#475569]">
+                        {text || 'cái'}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </div>
           </div>
         )}
       </Modal>

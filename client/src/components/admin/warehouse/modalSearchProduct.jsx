@@ -1,6 +1,6 @@
-import React, { use, useEffect, useState } from 'react';
-import { Modal, Input, Table, Tag, Button, Badge, Typography } from 'antd';
-import { LuSearch } from 'react-icons/lu';
+import React, { useState } from 'react';
+import { Modal, Input, Table, Button, Empty } from 'antd';
+import { LuSearch, LuCheck } from 'react-icons/lu';
 
 const ModalSearchProduct = ({
   productSearchVisible,
@@ -11,6 +11,7 @@ const ModalSearchProduct = ({
   setFilteredProducts,
 }) => {
   const [productSearchText, setProductSearchText] = useState('');
+
   const handleProductSearch = (value) => {
     setProductSearchText(value);
     if (!value.trim()) {
@@ -29,89 +30,97 @@ const ModalSearchProduct = ({
       title: 'Sản phẩm',
       key: 'product',
       render: (_, record) => (
-        <div>
-          <Typography.Text strong>{record.name}</Typography.Text>
-          <br />
-
-          <br />
-          <Tag color="blue" style={{ fontSize: '10px' }}>
-            {record.category?.name}
-          </Tag>
+        <div className="flex flex-col gap-4">
+          <span className="text-[13.5px] font-medium text-[#111827]">
+            {record.name}
+          </span>
+          {record.category?.name && (
+            <div>
+              <span className="adm-chip">{record.category.name}</span>
+            </div>
+          )}
         </div>
       ),
     },
     {
-      title: 'Số biến thể',
+      title: 'Phiên bản',
       key: 'variants',
       width: 100,
       align: 'center',
       render: (_, record) => (
-        <Badge
-          count={record.variants?.length || 0}
-          style={{ backgroundColor: '#52c41a' }}
-        />
+        <span className="adm-chip tabular-nums">
+          {record.variants?.length || 0}
+        </span>
       ),
     },
     {
       title: 'Trạng thái',
       key: 'isActive',
-      width: 100,
+      width: 130,
       render: (_, record) => (
-        <Badge
-          status={record.isActive ? 'success' : 'error'}
-          text={record.isActive ? 'Hoạt động' : 'Ngừng bán'}
-        />
+        <span className={`adm-pill ${record.isActive ? 'emerald' : 'slate'}`}>
+          <span className="adm-pill-dot" />
+          {record.isActive ? 'Đang bán' : 'Ngừng bán'}
+        </span>
       ),
     },
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 100,
+      width: 96,
+      align: 'center',
       render: (_, record) => (
         <Button
-          type="primary"
-          className="rounded-lg!"
-          size="small"
-          onClick={() => {
-            handleSelectProduct(record);
-          }}
+          className="adm-btn-row"
+          icon={<LuCheck size={13} />}
+          onClick={() => handleSelectProduct(record)}
         >
           Chọn
         </Button>
       ),
     },
   ];
+
   return (
-    <>
-      <Modal
-        className="adm-modal"
-        title="Tìm kiếm sản phẩm"
-        open={productSearchVisible}
-        onCancel={() => setProductSearchVisible(false)}
-        footer={null}
-        width={760}
-        centered
-      >
-        <div className="mb-14">
-          <Input
-            className="adm-search max-w-none!"
-            placeholder="Tìm theo tên sản phẩm..."
-            prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
-            value={productSearchText}
-            onChange={(e) => handleProductSearch(e.target.value)}
-            allowClear
+    <Modal
+      className="adm-modal is-subtle-body"
+      title="Chọn sản phẩm"
+      open={productSearchVisible}
+      onCancel={() => setProductSearchVisible(false)}
+      footer={null}
+      width={760}
+      centered
+    >
+      <div className="adm-modal-stack">
+        <div className="adm-modal-section is-flush">
+          <div className="p-14 border-b border-[#f1f5f9]">
+            <Input
+              placeholder="Tìm theo tên sản phẩm..."
+              prefix={<LuSearch size={15} />}
+              value={productSearchText}
+              onChange={(e) => handleProductSearch(e.target.value)}
+              allowClear
+            />
+          </div>
+          <Table
+            className="adm-table is-compact"
+            columns={productSearchColumns}
+            dataSource={filteredProducts}
+            rowKey="_id"
+            pagination={{ pageSize: 8, hideOnSinglePage: true }}
+            scroll={{ y: 360 }}
+            locale={{
+              emptyText: (
+                <Empty
+                  description="Không tìm thấy sản phẩm nào"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              ),
+            }}
           />
         </div>
-        <Table
-          className="adm-table is-compact"
-          columns={productSearchColumns}
-          dataSource={filteredProducts}
-          rowKey="_id"
-          pagination={{ pageSize: 10 }}
-          scroll={{ y: 380 }}
-        />
-      </Modal>
-    </>
+      </div>
+    </Modal>
   );
 };
 

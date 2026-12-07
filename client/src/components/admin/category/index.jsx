@@ -1,20 +1,16 @@
-// ...các import giữ nguyên...
-
 import { useAppContext } from '@/contexts';
 import { callCreateCategory, callUpdateCategory } from '@/services/apis';
 import Files from '@/services/files';
-import { LuPlus, LuTrash2 } from 'react-icons/lu';
+import { LuPlus, LuTrash2, LuLayoutGrid, LuSlidersHorizontal } from 'react-icons/lu';
 import {
   Button,
   Checkbox,
   Col,
-  Divider,
   Form,
   Input,
   Modal,
   Row,
   Select,
-  Space,
   Switch,
   Upload,
 } from 'antd';
@@ -24,6 +20,7 @@ const ModalCategory = (props) => {
   const { setOpenModal, reloadTable, dataInit, setDataInit, visible } = props;
   const [form] = Form.useForm();
   const [logoImage, setLogoImage] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
   const { message } = useAppContext();
   const [extraFields, setExtraFields] = useState([
     { label: '', name: '', type: 'text', group: 'specifications' },
@@ -61,6 +58,8 @@ const ModalCategory = (props) => {
 
       if (dataInit?.logo && typeof dataInit?.logo === 'string') {
         setLogoImage([{ uid: '-1', url: dataInit.logo }]);
+      } else {
+        setLogoImage([]);
       }
     } else {
       form.resetFields();
@@ -75,6 +74,7 @@ const ModalCategory = (props) => {
     form.resetFields();
     setOpenModal(false);
     setDataInit(null);
+    setImagesDelete([]);
   };
 
   const submitCategory = async (values) => {
@@ -92,47 +92,45 @@ const ModalCategory = (props) => {
 
     if (dataInit?._id) categoryData._id = dataInit._id;
 
-    // Xóa ảnh cũ từ storage nếu có
-    if (imagesDelete.length > 0) {
-      await Promise.all(
-        imagesDelete.map(async (image) => {
-          try {
-            await Files.callDelete(image.url);
-          } catch (error) {
-            console.error('Xóa ảnh thất bại', error);
-          }
-        }),
-      );
-    }
-
-    // Xử lý logo
-    if (logoImage.length === 0) {
-      // Không có ảnh nào được chọn - xóa logo trong DB
-      categoryData.logo = null;
-    } else if (logoImage[0]?.originFileObj) {
-      // Upload ảnh mới
-      const filePathLogo = await Files.upload(logoImage[0]?.originFileObj);
-      categoryData.logo = filePathLogo;
-    } else if (logoImage[0]?.url) {
-      // Giữ nguyên ảnh cũ
-      categoryData.logo = logoImage[0]?.url;
-    }
-
+    setSubmitting(true);
     try {
+      if (imagesDelete.length > 0) {
+        await Promise.all(
+          imagesDelete.map(async (image) => {
+            try {
+              await Files.callDelete(image.url);
+            } catch (error) {
+              console.error('Xóa ảnh thất bại', error);
+            }
+          }),
+        );
+      }
+
+      if (logoImage.length === 0) {
+        categoryData.logo = null;
+      } else if (logoImage[0]?.originFileObj) {
+        const filePathLogo = await Files.upload(logoImage[0]?.originFileObj);
+        categoryData.logo = filePathLogo;
+      } else if (logoImage[0]?.url) {
+        categoryData.logo = logoImage[0]?.url;
+      }
+
       const res = dataInit?._id
         ? await callUpdateCategory(categoryData)
         : await callCreateCategory(categoryData);
 
       if (res.data) {
         message.success(
-          dataInit?._id ? 'Cập nhật thành công' : 'Tạo mới thành công',
+          dataInit?._id ? 'Cập nhật danh mục thành công' : 'Tạo danh mục mới thành công',
         );
         handleReset();
         reloadTable();
       }
     } catch (error) {
       console.error(error);
-      message.error(dataInit?._id ? 'Cập nhật thất bại' : 'Tạo thất bại');
+      message.error(dataInit?._id ? 'Cập nhật thất bại' : 'Tạo danh mục thất bại');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -144,24 +142,21 @@ const ModalCategory = (props) => {
       'image/webp',
     ].includes(file.type);
     const isLt2M = file.size / 1024 / 1024 < 2;
-    if (!isImage) message.error('Chỉ chấp nhận ảnh JPG/PNG');
+    if (!isImage) message.error('Chỉ chấp nhận ảnh JPG/PNG/WebP');
     if (!isLt2M) message.error('Ảnh phải nhỏ hơn 2MB');
     return isImage && isLt2M;
   };
 
-  const handleUploadFile = (fileList) => {
-    setLogoImage(fileList);
-  };
-
   return (
     <Modal
-      className="adm-modal"
+      className="adm-modal is-subtle-body"
       title={dataInit?._id ? 'Cập nhật danh mục' : 'Thêm danh mục mới'}
       open={visible}
       centered
-      width={880}
+      width={860}
       onCancel={handleReset}
       onOk={form.submit}
+      confirmLoading={submitting}
       okText={dataInit?._id ? 'Lưu thay đổi' : 'Thêm mới'}
       cancelText="Hủy"
       okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
@@ -173,162 +168,232 @@ const ModalCategory = (props) => {
         layout="vertical"
         initialValues={{ isActive: dataInit?.isActive ?? true }}
       >
-        <Form.Item
-          name="name"
-          label="Tên danh mục"
-          rules={[{ required: true, message: 'Hãy nhập tên danh mục!' }]}
-        >
-          <Input />
-        </Form.Item>
+        <div className="adm-modal-stack">
+          <div className="adm-modal-section">
+            <div className="adm-modal-section-title">
+              <span className="adm-modal-section-title-left">
+                <LuLayoutGrid size={15} />
+                Thông tin danh mục
+              </span>
+            </div>
 
-        <Form.Item
-          name="description"
-          label="Mô tả"
-          rules={[{ required: true, message: 'Hãy nhập mô tả!' }]}
-        >
-          <Input />
-        </Form.Item>
-
-        <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="isActive"
-              label="Trạng thái"
-              valuePropName="checked"
-            >
-              <Switch />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item label="Logo">
-              <Upload
-                name="logo"
-                listType="picture-card"
-                maxCount={1}
-                beforeUpload={beforeUpload}
-                onRemove={(file) => setImagesDelete([...imagesDelete, file])}
-                onChange={({ fileList }) => handleUploadFile(fileList)}
-                fileList={logoImage}
-                customRequest={({ onSuccess }) => onSuccess('ok')}
-              >
-                <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                  <LuPlus size={18} />
-                  <span className="text-[12px]">Tải logo</span>
-                </div>
-              </Upload>
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Divider orientation="left">Cấu hình hiển thị</Divider>
-        <Form.Item
-          name={['configFields', 'specifications']}
-          valuePropName="checked"
-        >
-          <Checkbox>Hiển thị Thông số kỹ thuật</Checkbox>
-        </Form.Item>
-        <Form.Item name={['configFields', 'camera']} valuePropName="checked">
-          <Checkbox>Hiển thị Camera</Checkbox>
-        </Form.Item>
-        <Form.Item
-          name={['configFields', 'connectivity']}
-          valuePropName="checked"
-        >
-          <Checkbox>Hiển thị Kết nối</Checkbox>
-        </Form.Item>
-
-        <Divider orientation="left">Trường bổ sung</Divider>
-
-        {extraFields.map((field, index) => (
-          <div key={index} className="mb-4">
-            <Row gutter={[10, 10]} align="middle">
-              <Col xs={24} sm={12} md={4}>
-                <Input
-                  placeholder="Label"
-                  value={field.label}
-                  onChange={(e) => {
-                    const updated = [...extraFields];
-                    updated[index].label = e.target.value;
-                    setExtraFields(updated);
-                  }}
-                />
-              </Col>
-              <Col xs={24} sm={12} md={4}>
-                <Input
-                  placeholder="Tên (name)"
-                  value={field.name}
-                  onChange={(e) => {
-                    const updated = [...extraFields];
-                    updated[index].name = e.target.value;
-                    setExtraFields(updated);
-                  }}
-                />
-              </Col>
-              <Col xs={24} sm={8} md={4}>
-                <Select
-                  placeholder="Kiểu"
-                  value={field.type}
-                  style={{ width: '100%' }}
-                  onChange={(value) => {
-                    const updated = [...extraFields];
-                    updated[index].type = value;
-                    setExtraFields(updated);
-                  }}
-                  options={fieldTypes}
-                />
-              </Col>
-              <Col xs={24} sm={8} md={5}>
-                <Select
-                  placeholder="Thuộc nhóm"
-                  value={field.group}
-                  style={{ width: '100%' }}
-                  onChange={(value) => {
-                    const updated = [...extraFields];
-                    updated[index].group = value;
-                    setExtraFields(updated);
-                  }}
-                  options={groupOptions}
-                />
-              </Col>
-              <Col xs={12} sm={4} md={4}>
-                <Checkbox
-                  checked={field.filterable}
-                  onChange={(e) => {
-                    const updated = [...extraFields];
-                    updated[index].filterable = e.target.checked;
-                    setExtraFields(updated);
-                  }}
+            <Row gutter={14}>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="name"
+                  label="Tên danh mục"
+                  rules={[{ required: true, message: 'Vui lòng nhập tên danh mục' }]}
                 >
-                  Lọc được
-                </Checkbox>
+                  <Input placeholder="VD: Điện thoại, Laptop..." />
+                </Form.Item>
               </Col>
-              <Col xs={12} sm={4} md={3}>
-                <Button
-                  className="adm-btn-icon is-danger"
-                  icon={<LuTrash2 size={15} />}
-                  onClick={() => {
-                    const updated = extraFields.filter((_, i) => i !== index);
-                    setExtraFields(updated);
-                  }}
-                />
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="description"
+                  label="Mô tả ngắn"
+                  rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
+                >
+                  <Input placeholder="Mô tả nội dung nhóm sản phẩm" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={14} align="top">
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  label="Biểu tượng / Logo"
+                  className="mb-0!"
+                >
+                  <Upload
+                    name="logo"
+                    listType="picture-card"
+                    maxCount={1}
+                    beforeUpload={beforeUpload}
+                    onRemove={(file) => setImagesDelete([...imagesDelete, file])}
+                    onChange={({ fileList }) => setLogoImage(fileList)}
+                    fileList={logoImage}
+                    customRequest={({ onSuccess }) => onSuccess('ok')}
+                  >
+                    {logoImage.length >= 1 ? null : (
+                      <div className="flex flex-col items-center gap-4 text-[#64748b]">
+                        <LuPlus size={18} />
+                        <span className="text-[12px]">Tải logo</span>
+                      </div>
+                    )}
+                  </Upload>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="isActive"
+                  label="Trạng thái hiển thị"
+                  valuePropName="checked"
+                  className="mb-0!"
+                >
+                  <Switch checkedChildren="Hiển thị" unCheckedChildren="Đang ẩn" />
+                </Form.Item>
               </Col>
             </Row>
           </div>
-        ))}
 
-        <Button
-          type="dashed"
-          icon={<LuPlus size={14} />}
-          onClick={() =>
-            setExtraFields([
-              ...extraFields,
-              { label: '', name: '', type: 'text', group: 'specifications' },
-            ])
-          }
-          block
-        >
-          Thêm trường mới
-        </Button>
+          <div className="adm-modal-section">
+            <div className="adm-modal-section-title">
+              <span className="adm-modal-section-title-left">
+                <LuSlidersHorizontal size={15} />
+                Nhóm thông số hiển thị
+              </span>
+            </div>
+
+            <Row gutter={[12, 10]}>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  name={['configFields', 'specifications']}
+                  valuePropName="checked"
+                  className="mb-0!"
+                >
+                  <Checkbox className="w-full! px-12! py-10! rounded-lg border border-[#eaecf0] bg-[#fafbfc]">
+                    Thông số kỹ thuật
+                  </Checkbox>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  name={['configFields', 'camera']}
+                  valuePropName="checked"
+                  className="mb-0!"
+                >
+                  <Checkbox className="w-full! px-12! py-10! rounded-lg border border-[#eaecf0] bg-[#fafbfc]">
+                    Thông số Camera
+                  </Checkbox>
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  name={['configFields', 'connectivity']}
+                  valuePropName="checked"
+                  className="mb-0!"
+                >
+                  <Checkbox className="w-full! px-12! py-10! rounded-lg border border-[#eaecf0] bg-[#fafbfc]">
+                    Thông số Kết nối
+                  </Checkbox>
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <div className="adm-modal-section">
+            <div className="adm-modal-section-title">
+              <span className="adm-modal-section-title-left">
+                <LuSlidersHorizontal size={15} />
+                Trường thông số bổ sung ({extraFields.length})
+              </span>
+              <Button
+                size="small"
+                className="adm-btn-row"
+                icon={<LuPlus size={13} />}
+                onClick={() =>
+                  setExtraFields([
+                    ...extraFields,
+                    { label: '', name: '', type: 'text', group: 'specifications' },
+                  ])
+                }
+              >
+                Thêm trường
+              </Button>
+            </div>
+
+            {extraFields.length === 0 ? (
+              <div className="py-16 px-12 rounded-lg border border-dashed border-[#e2e8f0] bg-[#fafbfc] text-center text-[13px] text-[#64748b]">
+                Chưa có trường thông số bổ sung nào.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-10">
+                {extraFields.map((field, index) => (
+                  <div
+                    key={index}
+                    className="p-10 rounded-lg border border-[#f1f5f9] bg-[#fafbfc]"
+                  >
+                    <Row gutter={[10, 10]} align="middle">
+                      <Col xs={24} sm={12} md={5}>
+                        <Input
+                          placeholder="Nhãn hiển thị"
+                          value={field.label}
+                          onChange={(e) => {
+                            const updated = [...extraFields];
+                            updated[index] = { ...updated[index], label: e.target.value };
+                            setExtraFields(updated);
+                          }}
+                        />
+                      </Col>
+                      <Col xs={24} sm={12} md={5}>
+                        <Input
+                          placeholder="Mã trường (key)"
+                          value={field.name}
+                          onChange={(e) => {
+                            const updated = [...extraFields];
+                            updated[index] = { ...updated[index], name: e.target.value };
+                            setExtraFields(updated);
+                          }}
+                        />
+                      </Col>
+                      <Col xs={12} sm={8} md={4}>
+                        <Select
+                          placeholder="Kiểu"
+                          value={field.type}
+                          style={{ width: '100%' }}
+                          onChange={(value) => {
+                            const updated = [...extraFields];
+                            updated[index] = { ...updated[index], type: value };
+                            setExtraFields(updated);
+                          }}
+                          options={fieldTypes}
+                        />
+                      </Col>
+                      <Col xs={12} sm={8} md={5}>
+                        <Select
+                          placeholder="Thuộc nhóm"
+                          value={field.group}
+                          style={{ width: '100%' }}
+                          onChange={(value) => {
+                            const updated = [...extraFields];
+                            updated[index] = { ...updated[index], group: value };
+                            setExtraFields(updated);
+                          }}
+                          options={groupOptions}
+                        />
+                      </Col>
+                      <Col xs={16} sm={5} md={3}>
+                        <Checkbox
+                          checked={field.filterable}
+                          onChange={(e) => {
+                            const updated = [...extraFields];
+                            updated[index] = {
+                              ...updated[index],
+                              filterable: e.target.checked,
+                            };
+                            setExtraFields(updated);
+                          }}
+                        >
+                          Lọc được
+                        </Checkbox>
+                      </Col>
+                      <Col xs={8} sm={3} md={2} className="text-right">
+                        <Button
+                          className="adm-btn-icon is-danger"
+                          icon={<LuTrash2 size={14} />}
+                          onClick={() => {
+                            const updated = extraFields.filter((_, i) => i !== index);
+                            setExtraFields(updated);
+                          }}
+                        />
+                      </Col>
+                    </Row>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </Form>
     </Modal>
   );

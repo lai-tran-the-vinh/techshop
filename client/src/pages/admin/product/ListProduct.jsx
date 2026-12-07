@@ -319,7 +319,8 @@ function ListProduct() {
         cancelText="Hủy"
         confirmLoading={confirmLoading}
         onCancel={() => setOpen(false)}
-        okButtonProps={{ danger: true }}
+        okButtonProps={{ className: 'adm-btn-danger' }}
+        cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
         centered
       >
         <p className="text-[13.5px] text-[#475569] m-0">
