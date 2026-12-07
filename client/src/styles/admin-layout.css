@@ -6,9 +6,11 @@
   border-color: #e5e7eb !important;
 }
 
-html, body {
-  overflow-x: hidden;
-  max-width: 100vw;
+html,
+body {
+  overflow-x: clip;
+  height: auto;
+  min-height: 100%;
 }
 
 .ant-menu-item,

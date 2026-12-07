@@ -84,13 +84,22 @@ function SearchBox() {
   };
 
   useEffect(() => {
-    if (isFocused) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    const mediaQuery = window.matchMedia('(max-width: 1023px)');
+
+    const syncBodyScroll = () => {
+      if (isFocused && mediaQuery.matches) {
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+      }
+    };
+
+    syncBodyScroll();
+    mediaQuery.addEventListener('change', syncBodyScroll);
+
     return () => {
-      document.body.style.overflow = 'unset';
+      mediaQuery.removeEventListener('change', syncBodyScroll);
+      document.body.style.overflow = '';
     };
   }, [isFocused]);
 
@@ -166,11 +175,9 @@ function SearchBox() {
             className={`relative bg-white my-2 rounded-full flex items-center ${isFocused ? 'flex-1' : ''}`}
           >
             <div className="flex flex-1 min-w-0 items-center pl-4 pr-3 py-3 lg:pl-6 lg:pr-6 lg:py-2">
-              {!isFocused && (
-                <SearchIcon
-                  className={`hidden lg:block w-5 h-5 lg:w-[20px] lg:h-[20px] transition-colors duration-300 ml-2 lg:ml-5 mr-4 lg:mr-10 text-gray-400`}
-                />
-              )}
+              <SearchIcon
+                className="hidden lg:block w-5 h-5 lg:w-[20px] lg:h-[20px] transition-colors duration-300 ml-2 lg:ml-5 mr-4 lg:mr-10 text-gray-400 shrink-0"
+              />
               <input
                 ref={inputRef}
                 type="text"
