@@ -21,7 +21,7 @@ function ProductDescription({ className = '', product = {}, loading = false }) {
 
   return (
     <div className={className}>
-      <h2 className="m-0! mb-[14px]! text-[18px] font-bold text-[#111827]">
+      <h2 className="pd-section-title mb-[14px]!">
         Mô tả sản phẩm
       </h2>
 

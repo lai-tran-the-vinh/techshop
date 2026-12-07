@@ -7,6 +7,35 @@
   font-family: 'Inter', sans-serif;
 }
 
+/* Unified Typography (immune to antd/dist/reset.css heading weight/margin overrides) */
+.pd-page-title {
+  margin: 0 !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #111827 !important;
+}
+
+@media (min-width: 640px) {
+  .pd-page-title {
+    font-size: 25px !important;
+  }
+}
+
+.pd-section-title {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: #111827 !important;
+}
+
+@media (min-width: 640px) {
+  .pd-section-title {
+    font-size: 20px !important;
+  }
+}
+
 /* Calm, non-clashing stock status indicator */
 .pd-status-tag {
   display: inline-flex;
@@ -125,7 +154,7 @@
   position: relative;
   overflow: visible;
   background-color: #ffffff !important;
-  border: 1px solid #d1d5db !important;
+  border: 1px solid #e5e7eb !important;
   border-radius: 10px;
   color: #111827 !important;
   cursor: pointer;
@@ -136,13 +165,13 @@
 }
 
 .pd-option-chip:hover {
-  border-color: #9ca3af !important;
-  background-color: #fafafa !important;
+  border-color: #d1d5db !important;
+  background-color: #f9fafb !important;
 }
 
 .pd-option-chip.is-selected {
-  border: 1.5px solid #cb1c22 !important;
-  background-color: #fff7f7 !important;
+  border: 1px solid transparent !important;
+  background-color: #f3f4f6 !important;
 }
 
 .pd-option-check {
@@ -405,6 +434,40 @@
   background-color: #fef2f2 !important;
   border-color: rgba(203, 28, 34, 0.28) !important;
   font-weight: 600;
+}
+
+/* Comments & Reviews Controls */
+.pd-star-btn {
+  padding: 2px;
+  background: transparent !important;
+  border: none !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+
+.pd-star-btn:hover {
+  transform: scale(1.12);
+}
+
+.pd-reply-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 0 !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6b7280 !important;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.pd-reply-trigger:hover {
+  color: #cb1c22 !important;
 }
 
 /* Drawer overrides */

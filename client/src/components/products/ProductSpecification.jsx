@@ -113,7 +113,7 @@ const ProductSpecification = ({ product, compact = false, onOpenDetail }) => {
     return (
       <div>
         {compact && (
-          <h2 className="m-0! mb-[14px]! text-[18px] font-bold text-[#111827]">
+          <h2 className="pd-section-title mb-[14px]!">
             Thông số kỹ thuật
           </h2>
         )}
@@ -131,7 +131,7 @@ const ProductSpecification = ({ product, compact = false, onOpenDetail }) => {
     const previewRows = allRows.slice(0, COMPACT_ROW_LIMIT);
     return (
       <div>
-        <h2 className="m-0! mb-[14px]! text-[18px] font-bold text-[#111827]">
+        <h2 className="pd-section-title mb-[14px]!">
           Thông số kỹ thuật
         </h2>
 

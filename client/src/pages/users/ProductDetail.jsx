@@ -529,14 +529,14 @@ function ProductDetailContent({ id }) {
 
           {/* Store Availability Card */}
           {branchs.length > 0 && (
-            <div className="pd-card p-[16px] sm:p-[20px]">
+            <div className="pd-card p-[16px] sm:p-[22px]">
               <div className="flex flex-wrap items-center justify-between gap-[8px] mb-[14px]">
                 <div className="flex items-center gap-[8px]">
                   <IoStorefrontOutline
-                    size={18}
+                    size={20}
                     className="text-[#cb1c22] shrink-0"
                   />
-                  <h2 className="m-0! text-[16px] font-semibold text-[#111827] leading-none">
+                  <h2 className="pd-section-title">
                     Chọn cửa hàng có sẵn
                   </h2>
                   {Object.keys(branchStocks).length > 0 && (
@@ -580,11 +580,7 @@ function ProductDetailContent({ id }) {
                       <div className="flex items-center justify-between gap-[8px]">
                         <span
                           className={`text-[14px] font-semibold leading-snug truncate ${
-                            isSelected
-                              ? 'text-[#cb1c22]'
-                              : isOut
-                                ? 'text-gray-500'
-                                : 'text-[#111827]'
+                            isOut ? 'text-gray-500' : 'text-[#111827]'
                           }`}
                         >
                           {branch.name}
@@ -631,7 +627,7 @@ function ProductDetailContent({ id }) {
           <div className="pd-card p-[16px] sm:p-[22px] flex flex-col gap-[16px]">
             {/* Title & Rating Meta */}
             <div>
-              <h1 className="m-0! text-[21px] sm:text-[24px] font-bold text-[#111827] leading-snug">
+              <h1 className="pd-page-title">
                 {product.name}
               </h1>
 
@@ -747,8 +743,8 @@ function ProductDetailContent({ id }) {
                         <span
                           className={
                             isSelected
-                              ? 'text-[#cb1c22] font-semibold'
-                              : 'text-[#111827]'
+                              ? 'text-[#111827] font-semibold'
+                              : 'text-[#374151] font-medium'
                           }
                         >
                           {label}
@@ -800,11 +796,7 @@ function ProductDetailContent({ id }) {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div
-                            className={`text-[13px] font-semibold truncate leading-snug ${
-                              isSelected ? 'text-[#cb1c22]' : 'text-[#111827]'
-                            }`}
-                          >
+                          <div className="text-[13px] font-semibold text-[#111827] truncate leading-snug">
                             {color.colorName}
                           </div>
                           <div className="text-[12px] text-gray-500 mt-[2px]">
@@ -1183,19 +1175,15 @@ function ProductDetailContent({ id }) {
                 return (
                   <div
                     key={branch._id || branch.id}
-                    className={`bg-white rounded-[12px] p-[15px] border transition-colors ${
+                    className={`rounded-[12px] p-[15px] border transition-colors ${
                       isSelected
-                        ? 'border-[#cb1c22] bg-[#fffafa]'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? 'bg-[#f3f4f6] border-transparent'
+                        : 'bg-white border-gray-200 hover:border-gray-300'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-[10px]">
                       <div className="min-w-0">
-                        <div
-                          className={`text-[15px] font-semibold leading-snug ${
-                            isSelected ? 'text-[#cb1c22]' : 'text-[#111827]'
-                          }`}
-                        >
+                        <div className="text-[15px] font-semibold leading-snug text-[#111827]">
                           {branch.name}
                         </div>
                         <div className="mt-[4px] flex items-start gap-[5px] text-[13px] text-[#6b7280] leading-relaxed">

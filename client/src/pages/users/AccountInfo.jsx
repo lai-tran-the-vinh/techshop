@@ -1,53 +1,115 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Menu,
   Spin,
-  Card,
   Select,
-  Flex,
   Input,
-  Button,
-  Space,
-  List,
   Modal,
-  Tabs,
   Steps,
-  Tag,
   Table,
   Typography,
-  Row,
-  Col,
-  Divider,
   Form,
+  Pagination,
 } from 'antd';
-import Products from '@/services/products';
-import { useAppContext } from '@/contexts';
-import '@styles/account-info.css';
-import dayjs from 'dayjs';
-import ProductService from '@services/products';
 import {
-  UserOutlined,
-  ShoppingOutlined,
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  LogoutOutlined,
-  ShopOutlined,
-  PhoneOutlined,
-  EnvironmentOutlined,
-  CalendarOutlined,
-} from '@ant-design/icons';
+  IoAddOutline,
+  IoBagHandleOutline,
+  IoCallOutline,
+  IoChevronForward,
+  IoCreateOutline,
+  IoLocationOutline,
+  IoLogOutOutline,
+  IoPersonOutline,
+  IoReceiptOutline,
+  IoStorefrontOutline,
+  IoTrashOutline,
+} from 'react-icons/io5';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
+import dayjs from 'dayjs';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Products from '@/services/products';
+import ProductService from '@services/products';
 import Address from '@services/address';
 import UserService from '@services/users';
-import { callLogout } from '@/services/apis';
-import Order from './Order';
+import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
 import OrderTrackingMap from '@/components/app/ordertrackingmap';
-import { useLocation, useNavigationType } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import { getPageState, savePageState } from '@/utils/pageState';
+import '@styles/account-info.css';
+
+const ORDER_TABS = [
+  { key: 'all', label: 'Tất cả', status: null },
+  { key: 'pending', label: 'Chờ xử lý', status: 'PENDING' },
+  { key: 'processing', label: 'Đang xử lý', status: 'PROCESSING' },
+  { key: 'confirmed', label: 'Đã xác nhận', status: 'CONFIRMED' },
+  { key: 'shipping', label: 'Đang giao', status: 'SHIPPING' },
+  { key: 'delivered', label: 'Đã giao', status: 'DELIVERED' },
+  { key: 'cancelled', label: 'Đã hủy', status: 'CANCELLED' },
+  { key: 'returned', label: 'Đã trả hàng', status: 'RETURNED' },
+];
+
+const ORDER_STATUS_META = {
+  PENDING: { text: 'Chờ xử lý', color: '#b45309', dot: '#f59e0b' },
+  PROCESSING: { text: 'Đang xử lý', color: '#0369a1', dot: '#0ea5e9' },
+  CONFIRMED: { text: 'Đã xác nhận', color: '#1d4ed8', dot: '#3b82f6' },
+  SHIPPING: { text: 'Đang giao hàng', color: '#6d28d9', dot: '#8b5cf6' },
+  DELIVERED: { text: 'Đã giao hàng', color: '#15803d', dot: '#22c55e' },
+  CANCELLED: { text: 'Đã hủy', color: '#6b7280', dot: '#9ca3af' },
+  RETURNED: { text: 'Đã trả hàng', color: '#6b7280', dot: '#9ca3af' },
+};
+
+const PAYMENT_METHOD_TEXT = {
+  cash: 'Thanh toán khi nhận hàng',
+  vnpay: 'Thanh toán qua VNPay',
+};
+
+const PAYMENT_STATUS_META = {
+  PENDING: { text: 'Chưa thanh toán', color: '#b45309' },
+  COMPLETED: { text: 'Đã thanh toán', color: '#15803d' },
+  CANCELLED: { text: 'Thanh toán thất bại', color: '#cb1c22' },
+  FAILED: { text: 'Thanh toán thất bại', color: '#cb1c22' },
+};
+
+const ORDERS_PER_PAGE = 6;
+
+const getInitials = (name = '') => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
+const getItemImage = (item) => {
+  const colorMatch = item?.variant?.color?.find(
+    (c) => c.colorName === item?.variantColor,
+  );
+  return (
+    colorMatch?.images?.[0] ||
+    item?.variant?.color?.[0]?.images?.[0] ||
+    item?.product?.images?.[0] ||
+    null
+  );
+};
+
+const getStatusSteps = (status) => {
+  const steps = [
+    { title: 'Chờ xử lý' },
+    { title: 'Đang xử lý' },
+    { title: 'Đã xác nhận' },
+    { title: 'Đang vận chuyển' },
+    { title: 'Đã giao hàng' },
+  ];
+
+  const stepIndex = {
+    PENDING: 0,
+    PROCESSING: 1,
+    CONFIRMED: 2,
+    SHIPPING: 3,
+    DELIVERED: 4,
+  };
+
+  return { steps, current: stepIndex[status] ?? 0 };
+};
 
 const AccountInfoPage = () => {
   const location = useLocation();
@@ -80,13 +142,13 @@ const AccountInfoPage = () => {
     staleTime: STALE_TIME.USER_DATA,
   });
 
-  const { data: orders = null } = useQuery({
+  const { data: orders = [] } = useQuery({
     queryKey: queryKeys.orders(user?._id),
     queryFn: async () => {
       const productService = new ProductService();
       const response = await productService.getAllOrder();
       if (response.status === 200) {
-        return response.data.data;
+        return response.data.data || [];
       }
       throw new Error('Không thể lấy danh sách đơn hàng.');
     },
@@ -94,38 +156,33 @@ const AccountInfoPage = () => {
     staleTime: STALE_TIME.USER_DATA,
   });
 
-  const [discount, setDiscount] = useState(null);
-  const [editingAddressIndex, setEditingAddressIndex] = useState(null);
-  const [selectedProvince, setSelectedProvince] = useState(null);
-  const [deleteAddressIndex, setDeleteAddressIndex] = useState(null);
-  const [selectedCommune, setSelectedCommune] = useState(null);
-  const [communes, setCommunes] = useState([]);
-  const [isDeleteAddressModalOpen, setIsDeleteAddressModalOpen] =
-    useState(false);
   const [selectedMenu, setSelectedMenu] = useState(
     () => initialSaved?.selectedMenu ?? 'personal',
   );
-  const [isAddressModalVisible, setIsAddressModalVisible] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(null);
-  const [updateUserInfo, setUpdateUserInfo] = useState(() => userInfo);
   const [activeOrderTab, setActiveOrderTab] = useState(
     () => initialSaved?.activeOrderTab ?? 'all',
   );
-  const [ordersToShow, setOrdersToShow] = useState(() =>
-    orders
-      ? orders.map((order) => ({
-          id: order._id,
-          date: order.createdAt,
-          total: order.totalPrice,
-          items: order.items,
-          status: order.status,
-        }))
-      : null,
-  );
+  const [orderPage, setOrderPage] = useState(1);
+
+  const [updateUserInfo, setUpdateUserInfo] = useState(() => userInfo);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [isAddressModalVisible, setIsAddressModalVisible] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
+  const [editingAddressIndex, setEditingAddressIndex] = useState(null);
+  const [selectedProvince, setSelectedProvince] = useState(null);
+  const [selectedCommune, setSelectedCommune] = useState(null);
+  const [communes, setCommunes] = useState([]);
+
+  const [isDeleteAddressModalOpen, setIsDeleteAddressModalOpen] =
+    useState(false);
+  const [deleteAddressIndex, setDeleteAddressIndex] = useState(null);
+
   const [isOrderDetailModalOpen, setIsOrderDetailModalOpen] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [isReturned, setIsReturned] = useState(false);
   const [form] = Form.useForm();
+
   const loading = Boolean(user?._id) && isUserPending;
 
   useEffect(() => {
@@ -137,37 +194,17 @@ const AccountInfoPage = () => {
   useEffect(() => {
     savePageState(location.key, { selectedMenu, activeOrderTab });
   }, [location.key, selectedMenu, activeOrderTab]);
-  useEffect(() => {
-    if (orders) {
-      const ordersToShow = orders.map((order) => {
-        return {
-          id: order._id,
-          date: order.createdAt,
-          total: order.totalPrice,
-          items: order.items,
-          status: order.status,
-        };
-      });
-      setOrdersToShow(ordersToShow);
-    }
-  }, [orders]);
 
   useEffect(() => {
-    if (selectedOrder && orders) {
-      const selectedOrderDiscount = orders.find(
-        (order) => order._id === selectedOrder.id,
-      )?.appliedPromotions[0];
-      if (!selectedOrderDiscount) {
-        setDiscount('0%');
-        return;
-      }
-      if (selectedOrderDiscount?.valueType === 'percent') {
-        setDiscount(`${selectedOrderDiscount?.value}%`);
-      } else {
-        setDiscount(`${selectedOrderDiscount?.value}VNĐ`);
-      }
-    }
-  }, [selectedOrder]);
+    document.title =
+      selectedMenu === 'orders'
+        ? 'Đơn hàng của tôi | TechShop'
+        : 'Thông tin cá nhân | TechShop';
+  }, [selectedMenu]);
+
+  useEffect(() => {
+    setOrderPage(1);
+  }, [activeOrderTab]);
 
   const fetchCommunes = async (provinceCode) => {
     try {
@@ -198,474 +235,415 @@ const AccountInfoPage = () => {
     });
   };
 
+  const getAddress = async (addr) => {
+    if (!addr) return;
+    const provincesData = await queryClient.fetchQuery({
+      queryKey: queryKeys.provinces,
+      queryFn: async () => (await Address.getAllProvinces()) || [],
+      staleTime: STALE_TIME.PROVINCES,
+    });
+    const parts = addr.addressDetail ? addr.addressDetail.split(', ') : [];
+    const editingCommune = parts[0] || '';
+    const editingProvince = parts[1] || '';
+
+    const foundProvince = (provincesData || []).find(
+      (p) => p.name === editingProvince,
+    );
+    setSelectedProvince(foundProvince || null);
+
+    if (foundProvince) {
+      const communesData = await fetchCommunes(foundProvince.code);
+      const foundCommune = (communesData || []).find(
+        (c) => c.name === editingCommune,
+      );
+      setSelectedCommune(foundCommune || null);
+    } else {
+      setCommunes([]);
+      setSelectedCommune(null);
+    }
+  };
+
+  const updateAccountData = async (
+    payload,
+    successText = 'Cập nhật thông tin thành công',
+  ) => {
+    try {
+      setSavingProfile(true);
+      message.loading({ content: 'Đang cập nhật...', key: 'account-update' });
+      const response = await UserService.update(payload);
+      if (response.status === 200) {
+        await refreshUser();
+        message.success({ content: successText, key: 'account-update' });
+        setIsAddressModalVisible(false);
+        setEditingAddress(null);
+        return true;
+      }
+      throw new Error('Cập nhật thông tin thất bại');
+    } catch (error) {
+      console.error(error);
+      message.error({
+        content: 'Cập nhật thông tin thất bại',
+        key: 'account-update',
+      });
+      return false;
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleDeleteAddress = async (addressIndex) => {
+    const currentAddresses = updateUserInfo?.addresses || [];
+    if (!currentAddresses[addressIndex]) return;
+
+    const isDefault = currentAddresses[addressIndex].default;
+    const updatedAddresses = currentAddresses.filter(
+      (_, idx) => idx !== addressIndex,
+    );
+    if (isDefault && updatedAddresses.length > 0) {
+      updatedAddresses[0] = { ...updatedAddresses[0], default: true };
+    }
+
+    await updateAccountData(
+      { ...updateUserInfo, addresses: updatedAddresses },
+      'Đã xóa địa chỉ',
+    );
+  };
+
+  const handleSetDefaultAddress = async (index) => {
+    const currentAddresses = updateUserInfo?.addresses || [];
+    const updatedAddresses = currentAddresses.map((addr, i) => ({
+      ...addr,
+      default: i === index,
+    }));
+
+    await updateAccountData(
+      { ...updateUserInfo, addresses: updatedAddresses },
+      'Đã cập nhật địa chỉ mặc định',
+    );
+  };
+
+  const handleSaveAddressModal = async () => {
+    if (
+      !selectedProvince ||
+      !selectedCommune ||
+      !editingAddress?.specificAddress?.trim()
+    ) {
+      return message.warning('Vui lòng điền đầy đủ thông tin địa chỉ');
+    }
+
+    const currentAddresses = [...(updateUserInfo?.addresses || [])];
+    const newAddress = {
+      specificAddress: editingAddress.specificAddress.trim(),
+      addressDetail: `${selectedCommune.name}, ${selectedProvince.name}`,
+      default:
+        editingAddressIndex !== null
+          ? Boolean(currentAddresses[editingAddressIndex]?.default)
+          : false,
+      isDeleted: false,
+      deletedAt: null,
+    };
+
+    if (editingAddressIndex !== null) {
+      currentAddresses[editingAddressIndex] = {
+        ...currentAddresses[editingAddressIndex],
+        ...newAddress,
+      };
+    } else {
+      currentAddresses.push(newAddress);
+    }
+
+    if (!currentAddresses.some((a) => a.default) && currentAddresses.length) {
+      currentAddresses[0].default = true;
+    }
+
+    const defaultIndex = currentAddresses.findIndex((a) => a.default);
+    const normalizedAddresses = currentAddresses.map((a, idx) => ({
+      ...a,
+      default: idx === defaultIndex,
+    }));
+
+    await updateAccountData(
+      { ...updateUserInfo, addresses: normalizedAddresses },
+      editingAddressIndex !== null
+        ? 'Cập nhật địa chỉ thành công'
+        : 'Thêm địa chỉ mới thành công',
+    );
+  };
+
   const handlePayment = async (paymentInformation) => {
     try {
-      message.loading('Đang xử lý');
+      message.loading({ content: 'Đang chuyển đến cổng thanh toán...', key: 'pay' });
       const productService = new Products();
       const response = await productService.payment(paymentInformation);
       if (response.status === 201) {
         window.location.href = response.data.data.payUrl;
         return;
       }
+      throw new Error('Không thể khởi tạo thanh toán');
     } catch (error) {
       console.error('Đã có lỗi:', error);
-    }
-  };
-
-  const handleDeleteAddress = async (addressId) => {
-    try {
-      message.loading('Đang xóa địa chỉ');
-
-      const isDefault = updateUserInfo.addresses[addressId].default;
-
-      const updatedAddresses = updateUserInfo.addresses.filter(
-        (_, index) => index !== addressId,
-      );
-
-      // Nếu địa chỉ bị xóa là mặc định, gán địa chỉ đầu tiên còn lại làm mặc định
-      if (isDefault && updatedAddresses.length > 0) {
-        updatedAddresses[0].default = true;
-      }
-
-      const updatedUser = {
-        ...updateUserInfo,
-        addresses: updatedAddresses,
-      };
-
-      const response = await UserService.update(updatedUser);
-
-      if (response.status === 200) {
-        await refreshUser();
-        message.destroy();
-        message.success('Xóa địa chỉ thành công');
-      } else {
-        throw new Error('Xóa thất bại');
-      }
-    } catch (error) {
-      message.destroy();
-      console.error('Lỗi khi xóa địa chỉ:', error);
-      message.error('Xóa địa chỉ thất bại');
-    }
-  };
-
-  const handleSetDefaultAddress = async (index) => {
-    try {
-      message.loading('Đang cập nhật địa chỉ mặc định...');
-
-      const updatedAddresses = updateUserInfo.addresses.map((addr, i) => ({
-        ...addr,
-        default: i === index, // Địa chỉ được chọn sẽ là mặc định
-      }));
-
-      const updatedUser = {
-        ...updateUserInfo,
-        addresses: updatedAddresses,
-      };
-
-      const response = await UserService.update(updatedUser);
-      if (response.status === 200) {
-        await refreshUser();
-        message.destroy();
-      } else {
-        throw new Error('Lỗi khi cập nhật');
-      }
-    } catch (error) {
-      message.destroy();
-      message.error('Không thể đặt làm mặc định');
-      console.error(error);
-    }
-  };
-
-  const getStatusSteps = (status) => {
-    const steps = [
-      { title: 'Chờ xử lý' },
-      { title: 'Đang xử lý' },
-      { title: 'Đã xác nhận' },
-      { title: 'Đang vận chuyển' },
-      { title: 'Đã giao hàng' },
-    ];
-
-    let current;
-    switch (status) {
-      case 'PENDING':
-        current = 0;
-        break;
-      case 'PROCESSING':
-        current = 1;
-        break;
-      case 'CONFIRMED':
-        current = 2;
-        break;
-      case 'SHIPPING':
-        current = 3;
-        break;
-      case 'DELIVERED':
-        current = 4;
-        break;
-      default:
-        break;
-    }
-
-    return { steps, current };
-  };
-
-  const getAddress = async (editingAddress) => {
-    if (editingAddress) {
-      const provincesData = await queryClient.fetchQuery({
-        queryKey: queryKeys.provinces,
-        queryFn: async () => (await Address.getAllProvinces()) || [],
-        staleTime: STALE_TIME.PROVINCES,
+      message.error({
+        content: 'Không thể tạo liên kết thanh toán',
+        key: 'pay',
       });
-      const addressDetailParts = editingAddress.addressDetail
-        ? editingAddress.addressDetail.split(', ')
-        : [];
-      const editingProvince = addressDetailParts[1] || '';
-      const editingCommune = addressDetailParts[0] || '';
-
-      const selectedProvince = provincesData.find(
-        (province) => province.name === editingProvince,
-      );
-      setSelectedProvince(selectedProvince);
-
-      if (selectedProvince) {
-        const communesData = await fetchCommunes(selectedProvince.code);
-        const selectedCommune = communesData.find(
-          (commune) => commune.name === editingCommune,
-        );
-        setSelectedCommune(selectedCommune);
-      }
     }
   };
 
-  const updateAddress = async (updateUser) => {
+  const handleCancelOrder = async (orderId) => {
     try {
-      message.loading('Đang cập nhật');
-      const response = await UserService.update(updateUser);
+      message.loading({ content: 'Đang hủy đơn hàng...', key: 'cancel-order' });
+      const response = await Products.cancelOrder(orderId);
       if (response.status === 200) {
-        await refreshUser();
-        message.destroy();
-        message.success('Cập nhật thông tin thành công');
-        setIsAddressModalVisible(false);
-        setEditingAddress(null);
-        return;
+        queryClient.invalidateQueries({ queryKey: ['stock'] });
+        await refreshOrders();
+        closeOrderModal();
+        message.success({
+          content: 'Đã hủy đơn hàng thành công',
+          key: 'cancel-order',
+        });
+      } else {
+        throw new Error('Không thể hủy đơn hàng');
       }
-      throw new Error('Cập nhật thông tin thất bại');
     } catch (error) {
-      console.error(error);
-      message.destroy();
-      message.error('Cập nhật thông tin thất bại');
+      console.error('Lỗi khi hủy đơn hàng:', error);
+      message.error({
+        content: 'Không thể hủy đơn hàng. Vui lòng thử lại sau.',
+        key: 'cancel-order',
+      });
     }
   };
 
-  useEffect(() => {
-    if (selectedMenu === 'personal') {
-      document.title = 'Thông tin cá nhân';
+  const handleReturnSubmit = async () => {
+    if (!selectedOrderId) return;
+    try {
+      const values = await form.validateFields();
+      message.loading({
+        content: 'Đang gửi yêu cầu trả hàng...',
+        key: 'return-order',
+      });
+      const response = await Products.requestReturn(selectedOrderId, {
+        returnReason: values.returnReason,
+      });
+      if (response.status === 200) {
+        queryClient.invalidateQueries({ queryKey: ['stock'] });
+        await refreshOrders();
+        closeOrderModal();
+        message.success({
+          content: 'Đã gửi yêu cầu trả hàng thành công',
+          key: 'return-order',
+        });
+      } else {
+        throw new Error('Không thể tạo yêu cầu trả hàng');
+      }
+    } catch (error) {
+      if (error?.errorFields) return;
+      console.error('Lỗi khi tạo yêu cầu trả hàng:', error);
+      message.error({
+        content: 'Không thể tạo yêu cầu trả hàng. Vui lòng thử lại sau.',
+        key: 'return-order',
+      });
     }
-    if (selectedMenu === 'orders') {
-      document.title = 'Danh sách đơn hàng';
-    }
-  }, [selectedMenu]);
+  };
+
+  const openOrderModal = (orderId) => {
+    setSelectedOrderId(orderId);
+    setIsReturned(false);
+    form.resetFields();
+    setIsOrderDetailModalOpen(true);
+  };
+
+  const closeOrderModal = () => {
+    setIsOrderDetailModalOpen(false);
+    setSelectedOrderId(null);
+    setIsReturned(false);
+    form.resetFields();
+  };
+
+  const activeTabConfig = ORDER_TABS.find((t) => t.key === activeOrderTab);
+  const filteredOrders = (orders || []).filter((order) =>
+    activeTabConfig?.status ? order.status === activeTabConfig.status : true,
+  );
+  const paginatedOrders = filteredOrders.slice(
+    (orderPage - 1) * ORDERS_PER_PAGE,
+    orderPage * ORDERS_PER_PAGE,
+  );
+
+  const selectedOrderData = (orders || []).find(
+    (o) => o._id === selectedOrderId,
+  );
+
+  const countByTab = (status) => {
+    if (!status) return (orders || []).length;
+    return (orders || []).filter((o) => o.status === status).length;
+  };
 
   const listProductsColumn = [
     {
       title: 'Sản phẩm',
       dataIndex: 'product',
       key: 'product',
-      render: (product, record) => {
-        return (
-          <>
-            <div>{product?.name}</div>
-            <div className="text-xs text-gray-500">{record?.variant?.name}</div>
-            <div className="text-xs text-gray-500">{record?.variantColor}</div>
-            {record?.warranty && (
-              <div className="text-xs text-orange-500">
-                Bảo hành: {record.warranty.name} (+
-                {formatCurrency(record.warrantyPrice || 0)}đ)
-              </div>
-            )}
-          </>
-        );
-      },
+      render: (product, record) => (
+        <div className="flex flex-col gap-[2px]">
+          <span className="font-medium text-[#111827] text-[13.5px]">
+            {product?.name}
+          </span>
+          <span className="text-[12px] text-gray-500">
+            {[record?.variant?.name, record?.variantColor]
+              .filter(Boolean)
+              .join(' • ')}
+          </span>
+          {record?.warranty && (
+            <span className="text-[12px] text-[#b45309]">
+              Bảo hành: {record.warranty.name} (+
+              {formatCurrency(record.warrantyPrice || 0)}₫)
+            </span>
+          )}
+        </div>
+      ),
     },
     {
-      title: 'Số lượng',
+      title: 'SL',
       dataIndex: 'quantity',
       key: 'quantity',
       align: 'center',
+      width: 64,
     },
-    // {
-    //   title: 'Giảm giá',
-    //   dataIndex: 'discount',
-    //   key: 'discount',
-    //   align: 'center',
-    //   render: () => <Typography.Text>{discount}</Typography.Text>,
-    // },
     {
       title: 'Đơn giá',
       dataIndex: 'price',
       key: 'price',
-      render: (price) => (
-        <Typography.Text strong className="text-primary!">
-          {`${price.toLocaleString()}đ`}
-        </Typography.Text>
-      ),
       align: 'right',
+      render: (price) => (
+        <span className="text-[13.5px] text-gray-700">
+          {formatCurrency(price || 0)}₫
+        </span>
+      ),
     },
     {
       title: 'Thành tiền',
       key: 'total',
-      render: (total, record) => {
-        let discountPercent = null;
-        let discountMoney = null;
-
-        if (discount?.includes('%')) {
-          discountPercent = discount?.slice(0, discount?.length - 1);
-        }
-
-        if (discount?.includes('VNĐ')) {
-          discountMoney = discount?.slice(0, discount?.length - 3);
-        }
-
-        return (
-          <Typography.Text strong className="text-primary!">
-            {`${(record.price * record.quantity).toLocaleString()}đ`}
-          </Typography.Text>
-        );
-      },
       align: 'right',
-    },
-  ];
-
-  const menuItems = [
-    {
-      key: 'personal',
-      icon: <UserOutlined />,
-      label: 'Thông tin cá nhân',
-    },
-    {
-      key: 'orders',
-      icon: <ShoppingOutlined />,
-      label: 'Danh sách đơn hàng',
-    },
-  ];
-
-  const handleMenuClick = (e) => {
-    setSelectedMenu(e.key);
-  };
-
-  const getStatusColor = (status) => {
-    const colors = {
-      PENDING: 'orange',
-      PROCESSING: 'cyan',
-      CONFIRMED: 'blue',
-      SHIPPING: 'purple',
-      DELIVERED: 'green',
-      CANCELLED: 'red',
-      RETURNED: 'gray',
-    };
-    return colors[status] || 'gray';
-  };
-
-  const getStatusText = (status) => {
-    const texts = {
-      PROCESSING: 'Đang xử lý',
-      CONFIRMED: 'Đã xác nhận',
-      DELIVERED: 'Đã giao',
-      SHIPPING: 'Đang giao',
-      PENDING: 'Chờ xử lý',
-      CANCELLED: 'Đã hủy',
-      RETURNED: 'Đã trả hàng',
-    };
-    return texts[status] || status;
-  };
-
-  const getFilteredOrders = () => {
-    if (!ordersToShow) return [];
-
-    if (activeOrderTab === 'all') return ordersToShow;
-
-    const statusMap = {
-      pending: 'PENDING',
-      processing: 'PROCESSING',
-      confirmed: 'CONFIRMED',
-      shipping: 'SHIPPING',
-      delivered: 'DELIVERED',
-      cancelled: 'CANCELLED',
-      returned: 'RETURNED',
-    };
-
-    return ordersToShow.filter(
-      (order) => order.status === statusMap[activeOrderTab],
-    );
-  };
-
-  const handleCancel = async () => {
-    try {
-      message.loading('Đang hủy đơn hàng...');
-
-      const response = await Products.cancelOrder(selectedOrder.id);
-
-      message.destroy();
-
-      if (response.status === 200) {
-        queryClient.invalidateQueries({ queryKey: ['stock'] });
-        await refreshOrders();
-        setSelectedOrder(null);
-        setIsOrderDetailModalOpen(false);
-        message.success('Đã hủy đơn hàng thành công');
-      } else {
-        throw new Error('Không thể hủy đơn hàng');
-      }
-    } catch (error) {
-      message.destroy();
-      console.error('Lỗi khi hủy đơn hàng:', error);
-      message.error('Không thể hủy đơn hàng. Vui lòng thử lại sau.');
-    }
-  };
-
-  const handleReturnSubmit = async () => {
-    try {
-      const values = await form.validateFields();
-      message.loading('Đang xử lý yêu cầu trả hàng...');
-      const response = await Products.requestReturn(selectedOrder.id, {
-        returnReason: values.returnReason,
-      });
-
-      message.destroy();
-
-      if (response.status === 200) {
-        queryClient.invalidateQueries({ queryKey: ['stock'] });
-        await refreshOrders();
-        setSelectedOrder(null);
-        setIsOrderDetailModalOpen(false);
-
-        form.resetFields();
-        message.success('Yêu cầu trả hàng đã được gửi thành công');
-      } else {
-        throw new Error('Không thể tạo yêu cầu trả hàng');
-      }
-    } catch (error) {
-      message.destroy();
-      console.error('Lỗi khi tạo yêu cầu trả hàng:', error);
-      message.error('Không thể tạo yêu cầu trả hàng. Vui lòng thử lại sau.');
-    }
-  };
-
-  const orderColumns = [
-    {
-      title: 'Mã đơn hàng',
-      dataIndex: 'id',
-      key: 'id',
-    },
-    {
-      title: 'Ngày đặt',
-      dataIndex: 'date',
-      key: 'date',
-      render: (_, record) => {
-        return dayjs(record.date).format('HH:mm:ss DD/MM/YYYY');
-      },
-    },
-    {
-      title: 'Sản phẩm',
-      dataIndex: 'items',
-      key: 'items',
-      render: (item) => {
-        if (!item) return 'Không có sản phẩm';
-
-        return item.map((i) => i?.product?.name).join(', ');
-      },
-    },
-    {
-      title: 'Tổng tiền',
-      dataIndex: 'total',
-      key: 'total',
-      render: (total) => `${total.toLocaleString()} VND`,
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status) => {
-        return (
-          <Tag color={getStatusColor(status)}>{getStatusText(status)}</Tag>
-        );
-      },
-    },
-    {
-      title: 'Hành động',
-      key: 'action',
       render: (_, record) => (
-        <EyeOutlined
-          onClick={() => {
-            setSelectedOrder(record);
-            setIsOrderDetailModalOpen(true);
-          }}
-        />
+        <span className="text-[13.5px] font-semibold text-[#cb1c22]">
+          {formatCurrency((record.price || 0) * (record.quantity || 1))}₫
+        </span>
       ),
-      align: 'center',
     },
   ];
+
+  if (loading) {
+    return (
+      <div className="w-full min-h-[calc(100vh-80px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  const displayName = userInfo?.name || user?.name || 'Khách hàng';
+  const displayPhone = userInfo?.phone || user?.phone || '';
+  const displayEmail = userInfo?.email || user?.email || '';
+  const addresses = updateUserInfo?.addresses || [];
 
   const renderPersonalInfo = () => (
-    <Card className="p-4 lg:p-12! max-lg:rounded-none!">
-      <Typography.Title level={5}>Thông tin cá nhân</Typography.Title>
-      <div style={{ marginBottom: '10px' }}>
-        <label
-          className="text-primary"
-          style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}
-        >
-          Họ tên
-        </label>
-        <Input
-          className="h-40!"
-          placeholder="Nhập họ tên"
-          value={updateUserInfo.name}
-          onChange={(e) =>
-            setUpdateUserInfo((prev) => ({
-              ...prev,
-              name: e.target.value,
-            }))
-          }
-        />
+    <div className="flex flex-col gap-[16px]">
+      {/* Profile Form Card */}
+      <div className="acc-card p-[18px] sm:p-[24px]">
+        <div className="pb-[14px] border-b border-gray-100">
+          <h1 className="acc-section-title">
+            Thông tin cá nhân
+          </h1>
+          <p className="m-0! mt-[4px]! text-[13px] text-gray-500">
+            Cập nhật họ tên và số điện thoại liên hệ cho tài khoản của bạn.
+          </p>
+        </div>
+
+        <div className="mt-[18px] grid grid-cols-1 md:grid-cols-2 gap-[16px]">
+          <div className="flex flex-col gap-[6px]">
+            <label
+              htmlFor="acc-name"
+              className="text-[13.5px] font-medium text-[#374151]"
+            >
+              Họ và tên
+            </label>
+            <Input
+              id="acc-name"
+              className="acc-input"
+              placeholder="Nhập họ và tên"
+              value={updateUserInfo?.name || ''}
+              onChange={(e) =>
+                setUpdateUserInfo((prev) => ({
+                  ...prev,
+                  name: e.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="flex flex-col gap-[6px]">
+            <label
+              htmlFor="acc-phone"
+              className="text-[13.5px] font-medium text-[#374151]"
+            >
+              Số điện thoại
+            </label>
+            <Input
+              id="acc-phone"
+              className="acc-input"
+              placeholder="Nhập số điện thoại"
+              value={updateUserInfo?.phone || ''}
+              onChange={(e) =>
+                setUpdateUserInfo((prev) => ({
+                  ...prev,
+                  phone: e.target.value,
+                }))
+              }
+            />
+          </div>
+
+          {displayEmail && (
+            <div className="flex flex-col gap-[6px] md:col-span-2">
+              <label
+                htmlFor="acc-email"
+                className="text-[13.5px] font-medium text-[#374151]"
+              >
+                Email tài khoản
+              </label>
+              <Input
+                id="acc-email"
+                className="acc-input-readonly"
+                value={displayEmail}
+                disabled
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="mt-[20px] flex justify-end sm:justify-start">
+          <button
+            type="button"
+            disabled={savingProfile}
+            onClick={() => updateAccountData(updateUserInfo)}
+            className="acc-btn-primary"
+          >
+            {savingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </button>
+        </div>
       </div>
 
-      <div style={{ marginBottom: '16px' }}>
-        <label
-          className="text-primary"
-          style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}
-        >
-          Số điện thoại
-        </label>
-        <Input
-          className="h-40!"
-          placeholder="Nhập số điện thoại"
-          value={updateUserInfo.phone}
-          onChange={(e) =>
-            setUpdateUserInfo((prev) => ({ ...prev, phone: e.target.value }))
-          }
-        />
-      </div>
+      {/* Address Book Card (Separate, un-nested) */}
+      <div className="acc-card p-[18px] sm:p-[24px]">
+        <div className="pb-[14px] border-b border-gray-100 flex flex-wrap items-center justify-between gap-[10px]">
+          <div>
+            <h2 className="acc-section-title">
+              Sổ địa chỉ
+            </h2>
+            <p className="m-0! mt-[4px]! text-[13px] text-gray-500">
+              Địa chỉ nhận hàng sẽ được điền sẵn khi bạn đặt đơn.
+            </p>
+          </div>
 
-      <Button
-        className="ml-auto! h-40!"
-        type="primary"
-        onClick={() => {
-          updateAddress(updateUserInfo);
-        }}
-        style={{ marginBottom: '10px' }}
-      >
-        Cập nhật thông tin
-      </Button>
-
-      <Card
-        title="Địa chỉ"
-        size="small"
-        className="mt-2 lg:mt-6 max-lg:rounded-none!"
-        extra={
-          <Button
-            type="primary"
-            className="my-10! h-40!"
-            icon={<PlusOutlined />}
+          <button
+            type="button"
             onClick={() => {
               setEditingAddress({
                 specificAddress: '',
@@ -674,113 +652,460 @@ const AccountInfoPage = () => {
                 isDeleted: false,
                 deletedAt: null,
               });
-              setEditingAddressIndex(null); // báo đây là "thêm mới" chứ không phải sửa
+              setEditingAddressIndex(null);
               setSelectedProvince(null);
               setSelectedCommune(null);
+              setCommunes([]);
               setIsAddressModalVisible(true);
             }}
+            className="acc-btn-outline-red"
           >
-            Thêm địa chỉ
-          </Button>
-        }
-      >
-        <List
-          dataSource={updateUserInfo.addresses}
-          renderItem={(item, index) => {
-            return (
-              <List.Item
-                className="flex! flex-col lg:flex-row items-start lg:items-center! gap-4 max-lg:!items-start"
-                actions={[
-                  <Button
-                    type="text"
-                    icon={<EditOutlined />}
+            <IoAddOutline size={17} />
+            <span>Thêm địa chỉ mới</span>
+          </button>
+        </div>
+
+        {addresses.length === 0 ? (
+          <div className="py-[32px] px-[16px] flex flex-col items-center justify-center text-center gap-[6px]">
+            <IoLocationOutline size={26} className="text-gray-400" />
+            <p className="m-0! text-[14px] font-medium text-[#374151]">
+              Bạn chưa lưu địa chỉ giao hàng nào
+            </p>
+            <p className="m-0! text-[13px] text-gray-500">
+              Thêm địa chỉ ngay để đặt hàng nhanh hơn ở lần mua sau.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100 mt-[4px]">
+            {addresses.map((item, index) => (
+              <div
+                key={`${item.addressDetail}-${item.specificAddress}-${index}`}
+                className="py-[14px] flex flex-col sm:flex-row sm:items-center justify-between gap-[10px]"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-[8px]">
+                    <span className="text-[14px] font-medium text-[#111827] leading-snug">
+                      {item.specificAddress}
+                    </span>
+                    {item.default && (
+                      <span className="text-[11.5px] font-medium text-[#cb1c22] border border-[#cb1c22]/40 bg-[#fffafa] px-[7px] py-[1px] rounded-[4px] leading-snug">
+                        Mặc định
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[13px] text-gray-500 mt-[3px]">
+                    {item.addressDetail}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-[4px] shrink-0">
+                  {!item.default && (
+                    <button
+                      type="button"
+                      onClick={() => handleSetDefaultAddress(index)}
+                      className="acc-text-action"
+                    >
+                      Đặt mặc định
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
                     onClick={async () => {
-                      message.loading('Đang xử lý');
+                      message.loading({
+                        content: 'Đang tải địa chỉ...',
+                        key: 'edit-addr',
+                      });
                       setEditingAddress(JSON.parse(JSON.stringify(item)));
                       setEditingAddressIndex(index);
                       await getAddress(item);
-                      message.destroy();
+                      message.destroy('edit-addr');
                       setIsAddressModalVisible(true);
                     }}
+                    className="acc-text-action"
                   >
-                    Sửa
-                  </Button>,
+                    <IoCreateOutline size={15} />
+                    <span>Sửa</span>
+                  </button>
 
-                  ...(userInfo?.addresses?.length > 1
-                    ? [
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
-                          onClick={() => {
-                            setIsDeleteAddressModalOpen(true);
-                            setDeleteAddressIndex(index);
-                          }}
+                  {addresses.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteAddressIndex(index);
+                        setIsDeleteAddressModalOpen(true);
+                      }}
+                      className="acc-text-action is-danger"
+                    >
+                      <IoTrashOutline size={15} />
+                      <span>Xóa</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderOrderList = () => (
+    <div className="acc-card overflow-hidden">
+      <div className="px-[18px] sm:px-[24px] pt-[18px] sm:pt-[22px]">
+        <h1 className="acc-section-title">
+          Đơn hàng của tôi
+        </h1>
+      </div>
+
+      {/* Horizontal Scrollable Status Tabs */}
+      <div className="acc-order-tabs px-[10px] sm:px-[16px] mt-[8px]">
+        {ORDER_TABS.map((tab) => {
+          const count = countByTab(tab.status);
+          const isActive = activeOrderTab === tab.key;
+          return (
+            <button
+              type="button"
+              key={tab.key}
+              onClick={() => setActiveOrderTab(tab.key)}
+              className={`acc-order-tab ${isActive ? 'is-active' : ''}`}
+            >
+              <span>{tab.label}</span>
+              {count > 0 && (
+                <span className="ml-[5px] text-[12px] text-gray-400">
+                  ({count})
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Order Cards List */}
+      <div className="p-[14px] sm:p-[20px]">
+        {paginatedOrders.length === 0 ? (
+          <div className="py-[44px] px-[16px] flex flex-col items-center justify-center text-center gap-[6px]">
+            <IoReceiptOutline size={28} className="text-gray-400" />
+            <p className="m-0! text-[14.5px] font-medium text-[#374151]">
+              Chưa có đơn hàng nào
+            </p>
+            <p className="m-0! text-[13px] text-gray-500">
+              Các đơn hàng bạn đặt sẽ được hiển thị và theo dõi tại đây.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-[12px]">
+            {paginatedOrders.map((order) => {
+              const statusMeta = ORDER_STATUS_META[order.status] || {
+                text: order.status,
+                color: '#6b7280',
+                dot: '#9ca3af',
+              };
+              const payStatusMeta = PAYMENT_STATUS_META[order.paymentStatus];
+              const canPayNow =
+                order.paymentMethod === 'vnpay' &&
+                order.status !== 'DELIVERED' &&
+                order.status !== 'CANCELLED' &&
+                order.paymentStatus !== 'COMPLETED';
+
+              return (
+                <div
+                  key={order._id}
+                  className="rounded-[10px] border border-gray-200 bg-white overflow-hidden"
+                >
+                  {/* Order Card Header */}
+                  <div className="px-[14px] sm:px-[16px] py-[10px] bg-[#fafafa] border-b border-gray-100 flex flex-wrap items-center justify-between gap-[8px]">
+                    <div className="flex flex-wrap items-center gap-x-[8px] gap-y-[2px] text-[13px]">
+                      <span className="font-semibold text-[#111827]">
+                        #{order._id.slice(-8).toUpperCase()}
+                      </span>
+                      <span className="text-gray-300">•</span>
+                      <span className="text-gray-500">
+                        {dayjs(order.createdAt).format('DD/MM/YYYY HH:mm')}
+                      </span>
+                    </div>
+
+                    <span
+                      className="acc-status-badge"
+                      style={{ color: statusMeta.color }}
+                    >
+                      <span
+                        className="acc-status-dot"
+                        style={{ backgroundColor: statusMeta.dot }}
+                      />
+                      <span>{statusMeta.text}</span>
+                    </span>
+                  </div>
+
+                  {/* Order Items Preview */}
+                  <div className="px-[14px] sm:px-[16px] divide-y divide-gray-100">
+                    {(order.items || []).map((item, idx) => {
+                      const img = getItemImage(item);
+                      return (
+                        <div
+                          key={item._id || idx}
+                          className="py-[12px] flex items-start gap-[12px]"
                         >
-                          Xóa
-                        </Button>,
-                      ]
-                    : []),
+                          <div className="w-[54px] h-[54px] rounded-[8px] border border-gray-100 bg-[#fafafa] flex items-center justify-center shrink-0 overflow-hidden p-[3px]">
+                            {img ? (
+                              <img
+                                src={img}
+                                alt={item?.product?.name || 'Sản phẩm'}
+                                className="w-full h-full object-contain"
+                              />
+                            ) : (
+                              <IoBagHandleOutline
+                                size={20}
+                                className="text-gray-300"
+                              />
+                            )}
+                          </div>
 
-                  <Button
-                    type="text"
-                    disabled={item.default}
-                    onClick={() => handleSetDefaultAddress(index)}
-                  >
-                    Đặt làm mặc định
-                  </Button>,
-                ]}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[14px] font-medium text-[#111827] leading-snug line-clamp-1">
+                              {item?.product?.name || 'Sản phẩm'}
+                            </div>
+                            <div className="text-[12.5px] text-gray-500 mt-[2px]">
+                              {[item?.variant?.name, item?.variantColor]
+                                .filter(Boolean)
+                                .join(' • ')}
+                            </div>
+                            {item?.warranty && (
+                              <div className="text-[12px] text-[#b45309] mt-[2px]">
+                                Bảo hành: {item.warranty.name}
+                              </div>
+                            )}
+                            <div className="text-[12.5px] text-gray-500 mt-[2px]">
+                              Số lượng: x{item.quantity}
+                            </div>
+                          </div>
+
+                          <div className="text-[13.5px] font-semibold text-[#111827] shrink-0">
+                            {formatCurrency(
+                              (item.price || 0) * (item.quantity || 1),
+                            )}
+                            ₫
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Order Card Footer */}
+                  <div className="px-[14px] sm:px-[16px] py-[11px] bg-[#fafafa]/60 border-t border-gray-100 flex flex-wrap items-center justify-between gap-[10px]">
+                    <div className="text-[12.5px] text-gray-500 flex flex-wrap items-center gap-x-[8px] gap-y-[2px]">
+                      <span>
+                        {PAYMENT_METHOD_TEXT[order.paymentMethod] ||
+                          order.paymentMethod}
+                      </span>
+                      {payStatusMeta && (
+                        <>
+                          <span className="text-gray-300">•</span>
+                          <span
+                            className="font-medium"
+                            style={{ color: payStatusMeta.color }}
+                          >
+                            {payStatusMeta.text}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-[10px] ml-auto">
+                      <div className="text-[13.5px] text-gray-600">
+                        Tổng tiền:{' '}
+                        <strong className="text-[15.5px] font-bold text-[#cb1c22]">
+                          {formatCurrency(order.totalPrice || 0)}₫
+                        </strong>
+                      </div>
+
+                      {canPayNow && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handlePayment({
+                              order: order._id,
+                              amount: order.totalPrice,
+                              description: `Thanh toán đơn hàng ${order._id}`,
+                            })
+                          }
+                          className="acc-btn-primary h-[34px]! px-[14px]! text-[13px]!"
+                        >
+                          {order.paymentStatus === 'CANCELLED'
+                            ? 'Thanh toán lại'
+                            : 'Thanh toán ngay'}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => openOrderModal(order._id)}
+                        className="acc-btn-outline h-[34px]! px-[13px]! text-[13px]!"
+                      >
+                        Xem chi tiết
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {filteredOrders.length > ORDERS_PER_PAGE && (
+          <div className="mt-[18px] flex justify-center">
+            <Pagination
+              current={orderPage}
+              pageSize={ORDERS_PER_PAGE}
+              total={filteredOrders.length}
+              onChange={(p) => setOrderPage(p)}
+              showSizeChanger={false}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="acc-page w-full pb-[48px]">
+      {/* Breadcrumb */}
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-[6px] text-[13px] text-gray-500 py-[12px] px-[12px] sm:px-0"
+      >
+        <Link to="/" className="acc-breadcrumb-link">
+          Trang chủ
+        </Link>
+        <IoChevronForward size={13} className="text-gray-400 shrink-0" />
+        <span className="text-[#111827] font-medium">
+          {selectedMenu === 'orders' ? 'Đơn hàng của tôi' : 'Tài khoản của tôi'}
+        </span>
+      </nav>
+
+      {/* Main 2-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-[16px] items-start">
+        {/* Left Sidebar — Single Unified Card */}
+        <aside className="lg:col-span-3">
+          <div className="acc-card overflow-hidden">
+            {/* Compact User Header */}
+            <div className="p-[16px] border-b border-gray-100 flex items-center justify-between gap-[12px]">
+              <div className="flex items-center gap-[12px] min-w-0">
+                <div className="w-[42px] h-[42px] rounded-full bg-[#f3f4f6] border border-gray-200 text-[#374151] font-semibold text-[15px] flex items-center justify-center shrink-0">
+                  {getInitials(displayName)}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14.5px] font-semibold text-[#111827] truncate leading-snug">
+                    {displayName}
+                  </div>
+                  {(displayPhone || displayEmail) && (
+                    <div className="text-[12.5px] text-gray-500 truncate mt-[1px]">
+                      {displayPhone || displayEmail}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Mobile quick logout icon */}
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="Đăng xuất"
+                className="lg:hidden acc-text-action is-danger shrink-0"
               >
-                <List.Item.Meta
-                  title={
-                    item.default ? (
-                      <Space>
-                        {item.addressDetail + ', ' + item.specificAddress}
-                        <Tag color="blue">Mặc định</Tag>
-                      </Space>
-                    ) : (
-                      item.addressDetail + ', ' + item.specificAddress
-                    )
-                  }
-                />
-              </List.Item>
-            );
-          }}
-        />
-      </Card>
+                <IoLogOutOutline size={18} />
+              </button>
+            </div>
 
+            {/* Navigation Items (Horizontal on mobile, Vertical on desktop) */}
+            <div className="p-[8px] flex flex-row lg:flex-col gap-[4px]">
+              <button
+                type="button"
+                onClick={() => setSelectedMenu('personal')}
+                className={`acc-nav-item ${
+                  selectedMenu === 'personal' ? 'is-active' : ''
+                }`}
+              >
+                <span className="inline-flex items-center gap-[9px]">
+                  <IoPersonOutline size={17} />
+                  <span>Thông tin cá nhân</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedMenu('orders')}
+                className={`acc-nav-item ${
+                  selectedMenu === 'orders' ? 'is-active' : ''
+                }`}
+              >
+                <span className="inline-flex items-center gap-[9px]">
+                  <IoBagHandleOutline size={17} />
+                  <span>Đơn hàng của tôi</span>
+                </span>
+                {(orders || []).length > 0 && (
+                  <span className="text-[12px] font-medium text-gray-400">
+                    {orders.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Desktop Logout Footer */}
+            <div className="hidden lg:block p-[8px] border-t border-gray-100">
+              <button
+                type="button"
+                onClick={logout}
+                className="acc-logout-btn"
+              >
+                <IoLogOutOutline size={17} />
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Main Content */}
+        <main className="lg:col-span-9 min-w-0">
+          {selectedMenu === 'personal' && renderPersonalInfo()}
+          {selectedMenu === 'orders' && renderOrderList()}
+        </main>
+      </div>
+
+      {/* Delete Address Confirmation Modal */}
       <Modal
         title="Xóa địa chỉ"
         open={isDeleteAddressModalOpen}
-        onCancel={() => {
-          setIsDeleteAddressModalOpen(false);
-        }}
+        onCancel={() => setIsDeleteAddressModalOpen(false)}
         footer={null}
+        centered
+        width={420}
       >
-        <Typography.Text>Bạn có chắc chắn muốn xóa địa chỉ?</Typography.Text>
-        <Flex gap={8} justify="end">
-          <Button
-            className="h-40! min-w-100!"
-            onClick={() => {
-              setIsDeleteAddressModalOpen(false);
-            }}
+        <p className="m-0! text-[14px] text-gray-600 mb-[20px]!">
+          Bạn có chắc chắn muốn xóa địa chỉ giao hàng này không?
+        </p>
+        <div className="flex justify-end gap-[8px]">
+          <button
+            type="button"
+            onClick={() => setIsDeleteAddressModalOpen(false)}
+            className="acc-btn-outline h-[38px]! px-[16px]!"
           >
             Hủy
-          </Button>
-
-          <Button
-            type="primary"
-            className="h-40! min-w-100!"
+          </button>
+          <button
+            type="button"
             onClick={async () => {
               await handleDeleteAddress(deleteAddressIndex);
               setIsDeleteAddressModalOpen(false);
             }}
+            className="acc-btn-primary h-[38px]! px-[18px]!"
           >
-            Xóa
-          </Button>
-        </Flex>
+            Xóa địa chỉ
+          </button>
+        </div>
       </Modal>
 
+      {/* Add / Edit Address Modal */}
       <Modal
         title={
           editingAddressIndex !== null ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ mới'
@@ -791,551 +1116,363 @@ const AccountInfoPage = () => {
           setEditingAddress(null);
         }}
         footer={null}
+        centered
+        width={500}
       >
-        <div className="mb-16">
-          <Flex gap={8} vertical>
-            <Flex vertical>
-              <label className="mb-4">Tỉnh/Thành phố</label>
-              <Select
-                value={selectedProvince?.code}
-                placeholder="Chọn Tỉnh/Thành phố"
-                options={provinces.map((province) => {
-                  return { label: province.name, value: province.code };
-                })}
-                onChange={(value) => {
-                  const province = provinces.find((p) => p.code === value);
-                  setSelectedProvince(province);
-                  // Reset Commune khi chọn Tỉnh mới
-                  setSelectedCommune(null);
-                  fetchCommunes(value);
-                }}
-              />
-            </Flex>
-
-            <Flex vertical>
-              <label className="mb-4">Quận/Huyện</label>
-              <Select
-                value={selectedCommune?.code}
-                placeholder="Chọn Quận/Huyện"
-                options={communes.map((commune) => {
-                  return { label: commune.name, value: commune.code };
-                })}
-                onChange={(value) => {
-                  const commune = communes.find((c) => c.code === value);
-                  setSelectedCommune(commune);
-                }}
-              />
-            </Flex>
-          </Flex>
-          <Flex vertical className="mt-8!">
-            <label className="mb-4">Địa chỉ chi tiết</label>
-            <Input.TextArea
-              placeholder="Nhập địa chỉ chi tiết"
-              value={editingAddress?.specificAddress || ''}
-              onChange={(event) => {
-                setEditingAddress((prev) => {
-                  return {
-                    ...prev,
-                    specificAddress: event.target.value,
-                  };
-                });
+        <div className="flex flex-col gap-[14px] mt-[12px]">
+          <div className="flex flex-col gap-[6px]">
+            <label className="text-[13.5px] font-medium text-[#374151]">
+              Tỉnh / Thành phố
+            </label>
+            <Select
+              size="large"
+              showSearch
+              optionFilterProp="label"
+              value={selectedProvince?.code}
+              placeholder="Chọn Tỉnh / Thành phố"
+              options={provinces.map((province) => ({
+                label: province.name,
+                value: province.code,
+              }))}
+              onChange={(value) => {
+                const province = provinces.find((p) => p.code === value);
+                setSelectedProvince(province);
+                setSelectedCommune(null);
+                fetchCommunes(value);
               }}
-              className="min-h-70!"
-            ></Input.TextArea>
-          </Flex>
-        </div>
-
-        <Flex gap={8} justify="end">
-          <Button
-            className="h-40! min-w-100!"
-            onClick={() => {
-              setIsAddressModalVisible(false);
-              setEditingAddress(null);
-            }}
-          >
-            Hủy
-          </Button>
-
-          <Button
-            type="primary"
-            className="h-40! min-w-100!"
-            onClick={async () => {
-              if (
-                !selectedProvince ||
-                !selectedCommune ||
-                !editingAddress?.specificAddress
-              ) {
-                return message.warning(
-                  'Vui lòng điền đầy đủ thông tin địa chỉ',
-                );
-              }
-
-              const newAddress = {
-                specificAddress: editingAddress.specificAddress,
-                addressDetail: `${selectedCommune.name}, ${selectedProvince.name}`,
-                default: false, // tạm để false, lát set lại
-                isDeleted: false,
-                deletedAt: null,
-              };
-
-              let updatedAddresses = [...updateUserInfo.addresses];
-
-              if (editingAddressIndex !== null) {
-                // Cập nhật địa chỉ
-                updatedAddresses[editingAddressIndex] = {
-                  ...updatedAddresses[editingAddressIndex],
-                  ...newAddress,
-                };
-              } else {
-                // Thêm mới địa chỉ
-                updatedAddresses.push(newAddress);
-              }
-
-              // Luôn gán địa chỉ đầu tiên là mặc định nếu không có địa chỉ mặc định nào
-              const hasDefault = updatedAddresses.some((addr) => addr.default);
-              if (!hasDefault) {
-                updatedAddresses[0].default = true;
-              }
-
-              // Đảm bảo chỉ có 1 địa chỉ mặc định duy nhất
-              const defaultIndex = updatedAddresses.findIndex(
-                (addr) => addr.default,
-              );
-              updatedAddresses = updatedAddresses.map((addr, idx) => ({
-                ...addr,
-                default: idx === defaultIndex,
-              }));
-
-              const updateUser = {
-                ...updateUserInfo,
-                addresses: updatedAddresses,
-              };
-
-              await updateAddress(updateUser);
-            }}
-          >
-            {editingAddressIndex !== null ? 'Cập nhật' : 'Thêm'}
-          </Button>
-        </Flex>
-      </Modal>
-    </Card>
-  );
-
-  const renderOrderList = () => (
-    <div>
-      <Card className="p-2 lg:p-12! max-lg:rounded-none!">
-        <Typography.Title level={5}>Danh sách đơn hàng</Typography.Title>
-        <Tabs
-          activeKey={activeOrderTab}
-          onChange={setActiveOrderTab}
-          items={[
-            {
-              key: 'all',
-              label: 'Tất cả',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'pending',
-              label: 'Chờ xử lý',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'processing',
-              label: 'Đang xử lý',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'confirmed',
-              label: 'Đã xác nhận',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'shipping',
-              label: 'Đang giao',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'delivered',
-              label: 'Đã giao hàng',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'cancelled',
-              label: 'Đã hủy',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-            {
-              key: 'returned',
-              label: 'Đã trả hàng',
-              children: (
-                <Table
-                  dataSource={getFilteredOrders()}
-                  columns={orderColumns}
-                  rowKey="id"
-                  bordered
-                  scroll={{ x: 800 }}
-                  pagination={{ pageSize: 10 }}
-                />
-              ),
-            },
-          ]}
-        />
-      </Card>
-    </div>
-  );
-
-  if (loading) {
-    return (
-      <div className="w-full h-[calc(100vh-60px)] px-50 flex justify-center items-center">
-        <Spin size="large" />
-      </div>
-    );
-  }
-
-  const orderData = orders?.find((o) => o._id === selectedOrder?.id);
-  const paymentStatus = {
-    PENDING: 'Chờ xử lý',
-    COMPLETED: 'Đã hoàn thành',
-    CANCELLED: 'Đã hủy',
-  };
-
-  return (
-    <div className="w-full max-lg:p-0 lg:mt-24 min-h-screen">
-      <div className="flex flex-col lg:flex-row gap-2 lg:gap-24 my-0 mx-auto bg-[#f3f4f6]">
-        {/* Khối bên trái */}
-        <div className="bg-[#f3f4f6] w-full lg:w-[300px] flex-shrink-0">
-          <Card
-            className="p-4 lg:p-12! max-lg:rounded-none!"
-            style={{ marginBottom: '8px' }}
-          >
-            <div className="flex items-center mb-16">
-              <div className="w-48 h-48 bg-[#ff6b35] rounded-full flex items-center justify-center mr-12">
-                <UserOutlined className="text-2xl! text-white!" />
-              </div>
-              <div>
-                <div style={{ fontWeight: 'bold', fontSize: '16px' }}>
-                  {userInfo.name}
-                </div>
-                <div style={{ color: '#666', fontSize: '14px' }}>
-                  {userInfo.phone}
-                </div>
-              </div>
-            </div>
-            <div style={{ fontSize: '12px', color: '#666' }}>
-              Quý khách có thể xem thông tin cá nhân và đơn hàng tại đây.
-            </div>
-          </Card>
-
-          <Card className="max-lg:rounded-none!">
-            <Menu
-              mode="inline"
-              selectedKeys={[selectedMenu]}
-              onClick={handleMenuClick}
-              style={{ border: 'none' }}
-              items={menuItems}
             />
-            <Button
-              type="default"
-              onClick={logout}
-              icon={<LogoutOutlined />}
-              className="w-full! h-40! mt-10! font-medium!"
-            >
-              Đăng xuất
-            </Button>
+          </div>
 
-            {/* Modal Chi tiết đơn hàng đã được cải thiện */}
-            <Modal
-              className="order-detail-modal"
-              title={
-                <div className="flex items-center gap-2">
-                  <ShoppingOutlined className="text-primary" />
-                  <span>Chi tiết đơn hàng #{selectedOrder?.id}</span>
-                </div>
-              }
-              open={isOrderDetailModalOpen}
-              onCancel={() => {
-                setIsOrderDetailModalOpen(false);
-                setSelectedOrder(null);
+          <div className="flex flex-col gap-[6px]">
+            <label className="text-[13.5px] font-medium text-[#374151]">
+              Quận / Huyện / Xã
+            </label>
+            <Select
+              size="large"
+              showSearch
+              optionFilterProp="label"
+              disabled={!selectedProvince}
+              value={selectedCommune?.code}
+              placeholder="Chọn Quận / Huyện / Xã"
+              options={communes.map((commune) => ({
+                label: commune.name,
+                value: commune.code,
+              }))}
+              onChange={(value) => {
+                const commune = communes.find((c) => c.code === value);
+                setSelectedCommune(commune);
               }}
-              footer={null}
-              width={900}
-              style={{ top: 20 }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-[6px]">
+            <label className="text-[13.5px] font-medium text-[#374151]">
+              Địa chỉ chi tiết (Số nhà, tên đường)
+            </label>
+            <Input.TextArea
+              rows={3}
+              placeholder="Ví dụ: 123 Nguyễn Văn Linh..."
+              value={editingAddress?.specificAddress || ''}
+              onChange={(event) =>
+                setEditingAddress((prev) => ({
+                  ...prev,
+                  specificAddress: event.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="flex justify-end gap-[8px] pt-[6px]">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddressModalVisible(false);
+                setEditingAddress(null);
+              }}
+              className="acc-btn-outline h-[38px]! px-[16px]!"
             >
-              {selectedOrder && orderData && (
-                <div className="order-detail-content">
-                  {/* Trạng thái đơn hàng */}
-                  <Card className=" mb-10!" size="small">
-                    <div className="flex items-center justify-between mb-4">
-                      <Typography.Title level={5} className="m-0">
-                        Trạng thái đơn hàng
-                      </Typography.Title>
-                      <Tag
-                        color={getStatusColor(selectedOrder.status)}
-                        className="text-sm px-3 py-1"
-                      >
-                        {getStatusText(selectedOrder.status)}
-                      </Tag>
-                    </div>
-                    <Steps
-                      current={getStatusSteps(selectedOrder.status).current}
-                      items={getStatusSteps(selectedOrder.status).steps}
-                      size="small"
-                    />
-                    <OrderTrackingMap orderId={selectedOrder.id} />
-                  </Card>
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={savingProfile}
+              onClick={handleSaveAddressModal}
+              className="acc-btn-primary h-[38px]! px-[18px]!"
+            >
+              {editingAddressIndex !== null ? 'Lưu cập nhật' : 'Thêm địa chỉ'}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
-                  <Row gutter={10} className="mb-4">
-                    <Col span={12}>
-                      <Card title="Thông tin đơn hàng" size="small">
-                        <div className="space-y-3">
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Mã đơn hàng:</span>
-                            <span className="font-medium">
-                              #{selectedOrder.id}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Ngày đặt:</span>
-                            <span className="font-medium">
-                              {dayjs(orderData.createdAt).format(
-                                'HH:mm:ss DD/MM/YYYY',
-                              )}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">
-                              Phương thức thanh toán:
-                            </span>
-                            <span className="font-medium capitalize">
-                              {orderData.paymentMethod}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">
-                              Trạng thái thanh toán:
-                            </span>
-                            <Tag
-                              color={
-                                orderData.paymentStatus === 'COMPLETED'
-                                  ? 'green'
-                                  : 'orange'
-                              }
-                            >
-                              {paymentStatus[orderData.paymentStatus]}
-                            </Tag>
-                          </div>
-                        </div>
-                      </Card>
-                    </Col>
-                    <Col span={12}>
-                      <Card title="Thông tin khách hàng" size="small">
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-2">
-                            <UserOutlined className="text-gray-400" />
-                            <span>{orderData.createdBy?.name}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <PhoneOutlined className="text-gray-400" />
-                            <span>{orderData?.recipient?.phone}</span>
-                          </div>
-                          <div className="flex items-start gap-2">
-                            <EnvironmentOutlined className="text-gray-400 mt-1" />
-                            <span className="flex-1">
-                              {orderData.recipient.address}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <ShopOutlined className="text-gray-400" />
-                            <span>{orderData.items?.[0]?.branch?.name}</span>
-                          </div>
-                        </div>
-                      </Card>
-                    </Col>
-                  </Row>
-                  {isReturned === true && (
-                    <Card title="Lý do trả hàng" size="small" className="mb-6!">
-                      <Form
-                        layout="vertical"
-                        form={form}
-                        onFinish={handleReturnSubmit}
-                        initialValues={{
-                          returnReason: orderData?.returnReason || '',
-                        }} // 👈 Thêm giá trị khởi tạo
-                      >
-                        <Form.Item
-                          label="Nhập lý do trả hàng"
-                          name="returnReason"
-                          rules={[
-                            {
-                              required: true,
-                              message: 'Vui lòng nhập lý do trả hàng!',
-                            },
-                          ]}
-                        >
-                          <Input.TextArea
-                            placeholder="Ví dụ: Sản phẩm lỗi, giao sai màu..."
-                            rows={3}
-                          />
-                        </Form.Item>
-
-                        <div className="flex justify-end">
-                          <Button type="primary" htmlType="submit">
-                            Gửi yêu cầu trả hàng
-                          </Button>
-                        </div>
-                      </Form>
-                    </Card>
-                  )}
-                  <Card
-                    title="Danh sách sản phẩm"
-                    size="small"
-                    className="mb-6!"
+      {/* Order Detail Modal */}
+      <Modal
+        className="order-detail-modal"
+        title={
+          <div className="flex items-center gap-[8px]">
+            <IoReceiptOutline size={18} className="text-[#cb1c22]" />
+            <span className="font-semibold text-[15.5px] text-[#111827]">
+              Chi tiết đơn hàng #{selectedOrderData?._id?.slice(-8)?.toUpperCase()}
+            </span>
+          </div>
+        }
+        open={isOrderDetailModalOpen}
+        onCancel={closeOrderModal}
+        footer={null}
+        width={860}
+        style={{ top: 24 }}
+      >
+        {selectedOrderData && (
+          <div className="flex flex-col gap-[14px]">
+            {/* Order Status Progress + Tracking Map */}
+            <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-[8px] mb-[12px]">
+                <span className="text-[14px] font-semibold text-[#111827]">
+                  Tiến độ đơn hàng
+                </span>
+                {ORDER_STATUS_META[selectedOrderData.status] && (
+                  <span
+                    className="acc-status-badge"
+                    style={{
+                      color: ORDER_STATUS_META[selectedOrderData.status].color,
+                    }}
                   >
-                    <Table
-                      bordered
-                      dataSource={selectedOrder?.items}
-                      pagination={false}
-                      rowKey="_id"
-                      columns={listProductsColumn}
+                    <span
+                      className="acc-status-dot"
+                      style={{
+                        backgroundColor:
+                          ORDER_STATUS_META[selectedOrderData.status].dot,
+                      }}
+                    />
+                    <span>
+                      {ORDER_STATUS_META[selectedOrderData.status].text}
+                    </span>
+                  </span>
+                )}
+              </div>
+
+              {selectedOrderData.status !== 'CANCELLED' &&
+                selectedOrderData.status !== 'RETURNED' && (
+                  <div className="mb-[12px]">
+                    <Steps
+                      current={getStatusSteps(selectedOrderData.status).current}
+                      items={getStatusSteps(selectedOrderData.status).steps}
                       size="small"
                     />
+                  </div>
+                )}
 
-                    <Divider />
+              <OrderTrackingMap orderId={selectedOrderData._id} />
+            </div>
 
-                    <div className="flex justify-end">
-                      <div className="text-right">
-                        <div className="text-lg font-semibold text-primary">
-                          Tổng cộng: {formatCurrency(selectedOrder.total)}đ
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-
-                  {/* Các nút hành động */}
-                  <div className="flex justify-end gap-3">
-                    {orderData?.status === 'PENDING' &&
-                      orderData?.status !== 'CANCELLED' && (
-                        <Button
-                          type="primary"
-                          className="h-40!"
-                          danger
-                          onClick={handleCancel}
-                        >
-                          Hủy đơn hàng
-                        </Button>
+            {/* Order Info & Recipient Info */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[12px]">
+              <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
+                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
+                  Thông tin đơn hàng
+                </div>
+                <div className="flex flex-col gap-[8px] text-[13px]">
+                  <div className="flex justify-between gap-[10px]">
+                    <span className="text-gray-500">Mã đơn hàng</span>
+                    <span className="font-medium text-[#111827] break-all text-right">
+                      {selectedOrderData._id}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-[10px]">
+                    <span className="text-gray-500">Thời gian đặt</span>
+                    <span className="font-medium text-[#111827]">
+                      {dayjs(selectedOrderData.createdAt).format(
+                        'HH:mm DD/MM/YYYY',
                       )}
-
-                    {orderData?.status === 'DELIVERED' && (
-                      <Button
-                        type="primary"
-                        className="h-40!"
-                        onClick={() => setIsReturned(true)}
-                        disabled={
-                          orderData?.isReturned ||
-                          orderData?.returnStatus === 'requested'
-                        }
-                      >
-                        {orderData?.isReturned ||
-                        orderData?.returnStatus === 'requested'
-                          ? 'Đã gửi yêu cầu trả hàng'
-                          : 'Yêu cầu trả hàng'}
-                      </Button>
-                    )}
-
-                    {orderData?.paymentMethod === 'vnpay' &&
-                      orderData?.status !== 'DELIVERED' &&
-                      orderData?.paymentStatus !== 'COMPLETED' && (
-                        <Button
-                          type="primary"
-                          className="h-40!"
-                          onClick={() => {
-                            const paymentInformation = {
-                              order: orderData?._id,
-                              amount: orderData?.totalPrice,
-                              description: `Thanh toán đơn hàng ${orderData?._id}`,
-                            };
-                            handlePayment(paymentInformation);
-                          }}
-                        >
-                          {orderData?.paymentStatus === 'CANCELLED'
-                            ? 'Thanh toán lại'
-                            : 'Thanh toán ngay'}
-                        </Button>
-                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-[10px]">
+                    <span className="text-gray-500">Thanh toán</span>
+                    <span className="font-medium text-[#111827]">
+                      {PAYMENT_METHOD_TEXT[selectedOrderData.paymentMethod] ||
+                        selectedOrderData.paymentMethod}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-[10px]">
+                    <span className="text-gray-500">Trạng thái</span>
+                    <span
+                      className="font-medium"
+                      style={{
+                        color:
+                          PAYMENT_STATUS_META[selectedOrderData.paymentStatus]
+                            ?.color || '#374151',
+                      }}
+                    >
+                      {PAYMENT_STATUS_META[selectedOrderData.paymentStatus]
+                        ?.text || selectedOrderData.paymentStatus}
+                    </span>
                   </div>
                 </div>
-              )}
-            </Modal>
-          </Card>
-        </div>
+              </div>
 
-        <div className="flex-1 w-full overflow-hidden">
-          {selectedMenu === 'personal' && renderPersonalInfo()}
-          {selectedMenu === 'orders' && renderOrderList()}
-        </div>
-      </div>
+              <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
+                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
+                  Thông tin nhận hàng
+                </div>
+                <div className="flex flex-col gap-[8px] text-[13px] text-[#374151]">
+                  <div className="flex items-center gap-[8px]">
+                    <IoPersonOutline size={15} className="text-gray-400 shrink-0" />
+                    <span className="font-medium text-[#111827]">
+                      {selectedOrderData.recipient?.name ||
+                        selectedOrderData.createdBy?.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-[8px]">
+                    <IoCallOutline size={15} className="text-gray-400 shrink-0" />
+                    <span>{selectedOrderData.recipient?.phone}</span>
+                  </div>
+                  <div className="flex items-start gap-[8px]">
+                    <IoLocationOutline
+                      size={15}
+                      className="text-gray-400 shrink-0 mt-[2px]"
+                    />
+                    <span className="leading-snug">
+                      {selectedOrderData.recipient?.address}
+                    </span>
+                  </div>
+                  {selectedOrderData.items?.[0]?.branch?.name && (
+                    <div className="flex items-center gap-[8px]">
+                      <IoStorefrontOutline
+                        size={15}
+                        className="text-gray-400 shrink-0"
+                      />
+                      <span>{selectedOrderData.items[0].branch.name}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Return Reason Form */}
+            {isReturned && (
+              <div className="rounded-[10px] border border-gray-200 p-[14px] bg-[#fafafa]">
+                <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
+                  Yêu cầu trả hàng
+                </div>
+                <Form
+                  layout="vertical"
+                  form={form}
+                  onFinish={handleReturnSubmit}
+                  initialValues={{
+                    returnReason: selectedOrderData?.returnReason || '',
+                  }}
+                >
+                  <Form.Item
+                    label="Lý do trả hàng"
+                    name="returnReason"
+                    rules={[
+                      {
+                        required: true,
+                        message: 'Vui lòng nhập lý do trả hàng',
+                      },
+                    ]}
+                  >
+                    <Input.TextArea
+                      placeholder="Ví dụ: Sản phẩm lỗi, giao sai màu..."
+                      rows={3}
+                    />
+                  </Form.Item>
+
+                  <div className="flex justify-end gap-[8px]">
+                    <button
+                      type="button"
+                      onClick={() => setIsReturned(false)}
+                      className="acc-btn-outline h-[36px]!"
+                    >
+                      Đóng
+                    </button>
+                    <button
+                      type="submit"
+                      className="acc-btn-primary h-[36px]! text-[13.5px]!"
+                    >
+                      Gửi yêu cầu
+                    </button>
+                  </div>
+                </Form>
+              </div>
+            )}
+
+            {/* Products Table */}
+            <div className="rounded-[10px] border border-gray-200 p-[14px] bg-white">
+              <div className="text-[14px] font-semibold text-[#111827] mb-[10px]">
+                Danh sách sản phẩm
+              </div>
+              <Table
+                bordered
+                dataSource={selectedOrderData.items || []}
+                pagination={false}
+                rowKey={(record, idx) => record._id || idx}
+                columns={listProductsColumn}
+                size="small"
+                scroll={{ x: 520 }}
+              />
+
+              <div className="mt-[12px] pt-[12px] border-t border-gray-100 flex justify-end items-baseline gap-[8px]">
+                <span className="text-[14px] text-gray-600">Tổng cộng:</span>
+                <Typography.Text className="text-[18px]! font-bold! text-[#cb1c22]!">
+                  {formatCurrency(selectedOrderData.totalPrice || 0)}₫
+                </Typography.Text>
+              </div>
+            </div>
+
+            {/* Modal Action Footer */}
+            <div className="flex flex-wrap justify-end gap-[8px]">
+              {selectedOrderData.status === 'PENDING' && (
+                <button
+                  type="button"
+                  onClick={() => handleCancelOrder(selectedOrderData._id)}
+                  className="acc-btn-outline-red h-[38px]!"
+                >
+                  Hủy đơn hàng
+                </button>
+              )}
+
+              {selectedOrderData.status === 'DELIVERED' && (
+                <button
+                  type="button"
+                  onClick={() => setIsReturned(true)}
+                  disabled={
+                    selectedOrderData.isReturned ||
+                    selectedOrderData.returnStatus === 'requested'
+                  }
+                  className="acc-btn-primary h-[38px]!"
+                >
+                  {selectedOrderData.isReturned ||
+                  selectedOrderData.returnStatus === 'requested'
+                    ? 'Đã gửi yêu cầu trả hàng'
+                    : 'Yêu cầu trả hàng'}
+                </button>
+              )}
+
+              {selectedOrderData.paymentMethod === 'vnpay' &&
+                selectedOrderData.status !== 'DELIVERED' &&
+                selectedOrderData.status !== 'CANCELLED' &&
+                selectedOrderData.paymentStatus !== 'COMPLETED' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePayment({
+                        order: selectedOrderData._id,
+                        amount: selectedOrderData.totalPrice,
+                        description: `Thanh toán đơn hàng ${selectedOrderData._id}`,
+                      })
+                    }
+                    className="acc-btn-primary h-[38px]!"
+                  >
+                    {selectedOrderData.paymentStatus === 'CANCELLED'
+                      ? 'Thanh toán lại'
+                      : 'Thanh toán ngay'}
+                  </button>
+                )}
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

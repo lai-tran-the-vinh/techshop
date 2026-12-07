@@ -1,14 +1,329 @@
-/* Bo góc cho table container */
-.ant-table-container {
+/* ==========================================================================
+   TechShop Account Center — Flat, Clean Retail UI (#cb1c22)
+   Loaded after antd/dist/reset.css to ensure crisp buttons, links & inputs.
+   ========================================================================== */
+
+.acc-page {
+  font-family: 'Inter', sans-serif;
+}
+
+.acc-section-title {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: #111827 !important;
+}
+
+@media (min-width: 640px) {
+  .acc-section-title {
+    font-size: 20px !important;
+  }
+}
+
+.acc-breadcrumb-link {
+  color: #6b7280 !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease;
+}
+
+.acc-breadcrumb-link:hover {
+  color: #cb1c22 !important;
+}
+
+/* Flat white surface */
+.acc-card {
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+@media (min-width: 640px) {
+  .acc-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+}
+
+/* Sidebar Navigation */
+.acc-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: none !important;
+  background-color: transparent !important;
+  color: #374151 !important;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.acc-nav-item:hover {
+  background-color: #f9fafb !important;
+  color: #111827 !important;
+}
+
+.acc-nav-item.is-active {
+  background-color: #fef2f2 !important;
+  color: #cb1c22 !important;
+  font-weight: 600;
+}
+
+.acc-logout-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: none !important;
+  background-color: transparent !important;
+  color: #6b7280 !important;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.acc-logout-btn:hover {
+  background-color: #fef2f2 !important;
+  color: #cb1c22 !important;
+}
+
+/* Form Inputs */
+.acc-input.ant-input,
+.acc-input.ant-input-outlined {
+  height: 42px;
+  border-radius: 8px !important;
+  background-color: #ffffff !important;
+  border-color: #d1d5db !important;
+  color: #111827 !important;
+  font-size: 14px;
+}
+
+.acc-input.ant-input:hover,
+.acc-input.ant-input-outlined:hover {
+  border-color: #9ca3af !important;
+}
+
+.acc-input.ant-input:focus,
+.acc-input.ant-input-outlined:focus,
+.acc-input.ant-input-outlined:focus-within {
+  border-color: #cb1c22 !important;
+  box-shadow: none !important;
+}
+
+.acc-input-readonly.ant-input,
+.acc-input-readonly.ant-input-disabled {
+  height: 42px;
+  border-radius: 8px !important;
+  background-color: #f9fafb !important;
+  border-color: #e5e7eb !important;
+  color: #6b7280 !important;
+  font-size: 14px;
+  cursor: default !important;
+}
+
+/* Buttons */
+.acc-btn-primary {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background-color: #cb1c22 !important;
+  color: #ffffff !important;
+  border: 1px solid #cb1c22 !important;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.acc-btn-primary:hover:not(:disabled) {
+  background-color: #a6161b !important;
+  border-color: #a6161b !important;
+}
+
+.acc-btn-primary:disabled {
+  background-color: #e5e7eb !important;
+  border-color: #e5e7eb !important;
+  color: #9ca3af !important;
+  cursor: not-allowed;
+}
+
+.acc-btn-outline {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background-color: #ffffff !important;
+  color: #374151 !important;
+  border: 1px solid #d1d5db !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.acc-btn-outline:hover:not(:disabled) {
+  border-color: #cb1c22 !important;
+  color: #cb1c22 !important;
+  background-color: #fffafa !important;
+}
+
+.acc-btn-outline-red {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background-color: #ffffff !important;
+  color: #cb1c22 !important;
+  border: 1px solid rgba(203, 28, 34, 0.45) !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.acc-btn-outline-red:hover:not(:disabled) {
+  background-color: #cb1c22 !important;
+  border-color: #cb1c22 !important;
+  color: #ffffff !important;
+}
+
+.acc-text-action {
+  background: transparent !important;
+  border: none !important;
+  padding: 4px 8px !important;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563 !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.acc-text-action:hover:not(:disabled) {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+}
+
+.acc-text-action.is-danger {
+  color: #cb1c22 !important;
+}
+
+.acc-text-action.is-danger:hover:not(:disabled) {
+  background-color: #fef2f2 !important;
+}
+
+/* Order Filter Tabs */
+.acc-order-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #e5e7eb;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.acc-order-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.acc-order-tab {
+  position: relative;
+  padding: 12px 14px;
+  background: transparent !important;
+  border: none !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6b7280 !important;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.acc-order-tab:hover {
+  color: #111827 !important;
+}
+
+.acc-order-tab.is-active {
+  color: #cb1c22 !important;
+  font-weight: 600;
+}
+
+.acc-order-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: #cb1c22;
+}
+
+/* Calm Status Indicator */
+.acc-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.acc-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+/* Table border radius inside Order Detail modal */
+.order-detail-modal .ant-table-container {
   border-radius: 8px;
   overflow: hidden;
 }
 
-/* Bo góc dưới bên trái và phải cho dòng cuối cùng */
-.ant-table-tbody > tr:last-child > td:first-child {
-  border-bottom-left-radius: 8px;
-}
-
-.ant-table-tbody > tr:last-child > td:last-child {
-  border-bottom-right-radius: 8px;
+.order-detail-modal .ant-modal-header {
+  margin-bottom: 14px !important;
 }

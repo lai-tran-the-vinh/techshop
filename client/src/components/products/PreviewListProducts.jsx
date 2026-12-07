@@ -93,15 +93,12 @@ function PreviewListProducts({
 
   return (
     <div
-      className={`w-full sm:bg-white rounded-none sm:rounded-xl sm:border sm:border-gray-200 sm:pb-8 overflow-hidden ${className}`}
+      className={`w-full sm:bg-white rounded-none sm:rounded-[12px] sm:border sm:border-gray-200 sm:pb-[10px] overflow-hidden ${className}`}
     >
-      <div className="flex items-center pt-4 sm:pt-12 px-4 sm:px-12 justify-between">
-        <Typography.Title
-          level={2}
-          className="mb-0! text-lg! font-semibold! sm:text-xl! lg:text-3xl! lg:pb-10!"
-        >
+      <div className="flex items-center justify-between px-[16px] sm:px-[22px] pt-[16px] sm:pt-[22px] pb-[6px]">
+        <h2 className="m-0! text-[18px]! sm:text-[20px]! font-bold! text-[#111827]! leading-snug!">
           {title}
-        </Typography.Title>
+        </h2>
 
         {viewAll && (
           <span
@@ -109,7 +106,7 @@ function PreviewListProducts({
               const id = category._id;
               navigate(`/product/all/${id}`);
             }}
-            className="cursor-pointer text-sm sm:text-base mr-2 sm:mr-4 lg:mr-8 font-medium text-primary hover:underline"
+            className="cursor-pointer text-[13.5px] sm:text-[14px] font-medium text-[#cb1c22] hover:underline shrink-0"
           >
             Xem tất cả
           </span>
