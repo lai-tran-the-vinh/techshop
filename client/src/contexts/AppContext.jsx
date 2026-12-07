@@ -1,11 +1,14 @@
 import { callFetchAccount, callLogin, callLogout } from '@/services/apis';
+import { clearUserQueries } from '@/lib/queryClient';
+import { clearAllPageStates } from '@/utils/pageState';
 import { message, notification } from 'antd';
-import { useContext, createContext, useState, useEffect } from 'react';
+import { useContext, createContext, useState, useEffect, useRef } from 'react';
 
 const AppContext = createContext();
 
 function AppProvider({ children }) {
   const [user, setUser] = useState(null);
+  const lastUserIdRef = useRef(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [toastLoading, setToastLoading] = useState(false);
@@ -28,6 +31,11 @@ function AppProvider({ children }) {
     const accessToken = localStorage.getItem('access_token');
 
     if (!accessToken) {
+      if (lastUserIdRef.current !== null) {
+        clearUserQueries();
+        clearAllPageStates();
+        lastUserIdRef.current = null;
+      }
       setUser(null);
       setPermissions(null);
       setLoading(false);
@@ -39,6 +47,12 @@ function AppProvider({ children }) {
 
       if (response.data) {
         const account = response.data.data;
+        const nextUserId = account?._id || null;
+        if (lastUserIdRef.current !== nextUserId) {
+          clearUserQueries();
+          clearAllPageStates();
+          lastUserIdRef.current = nextUserId;
+        }
         setUser(account);
         setPermissions(account?.role?.permissions);
         return account;
@@ -60,12 +74,18 @@ function AppProvider({ children }) {
     try {
       await callLogout();
       localStorage.removeItem('access_token');
+      clearUserQueries();
+      clearAllPageStates();
+      lastUserIdRef.current = null;
       setUser(null);
       message.success('Đăng xuất thành công!');
       window.location.href = '/';
     } catch (error) {
       message.error('Đăng xuất thất bại');
       localStorage.removeItem('access_token');
+      clearUserQueries();
+      clearAllPageStates();
+      lastUserIdRef.current = null;
       setUser(null);
     }
   };

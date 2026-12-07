@@ -1,31 +1,121 @@
 import { useAppContext } from '@contexts';
 import { ListProducts } from '@components/products';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useParams } from 'react-router-dom';
 import Categories from '@services/categories';
 import { callFetchProducts } from '@services/apis';
 import { Spin } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import { getPageState, savePageState } from '@/utils/pageState';
 
-function ProductsList() {
-  const { id } = useParams();
+const DEFAULT_FILTER = {
+  price: null,
+  color: null,
+  ram: null,
+  storage: null,
+  priceRange: null,
+};
+
+const getBrandKey = (brand) => {
+  if (!brand || brand === 'Tất cả') return '';
+  return typeof brand === 'object' ? brand._id || brand.name || '' : brand;
+};
+
+const extractFacets = (productList = []) => {
+  const uniqueBrands = Object.values(
+    productList.reduce((acc, product) => {
+      if (product.brand && product.brand._id) {
+        acc[product.brand._id] = product.brand;
+      }
+      return acc;
+    }, {}),
+  );
+  const allRams = productList.flatMap(
+    (product) =>
+      product.variants?.map((v) => v.memory?.ram).filter(Boolean) || [],
+  );
+  const allStorages = productList.flatMap(
+    (product) =>
+      product.variants?.map((v) => v.memory?.storage).filter(Boolean) || [],
+  );
+  return {
+    brands: uniqueBrands,
+    rams: [...new Set(allRams)],
+    storages: [...new Set(allStorages)],
+  };
+};
+
+function ProductsListContent({ id }) {
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const { message } = useAppContext();
-  const [sort, setSort] = useState(null);
-  const [filter, setFilter] = useState({
-    price: null,
-    color: null,
-    ram: null,
-    storage: null,
-    priceRange: null,
+
+  const initialSaved =
+    navigationType === 'POP' ? getPageState(location.key) : null;
+
+  const [sort, setSort] = useState(() => initialSaved?.sort ?? null);
+  const [filter, setFilter] = useState(
+    () => initialSaved?.filter ?? DEFAULT_FILTER,
+  );
+  const [currentPage, setCurrentPage] = useState(
+    () => initialSaved?.currentPage ?? 1,
+  );
+  const [currentBrand, setCurrentBrand] = useState(
+    () => initialSaved?.currentBrand ?? '',
+  );
+  const [productType, setProductType] = useState(
+    () => initialSaved?.productType ?? 'phone',
+  );
+
+  const brandKey = getBrandKey(currentBrand);
+
+  const {
+    data: category = null,
+    isPending: isCategoryPending,
+    isError: isCategoryError,
+  } = useQuery({
+    queryKey: queryKeys.category(id),
+    queryFn: async () => {
+      const categoriesService = new Categories();
+      const response = await categoriesService.findOne(id);
+      return response?.data?.data || null;
+    },
+    staleTime: STALE_TIME.CATALOG,
   });
-  const [rams, setRams] = useState([]);
-  const [brands, setBrands] = useState([]);
-  const [storages, setStorages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [products, setProducts] = useState([]);
-  const [category, setCategory] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [currentBrand, setCurrentBrand] = useState('');
-  const [productType, setProductType] = useState('phone');
+
+  const {
+    data: products = [],
+    isPending: isProductsPending,
+    isError: isProductsError,
+  } = useQuery({
+    queryKey: queryKeys.categoryProducts(id, currentPage, brandKey),
+    queryFn: async () => {
+      const response = await callFetchProducts(
+        currentPage,
+        10,
+        category.name,
+        currentBrand,
+      );
+      return response?.data?.data?.result || [];
+    },
+    enabled: Boolean(category?.name),
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const initialFacets = extractFacets(products);
+  const [rams, setRams] = useState(
+    () => initialSaved?.rams ?? initialFacets.rams,
+  );
+  const [brands, setBrands] = useState(
+    () => initialSaved?.brands ?? initialFacets.brands,
+  );
+  const [storages, setStorages] = useState(
+    () => initialSaved?.storages ?? initialFacets.storages,
+  );
+
+  const loading =
+    isCategoryPending || (Boolean(category?.name) && isProductsPending);
   const filteredProducts = products.filter((product) => {
     if (currentBrand && currentBrand !== 'Tất cả') {
       if (product.brand.name !== currentBrand.name) {
@@ -101,66 +191,51 @@ function ProductsList() {
 
   useEffect(() => {
     if (products.length > 0 && brands.length === 0) {
-      const uniqueBrands = Object.values(
-        products.reduce((acc, product) => {
-          if (product.brand && product.brand._id) {
-            acc[product.brand._id] = product.brand;
-          }
-          return acc;
-        }, {}),
-      );
-
-      setBrands(uniqueBrands);
-
-      const allRams = products.flatMap(
-        (product) =>
-          product.variants?.map((v) => v.memory?.ram).filter(Boolean) || [],
-      );
-      setRams([...new Set(allRams)]);
-
-      const allStorages = products.flatMap(
-        (product) =>
-          product.variants?.map((v) => v.memory?.storage).filter(Boolean) || [],
-      );
-      setStorages([...new Set(allStorages)]);
+      const facets = extractFacets(products);
+      setBrands(facets.brands);
+      setRams(facets.rams);
+      setStorages(facets.storages);
     }
-  }, [products]);
+  }, [products, brands.length]);
 
   useEffect(() => {
-    window.scroll(0, 0);
-  }, []);
+    savePageState(location.key, {
+      sort,
+      filter,
+      currentPage,
+      currentBrand,
+      productType,
+      brands,
+      rams,
+      storages,
+    });
+  }, [
+    location.key,
+    sort,
+    filter,
+    currentPage,
+    currentBrand,
+    productType,
+    brands,
+    rams,
+    storages,
+  ]);
 
   useEffect(() => {
-    const categoriesService = new Categories();
-
-    categoriesService
-      .findOne(id)
-      .then((response) => {
-        setCategory(response.data.data);
-      })
-      .catch(() => {
-        message.error('Không thể lấy thể loại');
-      });
-  }, []);
-
-  useEffect(() => {
-    if (category) {
-      callFetchProducts(currentPage, 10, category.name, currentBrand)
-        .then((response) => {
-          setProducts(response.data.data.result);
-        })
-        .catch(() => {
-          message.error('Không thể lấy danh sách sản phẩm');
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+    if (isCategoryError) {
+      message.error('Không thể lấy thể loại');
     }
-  }, [category, currentBrand, currentPage]);
+  }, [isCategoryError]);
 
   useEffect(() => {
-    document.title = 'Danh mục sản phẩm';
-  }, []);
+    if (isProductsError) {
+      message.error('Không thể lấy danh sách sản phẩm');
+    }
+  }, [isProductsError]);
+
+  useEffect(() => {
+    document.title = category?.name ? category.name : 'Danh mục sản phẩm';
+  }, [category?.name]);
   if (loading) {
     return (
       <div className="w-full h-[calc(100vh-60px)] flex justify-center items-center">
@@ -181,7 +256,6 @@ function ProductsList() {
         storages={storages}
         setFilter={setFilter}
         title={category?.name}
-        setProducts={setProducts}
         currentPage={currentPage}
         currentBrand={currentBrand}
         setCurrentPage={setCurrentPage}
@@ -193,6 +267,11 @@ function ProductsList() {
       />
     </div>
   );
+}
+
+function ProductsList() {
+  const { id } = useParams();
+  return <ProductsListContent key={id} id={id} />;
 }
 
 export default ProductsList;

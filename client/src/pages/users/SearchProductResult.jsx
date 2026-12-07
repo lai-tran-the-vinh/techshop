@@ -14,50 +14,73 @@ import {
   Slider,
   Checkbox,
   Segmented,
+  Spin,
 } from 'antd';
 import Products from '@services/products';
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import {
+  useParams,
+  Link,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { BsFilter } from 'react-icons/bs';
 import { useAppContext } from '@/contexts';
 import { Content } from 'antd/es/layout/layout';
 import { SearchOutlined, FilterOutlined } from '@ant-design/icons';
 import { formatCurrency } from '@/helpers';
 import CardProduct from '@/components/products/Card';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import { getPageState, savePageState } from '@/utils/pageState';
 
 const { Title, Text } = Typography;
 
-function SearchProductResult() {
-  const { query } = useParams();
-  const [result, setResult] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState(null);
-  const [filter, setFilter] = useState({
-    price: null,
-    priceRange: null,
-  });
-  const { message } = useAppContext();
+function SearchProductResultContent({ query }) {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const initialSaved =
+    navigationType === 'POP' ? getPageState(location.key) : null;
 
-  async function fetchSearchResult() {
-    try {
-      message.loading({
-        content: 'Đang tìm kiếm sản phẩm...',
-        key: 'search',
-      });
-      const result = await Products.search(query);
-      message.destroy();
-      setResult(result);
-      setLoading(false);
-    } catch (error) {
-      setLoading(false);
-      message.error({ content: 'Không tìm thấy sản phẩm nào', key: 'search' });
-      console.error(error.message);
-    }
-  }
+  const [sort, setSort] = useState(() => initialSaved?.sort ?? null);
+  const [filter, setFilter] = useState(
+    () =>
+      initialSaved?.filter ?? {
+        price: null,
+        priceRange: null,
+      },
+  );
+  const { message } = useAppContext();
+  const trimmedQuery = (query || '').trim();
+
+  const {
+    data: result = [],
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: queryKeys.search(trimmedQuery),
+    queryFn: async () => {
+      const searchRes = await Products.search(trimmedQuery);
+      return Array.isArray(searchRes) ? searchRes : [];
+    },
+    enabled: Boolean(trimmedQuery),
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const loading = Boolean(trimmedQuery) && isPending;
 
   useEffect(() => {
-    fetchSearchResult();
-  }, [query]);
+    savePageState(location.key, { sort, filter });
+  }, [location.key, sort, filter]);
+
+  useEffect(() => {
+    if (isError) {
+      message.error({
+        content: 'Không tìm thấy sản phẩm nào',
+        key: 'search',
+      });
+    }
+  }, [isError]);
 
   const filteredProducts = Array.isArray(result)
     ? result.filter((product) => {
@@ -147,7 +170,7 @@ function SearchProductResult() {
   const sliderPriceRange = { maxPrice: 100000000, minPrice: 0 };
   useEffect(() => {
     document.title = `Kết quả tìm kiếm cho "${query}"`;
-  });
+  }, [query]);
   return (
     <div className="w-full ">
       <Content className="mt-60! sm:mt-[10px]! ">
@@ -165,8 +188,8 @@ function SearchProductResult() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center py-20">
-            <div>Đang tải...</div>
+          <div className="w-full min-h-[calc(100vh-220px)] flex justify-center items-center">
+            <Spin size="large" />
           </div>
         ) : result.length === 0 ? (
           <Result
@@ -291,6 +314,13 @@ function SearchProductResult() {
                   <Space.Compact className="mb-10!">
                     <Segmented
                       className="p-6!"
+                      value={
+                        sort === 1
+                          ? 'Giá tăng dần'
+                          : sort === 2
+                            ? 'Giá giảm dần'
+                            : 'Nổi bật'
+                      }
                       options={['Nổi bật', 'Giá tăng dần', 'Giá giảm dần']}
                       onChange={(value) => {
                         switch (value) {
@@ -337,7 +367,7 @@ function SearchProductResult() {
                   <Row gutter={[10, 10]}>
                     {sortedProducts.map((product) => (
                       <Col
-                        key={product.id}
+                        key={product._id || product.id}
                         xs={24}
                         sm={12}
                         md={8}
@@ -356,6 +386,11 @@ function SearchProductResult() {
       </Content>
     </div>
   );
+}
+
+function SearchProductResult() {
+  const { query } = useParams();
+  return <SearchProductResultContent key={query} query={query} />;
 }
 
 export default SearchProductResult;

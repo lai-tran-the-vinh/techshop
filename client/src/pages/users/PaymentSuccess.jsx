@@ -1,38 +1,41 @@
-import { Link, useLocation, useNavigate, Navigate } from 'react-router-dom';
-import { Flex, Typography, Button } from 'antd';
-import React, { useEffect, useState } from 'react';
+import { Link, useLocation, Navigate } from 'react-router-dom';
+import { Typography, Button } from 'antd';
+import React, { useEffect } from 'react';
 import { useAppContext } from '@/contexts';
 import Recomment from '@/services/recommend';
 import { PreviewListProducts } from '@components/products';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 function PaymentSuccess() {
   const { Title, Text } = Typography;
   const { user } = useAppContext();
-  const [recommentProducts, setRecommentProducts] = useState([]);
   const location = useLocation();
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!location.search) return;
+    queryClient.invalidateQueries({ queryKey: ['cart'] });
+    queryClient.invalidateQueries({ queryKey: ['orders'] });
+    queryClient.invalidateQueries({ queryKey: ['stock'] });
+  }, [location.search, queryClient]);
+
+  const { data: recommentProducts = [] } = useQuery({
+    queryKey: queryKeys.recommendations(user?._id),
+    queryFn: async () => {
+      const res = user?._id
+        ? await Recomment.getRecommendationsByUser(user._id)
+        : await Recomment.getRecommendationsPopular();
+      return res || [];
+    },
+    enabled: Boolean(location.search),
+    staleTime: STALE_TIME.PRODUCTS,
+  });
 
   // Chặn người dùng tự gõ URL truy cập trực tiếp vào trang
   if (!location.search) {
     return <Navigate to="/" replace />;
   }
-
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      try {
-        if (user) {
-          const res = await Recomment.getRecommendationsByUser(user._id);
-          setRecommentProducts(res);
-        } else {
-          const res = await Recomment.getRecommendationsPopular();
-          setRecommentProducts(res);
-        }
-      } catch (error) {
-        console.error('Lỗi lấy gợi ý:', error);
-      }
-    };
-    fetchRecommendations();
-  }, [user]);
 
   return (
     <div className="bg-[#f5f5f5]! lg:mt-10! w-full! max-w-[1200px] mx-auto">

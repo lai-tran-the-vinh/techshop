@@ -24,34 +24,92 @@ import Products from '@/services/products';
 import BranchService from '@services/branches';
 import Address from '@/services/address';
 import MapPickerModal from '@/components/app/MapPickerModal';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 function Order() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { message, user } = useAppContext();
-  const [loading, setLoading] = useState(true);
   const buyNowItems = location.state?.buyNowItems;
   const isBuyNow = !!buyNowItems;
+
+  const { data: provinces = [], isPending: isProvincesPending } = useQuery({
+    queryKey: queryKeys.provinces,
+    queryFn: async () => (await Address.getAllProvinces()) || [],
+    staleTime: STALE_TIME.PROVINCES,
+  });
+
+  const { data: branches = [], isPending: isBranchesPending } = useQuery({
+    queryKey: queryKeys.branches,
+    queryFn: async () => {
+      const response = await BranchService.getAll();
+      return response.status === 200 ? response.data.data : [];
+    },
+    staleTime: STALE_TIME.BRANCHES,
+  });
+
+  const { data: userInfo = null, isPending: isUserPending } = useQuery({
+    queryKey: queryKeys.userProfile(user?._id),
+    queryFn: async () => {
+      const response = await UserService.get(user._id);
+      return response.status === 200 ? response.data.data : null;
+    },
+    enabled: Boolean(user?._id),
+    staleTime: STALE_TIME.USER_DATA,
+  });
+
+  const { data: cartData = null, isPending: isCartPending } = useQuery({
+    queryKey: queryKeys.cart(user?._id),
+    queryFn: async () => {
+      const response = await CartServices.get();
+      return response.status === 200 ? response.data.data : null;
+    },
+    enabled: !isBuyNow,
+    staleTime: STALE_TIME.CART,
+  });
+
+  const cartItems = isBuyNow ? buyNowItems : cartData?.items || [];
+  const loading =
+    isProvincesPending ||
+    isBranchesPending ||
+    (Boolean(user?._id) && isUserPending) ||
+    (!isBuyNow && isCartPending);
+
+  const initialDefaultAddr = userInfo?.addresses?.find(
+    (addr) => addr.default === true,
+  );
+
   const [fullName, setFullName] = useState(user?.name || '');
   const [canChooseAddress, setCanChooseAddress] = useState(false);
-  const [phone, setPhone] = useState(user?.phone || '');
-  const [branches, setBranches] = useState([]);
-  const [userInfo, setUserInfo] = useState(null);
+  const [phone, setPhone] = useState(
+    () => userInfo?.phone || user?.phone || '',
+  );
   const [selectedProvince, setSelectedProvince] = useState(null);
-  const [provinces, setProvinces] = useState([]);
-  const [communes, setCommunes] = useState([]);
   const [selectedCommune, setSelectedCommune] = useState(null);
-  const [cartItems, setCartItems] = useState([]);
   const [order, setOrder] = useState(null);
   const [userTypeAddress, setUserTypeAddress] = useState({
     specificAddress: '',
     addressDetail: '',
   });
 
+  const { data: communes = [] } = useQuery({
+    queryKey: queryKeys.communes(selectedProvince?.code),
+    queryFn: async () =>
+      (await Address.getCommunes(selectedProvince.code)) || [],
+    enabled: Boolean(selectedProvince?.code),
+    staleTime: STALE_TIME.PROVINCES,
+  });
+
   // [THÊM] State để lưu ID chi nhánh đã chọn
   const [selectedBranch, setSelectedBranch] = useState(null);
 
-  const [selectedAddress, setSelectedAddress] = useState(null); // State này giờ chỉ dùng để lưu địa chỉ (giao hàng) hoặc (chuỗi text chi nhánh)
+  const [selectedAddress, setSelectedAddress] = useState(() =>
+    initialDefaultAddr
+      ? `${initialDefaultAddr.addressDetail}, ${initialDefaultAddr.specificAddress}`
+      : null,
+  ); // State này giờ chỉ dùng để lưu địa chỉ (giao hàng) hoặc (chuỗi text chi nhánh)
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [shippingMethod, setShippingMethod] = useState('Giao hàng tận nơi');
   const [selectedCoords, setSelectedCoords] = useState(null);
@@ -63,97 +121,23 @@ function Order() {
 
   useEffect(() => {
     document.title = 'Đặt hàng';
-    const loadInitialData = async () => {
-      setLoading(true);
-      try {
-        await Promise.all([
-          fetchProvinces(),
-          getCart(),
-          getAllBranches(),
-          getUserInfo(),
-        ]);
-      } catch (err) {
-        console.error('Lỗi khi tải dữ liệu ban đầu:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadInitialData();
-  }, [user]);
-
-  const fetchProvinces = async () => {
-    try {
-      const provincesData = await Address.getAllProvinces();
-      setProvinces(provincesData);
-    } catch (error) {
-      message.error('Không thể tải danh sách tỉnh/thành phố');
-    }
-  };
-
-  const getCart = async () => {
-    if (isBuyNow) {
-      setCartItems(buyNowItems);
-      return;
-    }
-    try {
-      const response = await CartServices.get();
-      if (response.status === 200) {
-        setCartItems(response.data.data.items);
-      }
-    } catch (error) {
-      message.error('Không thể lấy giỏ hàng');
-      console.error('Lỗi khi lấy giỏ hàng:', error);
-    }
-  };
-
-  const getUserInfo = async () => {
-    if (!user || !user._id) {
-    }
-    try {
-      const response = await UserService.get(user._id);
-      if (response.status === 200) {
-        setUserInfo(response.data.data);
-        setPhone(response.data.data.phone || '');
-        const defaultAddress = response.data.data.addresses?.find(
-          (addr) => addr.default === true,
-        );
-        if (defaultAddress) {
-          const fullAddress = `${defaultAddress.addressDetail}, ${defaultAddress.specificAddress}`;
-          setSelectedAddress(fullAddress);
-        }
-      }
-    } catch (error) {
-      console.error('Lỗi khi lấy thông tin người dùng:', error);
-    }
-  };
-
-  const getAllBranches = async () => {
-    try {
-      const response = await BranchService.getAll();
-      if (response.status === 200) {
-        setBranches(response.data.data);
-      }
-    } catch (error) {
-      console.error('Lỗi khi lấy danh sách chi nhánh:', error);
-    }
-  };
+  }, []);
 
   useEffect(() => {
-    if (selectedProvince) {
-      fetchCommunes(selectedProvince.code);
+    if (!userInfo) return;
+    setPhone((prev) => prev || userInfo.phone || '');
+    const defaultAddress = userInfo.addresses?.find(
+      (addr) => addr.default === true,
+    );
+    if (defaultAddress) {
+      const fullAddress = `${defaultAddress.addressDetail}, ${defaultAddress.specificAddress}`;
+      setSelectedAddress((prev) => prev || fullAddress);
     }
+  }, [userInfo]);
+
+  useEffect(() => {
     setSelectedCommune(null);
   }, [selectedProvince]);
-
-  const fetchCommunes = async (provinceCode) => {
-    try {
-      const communesData = await Address.getCommunes(provinceCode);
-      setCommunes(communesData);
-    } catch (error) {
-      message.error('Không thể tải danh sách xã/phường');
-    }
-  };
 
   const handleLocationSelect = ({ coordinates, address }) => {
     setSelectedCoords(coordinates);
@@ -267,6 +251,10 @@ function Order() {
       const response = await productService.order(order);
 
       if (response.status === 201) {
+        queryClient.invalidateQueries({ queryKey: ['cart'] });
+        queryClient.invalidateQueries({ queryKey: ['orders'] });
+        queryClient.invalidateQueries({ queryKey: ['stock'] });
+
         paymentInformation = {
           order: response.data.data._id,
           amount: response.data.data.totalPrice,

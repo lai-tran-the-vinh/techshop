@@ -198,11 +198,19 @@
   box-shadow: none !important;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+@media (max-width: 639px) {
+  .chatbot-launcher {
+    width: 46px;
+    padding: 0;
+  }
 }
 
 .chatbot-launcher:hover {
@@ -282,4 +290,32 @@
 
 .chatbot-prose p + p {
   margin-top: 6px;
+}
+
+/* Product Card — Flat FPTShop / TGDĐ hover (zero clipped shadow) */
+.product-card.ant-card {
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  transition: border-color 0.2s ease !important;
+}
+
+.product-card.ant-card:hover {
+  border-color: #e5e7eb !important;
+  box-shadow: none !important;
+}
+
+.product-card-img {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.product-card:hover .product-card-img {
+  transform: translateY(-6px) !important;
+}
+
+.product-card-title {
+  transition: color 0.2s ease !important;
+}
+
+.product-card:hover .product-card-title {
+  color: #cb1c22 !important;
 }

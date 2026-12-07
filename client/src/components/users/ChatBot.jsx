@@ -13,6 +13,7 @@ import { RiCustomerService2Fill } from 'react-icons/ri';
 import axiosInstance, { callFreshToken } from '@/services/apis';
 import { jwtDecode } from 'jwt-decode';
 import { useAppContext } from '@/contexts';
+import { useLocation } from 'react-router-dom';
 
 const QUICK_REPLIES = [
   'Cho tôi điện thoại giá rẻ',
@@ -29,6 +30,7 @@ const INITIAL_MESSAGE = {
 
 const Chatbot = () => {
   const { user } = useAppContext();
+  const location = useLocation();
   const chatBoxRef = useRef(null);
   const inputRef = useRef(null);
   const wasRecordingRef = useRef(false);
@@ -225,15 +227,37 @@ const Chatbot = () => {
 
   const canSend = !loading && Boolean(input.trim()) && !isRecording;
 
+  // Tự động né thanh hành động cố định ở đáy trang ProductDetail (mọi màn hình) & Cart (mobile)
+  const isProductDetail = /^\/product\/(?!all\/)/.test(location.pathname);
+  const isCartPage = location.pathname === '/cart';
+
+  const launcherBottomClass = isProductDetail
+    ? 'bottom-[92px]'
+    : isCartPage
+      ? 'bottom-[88px] lg:bottom-[24px]'
+      : 'bottom-[24px]';
+
+  const panelPositionClass = isFullScreen
+    ? `top-[84px] right-[16px] sm:right-[24px] ${
+        isProductDetail
+          ? 'bottom-[90px]'
+          : isCartPage
+            ? 'bottom-[84px] lg:bottom-[20px]'
+            : 'bottom-[20px]'
+      } left-[16px] md:left-auto md:w-[min(680px,calc(100vw-48px))] rounded-[14px]`
+    : `${
+        isProductDetail
+          ? 'bottom-[90px] h-[min(520px,calc(100vh-175px))]'
+          : isCartPage
+            ? 'bottom-[84px] lg:bottom-[20px] h-[min(520px,calc(100vh-170px))] lg:h-[min(560px,calc(100vh-110px))]'
+            : 'bottom-[20px] h-[min(560px,calc(100vh-110px))]'
+      } right-[16px] sm:right-[24px] w-[calc(100vw-32px)] sm:w-[385px] rounded-[14px]`;
+
   return (
     <>
       {visible && (
         <div
-          className={`fixed z-[1000] bg-white flex flex-col overflow-hidden border border-[#d1d5db] chatbot-panel-enter font-inter print:hidden ${
-            isFullScreen
-              ? 'top-[84px] right-[16px] sm:right-[24px] bottom-[20px] left-[16px] md:left-auto md:w-[min(680px,calc(100vw-48px))] rounded-[14px]'
-              : 'bottom-[20px] right-[16px] sm:right-[24px] w-[calc(100vw-32px)] sm:w-[385px] h-[min(560px,calc(100vh-110px))] rounded-[14px]'
-          }`}
+          className={`fixed z-[1000] bg-white flex flex-col overflow-hidden border border-[#d1d5db] chatbot-panel-enter font-inter print:hidden ${panelPositionClass}`}
         >
           {/* Header CSKH màu đỏ thương hiệu TechShop */}
           <div className="bg-[#cb1c22] px-[14px] py-[9px] flex items-center justify-between shrink-0">
@@ -408,7 +432,9 @@ const Chatbot = () => {
 
       {/* Nút nổi CSKH màu đỏ thương hiệu TechShop */}
       {!visible && (
-        <div className="fixed bottom-[24px] right-[24px] z-[999] print:hidden">
+        <div
+          className={`fixed ${launcherBottomClass} right-[16px] sm:right-[24px] z-[999] print:hidden transition-all duration-200`}
+        >
           <button
             type="button"
             onClick={toggleChat}

@@ -15,112 +15,121 @@ import {
   InputNumber,
   Space,
 } from 'antd';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import CartServices from '@services/carts';
 import { useAppContext } from '@/contexts';
 import React, { useEffect, useState } from 'react';
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons';
 import Recomment from '@/services/recommend';
 import { PreviewListProducts } from '@components/products';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import { getPageState, savePageState } from '@/utils/pageState';
+
+const getAllCartItemKeys = (data) =>
+  (data?.items || []).map((item) => `${item.product._id}-${item.variant._id}`);
 
 function Cart() {
   const { Title, Text } = Typography;
-  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const queryClient = useQueryClient();
   const { message, user } = useAppContext();
+
+  const cartQueryKey = queryKeys.cart(user?._id);
+  const initialSaved =
+    navigationType === 'POP' ? getPageState(location.key) : null;
+
+  const {
+    data: cartData = null,
+    isPending: loading,
+    isError: isCartError,
+  } = useQuery({
+    queryKey: cartQueryKey,
+    queryFn: async () => {
+      const response = await CartServices.get();
+      return response.status === 200 ? response.data.data : null;
+    },
+    staleTime: STALE_TIME.CART,
+  });
+
+  const { data: recommentProducts = [] } = useQuery({
+    queryKey: queryKeys.recommendations(user?._id),
+    queryFn: async () => {
+      const res = user?._id
+        ? await Recomment.getRecommendationsByUser(user._id)
+        : await Recomment.getRecommendationsPopular();
+      return res || [];
+    },
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const [open, setOpen] = useState(false);
   const [modalText, setModalText] = useState();
-  const [loading, setLoading] = useState(true);
-  const [cartData, setCartData] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
   const [deleteType, setDeleteType] = useState('item');
-  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [recommentProducts, setRecommentProducts] = useState([]);
-
-  const getCart = async () => {
-    try {
-      const response = await CartServices.get();
-      if (response.status === 200) {
-        setCartData(response.data.data);
-        setLoading(false);
-      }
-    } catch (error) {
-      message.error('Không thể lấy giỏ hàng!');
-      console.error('Lỗi khi lấy giỏ hàng:', error);
+  const [hasInitializedSelection, setHasInitializedSelection] = useState(() =>
+    Boolean(Array.isArray(initialSaved?.selectedRowKeys) || cartData),
+  );
+  const [selectedRowKeys, setSelectedRowKeys] = useState(() => {
+    if (Array.isArray(initialSaved?.selectedRowKeys)) {
+      return initialSaved.selectedRowKeys;
     }
-  };
+    return cartData ? getAllCartItemKeys(cartData) : [];
+  });
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   useEffect(() => {
-    const fetchInitialCart = async () => {
-      try {
-        const response = await CartServices.get();
-        if (response.status === 200) {
-          const data = response.data.data;
-          setCartData(data);
-          if (data?.items) {
-            setSelectedRowKeys(
-              data.items.map(
-                (item) => `${item.product._id}-${item.variant._id}`,
-              ),
-            );
-          }
-          setLoading(false);
-        }
-      } catch (error) {
-        message.error('Không thể lấy giỏ hàng!');
-        console.error('Lỗi khi lấy giỏ hàng:', error);
-      }
-    };
-    fetchInitialCart();
+    document.title = 'Giỏ hàng';
   }, []);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-    document.title = 'Giỏ hàng';
+    if (isCartError) {
+      message.error('Không thể lấy giỏ hàng!');
+    }
+  }, [isCartError]);
 
-    const fetchRecommendations = async () => {
-      try {
-        if (user) {
-          const res = await Recomment.getRecommendationsByUser(user._id);
-          setRecommentProducts(res);
-        } else {
-          const res = await Recomment.getRecommendationsPopular();
-          setRecommentProducts(res);
-        }
-      } catch (error) {
-        console.error('Lỗi lấy gợi ý:', error);
-      }
-    };
-    fetchRecommendations();
-  }, [user]);
+  useEffect(() => {
+    if (!cartData?.items) return;
+    const validKeys = getAllCartItemKeys(cartData);
+    if (!hasInitializedSelection) {
+      setSelectedRowKeys(validKeys);
+      setHasInitializedSelection(true);
+      return;
+    }
+    setSelectedRowKeys((prev) => prev.filter((k) => validKeys.includes(k)));
+  }, [cartData, hasInitializedSelection]);
+
+  useEffect(() => {
+    savePageState(location.key, { selectedRowKeys });
+  }, [location.key, selectedRowKeys]);
 
   const updateQuantity = async (productId, variantId, newQuantity) => {
-    if (newQuantity < 1) return;
+    if (newQuantity < 1 || !cartData) return;
+
+    const updatedCartData = {
+      ...cartData,
+      items: cartData.items.map((item) =>
+        item.product._id === productId && item.variant._id === variantId
+          ? { ...item, quantity: newQuantity }
+          : item,
+      ),
+    };
 
     try {
-      const updatedCartData = {
-        ...cartData,
-        items: cartData.items.map((item) =>
-          item.product._id === productId && item.variant._id === variantId
-            ? { ...item, quantity: newQuantity }
-            : item,
-        ),
-      };
-
-      setCartData(updatedCartData);
+      queryClient.setQueryData(cartQueryKey, updatedCartData);
       const response = await CartServices.update(
         cartData._id,
         updatedCartData.items,
       );
 
-      if (response.status === 200) {
-        await getCart();
-      } else {
-        await getCart();
+      if (response.status !== 200) {
         message.error('Cập nhật số lượng thất bại');
       }
+      await queryClient.invalidateQueries({ queryKey: ['cart'] });
     } catch (error) {
       console.error('Lỗi khi cập nhật số lượng:', error);
-      await getCart();
+      await queryClient.invalidateQueries({ queryKey: ['cart'] });
       message.error('Không thể cập nhật số lượng sản phẩm');
     }
   };
@@ -131,7 +140,10 @@ function Cart() {
       const cartServices = new CartServices();
       const response = await cartServices.deleteOne(productId, variantId);
       if (response.status === 200) {
-        await getCart();
+        await queryClient.invalidateQueries({ queryKey: ['cart'] });
+        setSelectedRowKeys((prev) =>
+          prev.filter((k) => k !== `${productId}-${variantId}`),
+        );
         message.destroy();
         message.success('Xóa sản phẩm khỏi giỏ hàng thành công');
         setOpen(false);
@@ -152,7 +164,7 @@ function Cart() {
       const cartServices = new CartServices();
       const response = await cartServices.delete(userId);
       if (response.status === 200) {
-        await getCart();
+        await queryClient.invalidateQueries({ queryKey: ['cart'] });
         setSelectedRowKeys([]);
         message.destroy();
         message.success('Xóa tất cả sản phẩm khỏi giỏ hàng thành công');

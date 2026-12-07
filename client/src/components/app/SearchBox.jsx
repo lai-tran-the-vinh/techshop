@@ -12,47 +12,57 @@ import Products from '@/services/products';
 import { useNavigate } from 'react-router-dom';
 import Recomment from '@/services/recommend';
 import { useAppContext } from '@/contexts';
-import { set } from 'react-hook-form';
 import { formatCurrency } from '@/helpers';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 function SearchBox() {
   const containerRef = useRef(null);
   const inputRef = useRef(null);
   const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
-  const [result, setResult] = useState([]);
-  const [filteredResults, setFilteredResults] = useState([]);
   const [isFocused, setIsFocused] = useState(false);
   const navigate = useNavigate();
   const { user } = useAppContext();
-  const [recommentProducts, setRecommentProducts] = useState([]);
   const [recentSearches, setRecentSearches] = useState(() => {
     const saved = localStorage.getItem('recentSearches');
     return saved ? JSON.parse(saved) : [];
   });
 
-  async function fetchSearchResult() {
-    try {
-      setLoading(true);
-      const result = await Products.search(query);
-      setResult(result);
-      setFilteredResults(Array.isArray(result) ? result : []);
-      setLoading(false);
-    } catch (error) {
-      console.error(error.message);
-      setFilteredResults([]);
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    if (query.trim() !== '') {
-      fetchSearchResult();
-    } else {
-      setFilteredResults([]);
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setDebouncedQuery('');
+      return;
     }
+    const timer = setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 250);
+    return () => clearTimeout(timer);
   }, [query]);
+
+  const { data: recommentProducts = [] } = useQuery({
+    queryKey: queryKeys.recommendations(user?._id),
+    queryFn: async () => {
+      const res = user?._id
+        ? await Recomment.getRecommendationsByUser(user._id)
+        : await Recomment.getRecommendationsPopular();
+      return res || [];
+    },
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const { data: searchResult, isPending: isSearchPending } = useQuery({
+    queryKey: queryKeys.search(debouncedQuery),
+    queryFn: () => Products.search(debouncedQuery),
+    enabled: Boolean(debouncedQuery),
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const filteredResults =
+    debouncedQuery && Array.isArray(searchResult) ? searchResult : [];
+  const loading = Boolean(debouncedQuery) && isSearchPending;
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -94,10 +104,9 @@ function SearchBox() {
   };
 
   const handleItemClick = (item) => {
-    setQuery(item.name);
     setShowResults(false);
     setIsFocused(false);
-    navigate(`/search/${value}`);
+    navigate(`/product/${item._id || item.id}`);
   };
 
   const handleTrendingClick = (term) => {
@@ -108,7 +117,7 @@ function SearchBox() {
 
   const handleClearSearch = () => {
     setQuery('');
-    setFilteredResults([]);
+    setDebouncedQuery('');
     inputRef.current?.focus();
   };
 
@@ -123,32 +132,10 @@ function SearchBox() {
     setRecentSearches(limited);
     localStorage.setItem('recentSearches', JSON.stringify(limited));
   };
-  const handleShowMore = () => {
-    setVisibleCount((prev) => prev + 5);
-  };
   const handleClearRecentSearches = () => {
     setRecentSearches([]);
     localStorage.removeItem('recentSearches');
-    setVisibleCount(5);
   };
-
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      try {
-        if (user) {
-          const res = await Recomment.getRecommendationsByUser(user._id);
-          setRecommentProducts(res);
-        } else {
-          const res = await Recomment.getRecommendationsPopular();
-          setRecommentProducts(res);
-        }
-      } catch (error) {
-        console.error('Error fetching recommendations:', error);
-      }
-    };
-
-    fetchRecommendations();
-  }, [user]);
 
   return (
     <div
@@ -286,7 +273,7 @@ function SearchBox() {
 
                 {filteredResults.map((item, index) => (
                   <div
-                    key={item.id}
+                    key={item._id || item.id || index}
                     onClick={() => handleItemClick(item)}
                     className="flex items-center gap-4 p-10 mb-4 rounded-md hover:bg-gray-100 cursor-pointer transition-all duration-200 group"
                   >

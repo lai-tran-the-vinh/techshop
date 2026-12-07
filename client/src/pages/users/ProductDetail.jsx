@@ -34,8 +34,13 @@ import {
   RightOutlined,
 } from '@ant-design/icons';
 import Products from '@services/products';
-import { useState, useEffect, useRef } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import {
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
+} from 'react-router-dom';
 
 import { useAppContext } from '@contexts';
 import { Comments } from '@components/products';
@@ -52,141 +57,158 @@ import Inventory from '@/services/inventories';
 import { PreviewListProducts } from '@components/products';
 import PromotionService from '@/services/promotions';
 import WarrantyService from '@/services/warranties';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import {
+  getPageState,
+  hasRecordedProductView,
+  markProductViewRecorded,
+  savePageState,
+} from '@/utils/pageState';
 
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 
-function ProductDetail() {
-  const { id } = useParams();
-  const { user } = useAppContext();
-  const [promotions, setPromotions] = useState(null);
-  const [warranties, setWarranties] = useState(null);
+function ProductDetailContent({ id }) {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const queryClient = useQueryClient();
+  const { user, message } = useAppContext();
+  const navigate = useNavigate();
+
+  const initialSaved =
+    navigationType === 'POP' ? getPageState(location.key) : null;
+
+  const { data: productData, isPending: isProductPending } = useQuery({
+    queryKey: queryKeys.product(id),
+    queryFn: () => Products.get(id),
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const { data: branchs = [] } = useQuery({
+    queryKey: queryKeys.branches,
+    queryFn: async () => {
+      const res = await callFetchBranches();
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.BRANCHES,
+  });
+
+  const { data: stats = {} } = useQuery({
+    queryKey: queryKeys.productStats(id),
+    queryFn: async () => {
+      const res = await callFetchStats(id);
+      return res?.data?.data?.data || {};
+    },
+    staleTime: STALE_TIME.REVIEWS,
+  });
+
+  const { data: recommnentProducts = [] } = useQuery({
+    queryKey: queryKeys.productRecommendations(id),
+    queryFn: async () => (await Recomment.getRecommendedProducts(id)) || [],
+    staleTime: STALE_TIME.PRODUCTS,
+  });
+
+  const product = productData || {};
+  const categoryId = product?.category?._id;
+
+  const { data: promotions = null } = useQuery({
+    queryKey: queryKeys.promotions(categoryId),
+    queryFn: async () => {
+      const response = await PromotionService.getAll(categoryId);
+      return response.status === 200 ? response.data.data : [];
+    },
+    enabled: Boolean(categoryId),
+    staleTime: STALE_TIME.CATALOG,
+  });
+
+  const { data: warranties = null } = useQuery({
+    queryKey: queryKeys.warranties(categoryId),
+    queryFn: async () => {
+      const response = await WarrantyService.getAll(categoryId);
+      return response.status === 200 ? response.data.data : [];
+    },
+    enabled: Boolean(categoryId),
+    staleTime: STALE_TIME.CATALOG,
+  });
+
+  const firstVariant = productData?.variants?.[0];
   const [comment, setComment] = useState('');
-  const [product, setProduct] = useState({});
-  const [branchs, setBranchs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedColor, setSelectedColor] = useState('');
-  const [selectedMemory, setSelectedMemory] = useState({});
-  const [selectBranchs, setSelectBranchs] = useState({});
-  const [selectedWarranty, setSelectedWarranty] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(
+    () =>
+      initialSaved?.selectedColor ?? firstVariant?.color?.[0]?.colorName ?? '',
+  );
+  const [selectedMemory, setSelectedMemory] = useState(
+    () => initialSaved?.selectedMemory ?? firstVariant?.memory ?? {},
+  );
+  const [selectBranchs, setSelectBranchs] = useState(
+    () => initialSaved?.selectBranchs ?? branchs?.[0]?._id ?? '',
+  );
+  const [selectedWarranty, setSelectedWarranty] = useState(
+    () => initialSaved?.selectedWarranty ?? null,
+  );
   const [detailDrawerSpecsVisible, setDetailDrawerSpecsVisible] =
     useState(false);
   const [drawerAddressVisible, setDrawerAddessVisible] = useState(false);
-  const [recommnentProducts, setRecommentProducts] = useState([]);
-  const [branchStocks, setBranchStocks] = useState({});
-  const { message } = useAppContext();
-  const [stats, setStats] = useState({});
-  const navigate = useNavigate();
-
-  const [showAllPromotions, setShowAllPromotions] = useState(false);
-  const [showAllWarranties, setShowAllWarranties] = useState(false);
+  const [showAllPromotions, setShowAllPromotions] = useState(
+    () => initialSaved?.showAllPromotions ?? false,
+  );
+  const [showAllWarranties, setShowAllWarranties] = useState(
+    () => initialSaved?.showAllWarranties ?? false,
+  );
   const ITEMS_TO_SHOW = 4; // Số lượng items hiển thị ban đầu
+  const loading = isProductPending;
 
-  const fetchProductDetail = async () => {
-    try {
-      const res = await Products.get(id);
-      setProduct(res);
-
-      // Khởi tạo với variant đầu tiên nhưng không chọn màu
-      if (res.variants?.length > 0) {
-        const firstVariant = res.variants[0];
-        setSelectedMemory(firstVariant.memory);
-
-        // Tự động chọn màu đầu tiên của variant đầu tiên
-        if (firstVariant.color?.length > 0) {
-          setSelectedColor(firstVariant.color[0].colorName);
-        }
+  useEffect(() => {
+    if (productData?.variants?.length > 0) {
+      const firstVar = productData.variants[0];
+      setSelectedMemory((prev) =>
+        prev && (prev.ram || prev.storage) ? prev : firstVar.memory,
+      );
+      if (firstVar.color?.length > 0) {
+        setSelectedColor((prev) => prev || firstVar.color[0].colorName);
       }
-    } catch (error) {
-      console.error('Đã có lỗi xảy ra:', error);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [productData]);
 
   useEffect(() => {
-    window.scroll(0, 0);
-  }, [id]);
+    if (branchs.length > 0) {
+      setSelectBranchs((prev) =>
+        typeof prev === 'string' && prev ? prev : branchs[0]._id,
+      );
+    }
+  }, [branchs]);
 
   useEffect(() => {
-    document.title = 'TechShop | Chi tiết sản phẩm';
-    fetchProductDetail();
-    fetchBranchs();
-    fetchStats();
-  }, [id]);
+    savePageState(location.key, {
+      selectedMemory,
+      selectedColor,
+      selectBranchs,
+      selectedWarranty,
+      showAllPromotions,
+      showAllWarranties,
+    });
+  }, [
+    location.key,
+    selectedMemory,
+    selectedColor,
+    selectBranchs,
+    selectedWarranty,
+    showAllPromotions,
+    showAllWarranties,
+  ]);
 
   useEffect(() => {
-    if (product?._id) {
-      const categoryId = product.category?._id;
-      fetchPromotions(categoryId);
-      fetchWarranties(categoryId);
-    }
-  }, [product]);
-
-  const fetchWarranties = async (categoryId) => {
-    try {
-      const response = await WarrantyService.getAll(categoryId);
-      if (response.status === 200) {
-        const warranties = response.data.data;
-        setWarranties(warranties);
-      }
-    } catch (error) {
-      console.error('Lỗi:', error.message);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const res = await callFetchStats(id);
-      setStats(res.data.data.data);
-    } catch (error) {
-      console.error('Đã có lỗi xảy ra:', error);
-    }
-  };
-
-  const fetchRecommentProducts = async () => {
-    try {
-      setLoading(true);
-      const res = await Recomment.getRecommendedProducts(id);
-      setRecommentProducts(res);
-    } catch (error) {
-      console.error('Đã có lỗi xảy ra:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchPromotions = async (categoryId) => {
-    try {
-      const response = await PromotionService.getAll(categoryId);
-      if (response.status === 200) {
-        const promotions = response.data.data;
-        setPromotions(promotions);
-      }
-    } catch (error) {
-      console.error('Lỗi:', error.message);
-    }
-  };
-
-  const fetchBranchs = async () => {
-    try {
-      const res = await callFetchBranches();
-      if (res.data.data && res.data.data.length > 0) {
-        setBranchs(res.data.data);
-        setSelectBranchs(res.data.data[0]._id);
-      } else {
-        setBranchs([]);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
+    document.title = product?.name
+      ? `${product.name} | TechShop`
+      : 'TechShop | Chi tiết sản phẩm';
+  }, [product?.name]);
 
   useEffect(() => {
-    fetchRecommentProducts();
-  }, [id]);
+    if (!product?._id) return;
+    if (hasRecordedProductView(product._id)) return;
+    markProductViewRecorded(product._id);
 
-  useEffect(() => {
     const record = async () => {
       if (product._id && user?._id) {
         try {
@@ -207,13 +229,13 @@ function ProductDetail() {
       const viewed = JSON.parse(localStorage.getItem('viewedProducts') || '[]');
       const updated = [
         product._id,
-        ...viewed.filter((id) => id !== product._id),
+        ...viewed.filter((viewedId) => viewedId !== product._id),
       ].slice(0, 20);
       localStorage.setItem('viewedProducts', JSON.stringify(updated));
     }
 
     record();
-  }, [product._id, user?._id, id]);
+  }, [product?._id, user?._id]);
 
   const handleAddItemsToCart = async (items) => {
     const cartServices = new CartServices();
@@ -231,6 +253,7 @@ function ProductDetail() {
 
       const response = await cartServices.add(itemsWithWarranty);
       if (response.status === 201) {
+        queryClient.invalidateQueries({ queryKey: ['cart'] });
         message.success({
           content: 'Thêm sản phẩm vào giỏ hàng thành công',
           key: 'loading',
@@ -284,12 +307,10 @@ function ProductDetail() {
     (color) => color.colorName === selectedColor,
   );
 
-  useEffect(() => {
-    const fetchBranchStocks = async () => {
-      if (!selectedVariant?._id || !id || !branchs.length) return;
-
+  const { data: branchStocks = {} } = useQuery({
+    queryKey: queryKeys.stock(id, selectedVariant?._id),
+    queryFn: async () => {
       const result = {};
-
       await Promise.all(
         branchs.map(async (branch) => {
           try {
@@ -299,17 +320,17 @@ function ProductDetail() {
               id,
             );
             result[branch._id] = res.data.data;
-          } catch (err) {
+          } catch {
             result[branch._id] = false;
           }
         }),
       );
-
-      setBranchStocks(result);
-    };
-
-    fetchBranchStocks();
-  }, [selectedVariant?._id, id, branchs]);
+      return result;
+    },
+    enabled: Boolean(selectedVariant?._id && id && branchs.length > 0),
+    staleTime: STALE_TIME.STOCK,
+    refetchOnMount: 'always',
+  });
 
   const variantImages = selectedColorData?.images || [];
   const galleryImages = product.galleryImages || [];
@@ -433,7 +454,7 @@ function ProductDetail() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8 lg:gap-10 mb-6 sm:mb-10">
                   <Rate
                     disabled
-                    defaultValue={stats?.averageRating}
+                    value={stats?.averageRating || 0}
                     className="text-sm"
                   />
                   <Text type="secondary" className="text-xs sm:text-sm">
@@ -936,6 +957,12 @@ function ProductDetail() {
       </Drawer>
     </div>
   );
+}
+
+function ProductDetail() {
+  const { id } = useParams();
+  const location = useLocation();
+  return <ProductDetailContent key={`${id}-${location.key}`} id={id} />;
 }
 
 export default ProductDetail;

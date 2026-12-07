@@ -13,111 +13,84 @@ import { useNavigate } from 'react-router-dom';
 import { callFetchBanners } from '@/services/apis';
 import { useAppContext } from '@/contexts';
 import Recomment from '@/services/recommend';
-import CardProduct from '@/components/products/Card';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+
+const EMPTY_BANNERS = {
+  mainBanners: [],
+  promoBanners: [],
+  featureBanners: [],
+};
 
 function Home() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [categories, setCategories] = useState([]);
-  const navigate = useNavigate();
-  const [mainBanners, setMainBanners] = useState([]);
-  const [promoBanners, setPromoBanners] = useState([]);
-  const [featureBanners, setFeatureBanners] = useState([]);
-  const [isHovered, setIsHovered] = useState(false);
-  const [recommentProducts, setRecommentProducts] = useState([]);
   const { user } = useAppContext();
+  const navigate = useNavigate();
+  const [isHovered, setIsHovered] = useState(false);
 
-  const fetchCategories = async () => {
-    try {
-      const categories = await Categories.getAll();
-      setCategories(categories);
-    } catch (error) {
-      console.error('Error fetching categories:', error.message);
-    }
-  };
+  const { data: categories = [], isPending: isCategoriesPending } = useQuery({
+    queryKey: queryKeys.homeCategories,
+    queryFn: async () => (await Categories.getAll()) || [],
+    staleTime: STALE_TIME.CATALOG,
+  });
 
-  const fetchProducts = async () => {
-    try {
+  const { data: products = [], isPending: isProductsPending } = useQuery({
+    queryKey: queryKeys.homeProducts,
+    queryFn: async () => {
       const response = await Products.getAll();
-      setProducts(response.result || []);
-    } catch (error) {
-      console.error('Error fetching products:', error.message);
-    }
-  };
+      return response?.result || [];
+    },
+    staleTime: STALE_TIME.PRODUCTS,
+  });
 
-  const fetchBanners = async () => {
-    try {
-      const response = await callFetchBanners();
-      const allBanners = response?.data?.data || [];
+  const { data: bannersData = EMPTY_BANNERS, isPending: isBannersPending } =
+    useQuery({
+      queryKey: queryKeys.homeBanners,
+      queryFn: async () => {
+        const response = await callFetchBanners();
+        const allBanners = response?.data?.data || [];
 
-      const now = new Date();
-      const validBanners = allBanners.filter((banner) => {
-        const start = new Date(banner.startDate);
-        const end = new Date(banner.endDate);
-        return (
-          banner.isActive && !banner.isDeleted && now >= start && now <= end
-        );
-      });
+        const now = new Date();
+        const validBanners = allBanners.filter((banner) => {
+          const start = new Date(banner.startDate);
+          const end = new Date(banner.endDate);
+          return (
+            banner.isActive && !banner.isDeleted && now >= start && now <= end
+          );
+        });
 
-      const mainBanners = validBanners.filter(
-        (b) => b.position === 'HOME_MAIN',
-      );
-      const promoBanners = validBanners.filter(
-        (b) => b.position === 'HOME_PROMO',
-      );
-      const featureBanners = validBanners.filter(
-        (b) => b.position === 'HOME_FEATURE',
-      );
+        return {
+          mainBanners: validBanners.filter((b) => b.position === 'HOME_MAIN'),
+          promoBanners: validBanners.filter((b) => b.position === 'HOME_PROMO'),
+          featureBanners: validBanners.filter(
+            (b) => b.position === 'HOME_FEATURE',
+          ),
+        };
+      },
+      staleTime: STALE_TIME.CATALOG,
+    });
 
-      setMainBanners(mainBanners);
+  const { data: recommentProducts = [], isPending: isRecommendPending } =
+    useQuery({
+      queryKey: queryKeys.recommendations(user?._id),
+      queryFn: async () => {
+        const res = user?._id
+          ? await Recomment.getRecommendationsByUser(user._id)
+          : await Recomment.getRecommendationsPopular();
+        return res || [];
+      },
+      staleTime: STALE_TIME.PRODUCTS,
+    });
 
-      setPromoBanners(promoBanners);
-      setFeatureBanners(featureBanners);
-    } catch (error) {
-      console.error('Error fetching banners:', error.message);
-      setMainBanners([]);
-      setPromoBanners([]);
-      setFeatureBanners([]);
-    }
-  };
-  const fetchRecommendations = async (userId) => {
-    try {
-      const res = userId
-        ? await Recomment.getRecommendationsByUser(userId)
-        : await Recomment.getRecommendationsPopular();
-      setRecommentProducts(res || []);
-    } catch (error) {
-      console.error('Error fetching recommendations:', error);
-      setRecommentProducts([]);
-    }
-  };
+  const { mainBanners, promoBanners } = bannersData;
+  const loading =
+    isCategoriesPending ||
+    isProductsPending ||
+    isBannersPending ||
+    isRecommendPending;
 
   useEffect(() => {
     document.title = 'Trang chủ';
-    let isMounted = true;
-
-    const initializeData = async () => {
-      setLoading(true);
-      try {
-        await Promise.all([
-          fetchCategories(),
-          fetchProducts(),
-          fetchBanners(),
-          fetchRecommendations(user?._id),
-        ]);
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    initializeData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [user?._id]);
+  }, []);
 
   const CustomNextArrow = ({ onClick }) => (
     <button
@@ -146,7 +119,10 @@ function Home() {
   );
 
   const handleBannerClick = (banner) => {
-    if (banner.linkTo) {
+    if (!banner.linkTo) return;
+    if (banner.linkTo.startsWith('/')) {
+      navigate(banner.linkTo);
+    } else {
       window.location.href = banner.linkTo;
     }
   };

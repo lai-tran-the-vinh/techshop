@@ -27,6 +27,7 @@ const { Panel } = Collapse;
 function ListProducts(properties) {
   const {
     brands,
+    sort,
     filter,
     setSort,
     loading,
@@ -74,10 +75,17 @@ function ListProducts(properties) {
   const handleBrandClick = (brand) => {
     if (brand === 'Tất cả') {
       setCurrentBrand('');
+      setSearchParams(
+        { _page: '1', _limit: _limit.toString() },
+        { replace: true, preventScrollReset: true },
+      );
       return;
     }
     setCurrentBrand(brand);
-    setSearchParams({ _page: '1', _limit: _limit.toString() });
+    setSearchParams(
+      { _page: '1', _limit: _limit.toString() },
+      { replace: true, preventScrollReset: true },
+    );
   };
 
   const handleFilterReset = () => {
@@ -85,12 +93,18 @@ function ListProducts(properties) {
     setCurrentBrand('');
     setSort(null);
 
-    setSearchParams({ _page: '1', _limit: _limit.toString() });
+    setSearchParams(
+      { _page: '1', _limit: _limit.toString() },
+      { replace: true, preventScrollReset: true },
+    );
   };
 
   const handleSortChange = (value) => {
     setSort(value);
-    setSearchParams({ _page: '1', _limit: _limit.toString() });
+    setSearchParams(
+      { _page: '1', _limit: _limit.toString() },
+      { replace: true, preventScrollReset: true },
+    );
   };
 
   const handlePriceRangeChange = (value) => {
@@ -99,7 +113,10 @@ function ListProducts(properties) {
       priceRange: value,
       price: null,
     }));
-    setSearchParams({ _page: '1', _limit: _limit.toString() });
+    setSearchParams(
+      { _page: '1', _limit: _limit.toString() },
+      { replace: true, preventScrollReset: true },
+    );
   };
 
   const handlePaginationChange = (page, pageSize) => {
@@ -115,7 +132,10 @@ function ListProducts(properties) {
       [filterType]: checked ? { label: value } : null,
     }));
 
-    setSearchParams({ _page: '1', _limit: _limit.toString() });
+    setSearchParams(
+      { _page: '1', _limit: _limit.toString() },
+      { replace: true, preventScrollReset: true },
+    );
   };
 
   const formatCurrency = (amount, locale = 'vi-VN', currency = 'VND') => {
@@ -573,6 +593,13 @@ function ListProducts(properties) {
                 <Space.Compact>
                   <Segmented
                     className="p-6! mb-10!"
+                    value={
+                      sort === 1
+                        ? 'Giá tăng dần'
+                        : sort === 2
+                          ? 'Giá giảm dần'
+                          : 'Nổi bật'
+                    }
                     options={['Nổi bật', 'Giá tăng dần', 'Giá giảm dần']}
                     onChange={(value) => {
                       switch (value) {

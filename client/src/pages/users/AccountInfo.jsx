@@ -44,10 +44,56 @@ import { callLogout } from '@/services/apis';
 import Order from './Order';
 import { formatCurrency } from '@/helpers';
 import OrderTrackingMap from '@/components/app/ordertrackingmap';
+import { useLocation, useNavigationType } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import { getPageState, savePageState } from '@/utils/pageState';
 
 const AccountInfoPage = () => {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const queryClient = useQueryClient();
   const { user, message, logout } = useAppContext();
-  const [provinces, setProvinces] = useState([]);
+
+  const initialSaved =
+    navigationType === 'POP' ? getPageState(location.key) : null;
+
+  const { data: provinces = [] } = useQuery({
+    queryKey: queryKeys.provinces,
+    queryFn: async () => (await Address.getAllProvinces()) || [],
+    staleTime: STALE_TIME.PROVINCES,
+  });
+
+  const { data: userInfo = null, isPending: isUserPending } = useQuery({
+    queryKey: queryKeys.userProfile(user?._id),
+    queryFn: async () => {
+      const response = await UserService.get(user._id);
+      if (response.status === 200) {
+        return response.data.data;
+      }
+      if (response.status === 401 || response.status === 403) {
+        window.location.reload();
+      }
+      throw new Error('Lỗi khi lấy thông tin người dùng.');
+    },
+    enabled: Boolean(user?._id),
+    staleTime: STALE_TIME.USER_DATA,
+  });
+
+  const { data: orders = null } = useQuery({
+    queryKey: queryKeys.orders(user?._id),
+    queryFn: async () => {
+      const productService = new ProductService();
+      const response = await productService.getAllOrder();
+      if (response.status === 200) {
+        return response.data.data;
+      }
+      throw new Error('Không thể lấy danh sách đơn hàng.');
+    },
+    enabled: Boolean(user?._id),
+    staleTime: STALE_TIME.USER_DATA,
+  });
+
   const [discount, setDiscount] = useState(null);
   const [editingAddressIndex, setEditingAddressIndex] = useState(null);
   const [selectedProvince, setSelectedProvince] = useState(null);
@@ -56,19 +102,41 @@ const AccountInfoPage = () => {
   const [communes, setCommunes] = useState([]);
   const [isDeleteAddressModalOpen, setIsDeleteAddressModalOpen] =
     useState(false);
-  const [selectedMenu, setSelectedMenu] = useState('personal');
+  const [selectedMenu, setSelectedMenu] = useState(
+    () => initialSaved?.selectedMenu ?? 'personal',
+  );
   const [isAddressModalVisible, setIsAddressModalVisible] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
-  const [userInfo, setUserInfo] = useState(null);
-  const [updateUserInfo, setUpdateUserInfo] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [activeOrderTab, setActiveOrderTab] = useState('all');
-  const [ordersToShow, setOrdersToShow] = useState(null);
-  const [orders, setOrders] = useState(null);
+  const [updateUserInfo, setUpdateUserInfo] = useState(() => userInfo);
+  const [activeOrderTab, setActiveOrderTab] = useState(
+    () => initialSaved?.activeOrderTab ?? 'all',
+  );
+  const [ordersToShow, setOrdersToShow] = useState(() =>
+    orders
+      ? orders.map((order) => ({
+          id: order._id,
+          date: order.createdAt,
+          total: order.totalPrice,
+          items: order.items,
+          status: order.status,
+        }))
+      : null,
+  );
   const [isOrderDetailModalOpen, setIsOrderDetailModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isReturned, setIsReturned] = useState(false);
   const [form] = Form.useForm();
+  const loading = Boolean(user?._id) && isUserPending;
+
+  useEffect(() => {
+    if (userInfo) {
+      setUpdateUserInfo(userInfo);
+    }
+  }, [userInfo]);
+
+  useEffect(() => {
+    savePageState(location.key, { selectedMenu, activeOrderTab });
+  }, [location.key, selectedMenu, activeOrderTab]);
   useEffect(() => {
     if (orders) {
       const ordersToShow = orders.map((order) => {
@@ -101,55 +169,33 @@ const AccountInfoPage = () => {
     }
   }, [selectedOrder]);
 
-  const fetchProvinces = async () => {
-    try {
-      const provincesData = await Address.getAllProvinces();
-      setProvinces(provincesData);
-    } catch (error) {
-      message.error('Không thể tải danh sách tỉnh/thành phố');
-    }
-  };
-
   const fetchCommunes = async (provinceCode) => {
     try {
-      const communesData = await Address.getCommunes(provinceCode);
-      setCommunes(communesData);
-      return communesData;
+      const communesData = await queryClient.fetchQuery({
+        queryKey: queryKeys.communes(provinceCode),
+        queryFn: async () => (await Address.getCommunes(provinceCode)) || [],
+        staleTime: STALE_TIME.PROVINCES,
+      });
+      setCommunes(communesData || []);
+      return communesData || [];
     } catch (error) {
       message.error('Không thể tải danh sách quận/huyện');
+      return [];
     }
   };
 
-  const getUser = async () => {
-    try {
-      const response = await UserService.get(user._id);
-      if (response.status === 200) {
-        setUserInfo(response.data.data);
-        setUpdateUserInfo(response.data.data);
-        setLoading(false);
-        return;
-      }
-      if (response.status === 401 || response.status === 403) {
-        window.location.reload();
-      }
-      throw new Error('Lỗi khi lấy thông tin người dùng.');
-    } catch (error) {
-      console.error('Lỗi khi lấy thông tin người dùng:', error);
-    }
+  const refreshUser = async () => {
+    if (!user?._id) return;
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.userProfile(user._id),
+    });
   };
 
-  const getAllOrders = async () => {
-    try {
-      const productService = new ProductService();
-      const response = await productService.getAllOrder();
-      if (response.status === 200) {
-        setOrders(response.data.data);
-        return;
-      }
-      throw new Error('Không thể lấy danh sách đơn hàng.');
-    } catch (error) {
-      console.error('Lỗi:', error);
-    }
+  const refreshOrders = async () => {
+    if (!user?._id) return;
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.orders(user._id),
+    });
   };
 
   const handlePayment = async (paymentInformation) => {
@@ -189,7 +235,7 @@ const AccountInfoPage = () => {
       const response = await UserService.update(updatedUser);
 
       if (response.status === 200) {
-        await getUser();
+        await refreshUser();
         message.destroy();
         message.success('Xóa địa chỉ thành công');
       } else {
@@ -218,7 +264,7 @@ const AccountInfoPage = () => {
 
       const response = await UserService.update(updatedUser);
       if (response.status === 200) {
-        await getUser();
+        await refreshUser();
         message.destroy();
       } else {
         throw new Error('Lỗi khi cập nhật');
@@ -263,14 +309,13 @@ const AccountInfoPage = () => {
     return { steps, current };
   };
 
-  useEffect(() => {
-    window.scroll(0, 0);
-  }, []);
-
   const getAddress = async (editingAddress) => {
     if (editingAddress) {
-      const provincesData = await Address.getAllProvinces();
-      setProvinces(provincesData);
+      const provincesData = await queryClient.fetchQuery({
+        queryKey: queryKeys.provinces,
+        queryFn: async () => (await Address.getAllProvinces()) || [],
+        staleTime: STALE_TIME.PROVINCES,
+      });
       const addressDetailParts = editingAddress.addressDetail
         ? editingAddress.addressDetail.split(', ')
         : [];
@@ -297,7 +342,7 @@ const AccountInfoPage = () => {
       message.loading('Đang cập nhật');
       const response = await UserService.update(updateUser);
       if (response.status === 200) {
-        await getUser();
+        await refreshUser();
         message.destroy();
         message.success('Cập nhật thông tin thành công');
         setIsAddressModalVisible(false);
@@ -311,12 +356,6 @@ const AccountInfoPage = () => {
       message.error('Cập nhật thông tin thất bại');
     }
   };
-
-  useEffect(() => {
-    getUser();
-    getAllOrders();
-    fetchProvinces();
-  }, []);
 
   useEffect(() => {
     if (selectedMenu === 'personal') {
@@ -469,7 +508,8 @@ const AccountInfoPage = () => {
       message.destroy();
 
       if (response.status === 200) {
-        await getAllOrders();
+        queryClient.invalidateQueries({ queryKey: ['stock'] });
+        await refreshOrders();
         setSelectedOrder(null);
         setIsOrderDetailModalOpen(false);
         message.success('Đã hủy đơn hàng thành công');
@@ -494,7 +534,8 @@ const AccountInfoPage = () => {
       message.destroy();
 
       if (response.status === 200) {
-        await getAllOrders();
+        queryClient.invalidateQueries({ queryKey: ['stock'] });
+        await refreshOrders();
         setSelectedOrder(null);
         setIsOrderDetailModalOpen(false);
 
@@ -637,9 +678,6 @@ const AccountInfoPage = () => {
               setSelectedProvince(null);
               setSelectedCommune(null);
               setIsAddressModalVisible(true);
-              if (!provinces || provinces.length === 0) {
-                fetchProvinces();
-              }
             }}
           >
             Thêm địa chỉ

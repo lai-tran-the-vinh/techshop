@@ -34,6 +34,8 @@ import { useNavigate } from 'react-router-dom';
 import { BsDot } from 'react-icons/bs';
 import { AvatarDefault } from '../app';
 import { StarFilled } from '@ant-design/icons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { TextArea } = Input;
 const { Text, Title } = Typography;
@@ -41,49 +43,50 @@ const { Text, Title } = Typography;
 function Comments({ className, product, loading: initialLoading, stats = {} }) {
   const [comment, setComment] = useState('');
   const commentInputRef = useRef(null);
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(initialLoading);
-  const [submitting, setSubmitting] = useState(false);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
-  const [total, setTotal] = useState(0);
+  const [pageSize] = useState(5);
+  const [submitting, setSubmitting] = useState(false);
   const [replyInputs, setReplyInputs] = useState({});
   const [replyLoading, setReplyLoading] = useState({});
   const [showReplyInput, setShowReplyInput] = useState({});
   const [rating, setRating] = useState(5);
   const { user, message } = useAppContext();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!product?._id) return;
     setPage(1);
   }, [product?._id]);
 
-  useEffect(() => {
-    if (product?._id) {
-      fetchReviews(page);
-    }
-  }, [page, product?._id]);
-
-  const fetchReviews = async (currentPage) => {
-    setLoading(true);
-    try {
+  const {
+    data: reviewsData,
+    isPending: isReviewsPending,
+    isError: isReviewsError,
+  } = useQuery({
+    queryKey: queryKeys.productReviews(product?._id, page, pageSize),
+    queryFn: async () => {
       const response = await callFetchReviewByProduct(
         product._id,
-        currentPage,
+        page,
         pageSize,
       );
-
       const { comments = [], meta } = response.data.data.data;
-      setTotal(meta.totalItems);
-      setReviews(comments);
-    } catch (error) {
+      return { comments, total: meta.totalItems };
+    },
+    enabled: Boolean(product?._id),
+    staleTime: STALE_TIME.REVIEWS,
+  });
+
+  useEffect(() => {
+    if (isReviewsError) {
       message.error('Không thể tải bình luận');
-      console.error('Error fetching reviews:', error);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [isReviewsError]);
+
+  const reviews = reviewsData?.comments || [];
+  const total = reviewsData?.total || 0;
+  const loading = initialLoading || (Boolean(product?._id) && isReviewsPending);
 
   const handleSubmitComment = async () => {
     if (!comment.trim()) {
@@ -109,7 +112,14 @@ function Comments({ className, product, loading: initialLoading, stats = {} }) {
       await callCreateReview(reviewData);
       setComment('');
       setPage(1);
-      fetchReviews(1);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.productReviewsPrefix(product._id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.productStats(product._id),
+        }),
+      ]);
     } catch (error) {
       message.error('Không thể thêm bình luận');
       console.error('Error creating review:', error);
@@ -137,7 +147,9 @@ function Comments({ className, product, loading: initialLoading, stats = {} }) {
       setReplyInputs((prev) => ({ ...prev, [commentId]: '' }));
       setShowReplyInput((prev) => ({ ...prev, [commentId]: false }));
 
-      fetchReviews(page);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.productReviewsPrefix(product._id),
+      });
     } catch (error) {
       message.error('Không thể thêm trả lời');
       console.error('Error adding reply:', error);

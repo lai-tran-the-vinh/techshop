@@ -10,7 +10,11 @@ import BranchManagement from '@/pages/admin/branch';
 import Dashboard from '@/pages/admin/dashboard/Dashboard';
 import { Home, ProductDetail, SearchProductResult } from '@/pages/users';
 import { AddProduct, EditProduct, ListProduct } from '@/pages/admin/product';
-import { createBrowserRouter } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  Outlet,
+  ScrollRestoration,
+} from 'react-router-dom';
 import WarehouseManagement from '@/pages/admin/warehouse';
 import WarehouseInbound from '@/pages/admin/warehouse/import';
 import WarehouseOutbound from '@/pages/admin/warehouse/export';
@@ -35,10 +39,22 @@ import WarrantyPolicyManagement from '@/pages/admin/Policy/warrantyPolicy';
 import PromotionManagement from '@/pages/admin/Policy/promotion';
 import PaymentFailure from '@/pages/users/PaymentFailure';
 
+function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
+}
+
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <UsersLayout />,
+    element: <RootLayout />,
+    children: [
+      {
+        path: '/',
+        element: <UsersLayout />,
     children: [
       {
         index: true,
@@ -261,9 +277,11 @@ const router = createBrowserRouter([
     ],
   },
 
-  {
-    path: '*',
-    element: <NotExist />,
+      {
+        path: '*',
+        element: <NotExist />,
+      },
+    ],
   },
 ]);
 

@@ -23,29 +23,29 @@ import {
 import FooterComponent from './footer';
 import '@styles/users-layout.css';
 import Branchs from '@/services/branches';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 function Header() {
   const { user, message, logout } = useAppContext();
   const navigate = useNavigate();
-  const [allBrands, setAllBrands] = useState([]);
   const [branchOpen, setBranchOpen] = useState(false);
   const [branchSearch, setBranchSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const Text = Typography;
 
+  const { data: allBrands = [] } = useQuery({
+    queryKey: queryKeys.branches,
+    queryFn: async () => {
+      const res = await Branchs.getAll();
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.BRANCHES,
+  });
+
   useEffect(() => {
     document.title = 'TechShop | Mua sắm thả ga';
-    fetchBranchs();
   }, []);
-
-  const fetchBranchs = async () => {
-    try {
-      const res = await Branchs.getAll();
-      setAllBrands(res.data.data || []);
-    } catch (error) {
-      console.error(error);
-    }
-  };
 
   const openBranchDirection = (branch) => {
     const coords = branch?.location?.coordinates;
