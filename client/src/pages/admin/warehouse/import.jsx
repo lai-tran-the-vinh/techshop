@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Card,
   Form,
@@ -52,22 +53,20 @@ import InboundDetailDrawer from '@/components/admin/warehouse/InboundDetailDrawe
 import { useAppContext } from '@/contexts';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
 
 const WarehouseInbound = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const [products, setProducts] = useState([]);
-  const [branches, setBranches] = useState([]);
   const [inboundItems, setInboundItems] = useState([]);
-  const [inboundHistory, setInboundHistory] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [previewData, setPreviewData] = useState(null);
-  const [pageLoading, setPageLoading] = useState(true);
   const [detailDrawerVisible, setDetailDrawerVisible] = useState(false);
   const [productSearchVisible, setProductSearchVisible] = useState(false);
   const [filteredProducts, setFilteredProducts] = useState([]);
@@ -87,55 +86,56 @@ const WarehouseInbound = () => {
     document.title = 'Nhập kho';
   }, []);
 
-  const fetchProducts = async () => {
-    try {
+  const { data: products = [], isLoading: productsLoading } = useQuery({
+    queryKey: queryKeys.admin.products({ all: true }),
+    queryFn: async () => {
       const response = await callFetchProducts();
-      const productsData = response.data.data.result;
-      setProducts(productsData);
-      setFilteredProducts(productsData);
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      notification.error({
-        message: 'Lỗi tải dữ liệu sản phẩm',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-    }
-  };
+      return response?.data?.data?.result || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchBranches = async () => {
-    try {
+  const { data: branches = [], isLoading: branchesLoading } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
       const response = await callFetchBranches();
-      setBranches(response.data.data);
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-      notification.error({
-        message: 'Lỗi tải dữ liệu chi nhánh',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchInboundHistory = async () => {
-    try {
+  const {
+    data: inboundHistory = [],
+    isLoading: historyLoading,
+    isFetching: historyFetching,
+    refetch: refetchHistory,
+  } = useQuery({
+    queryKey: queryKeys.admin.warehouseMovements('import'),
+    queryFn: async () => {
       const response = await callFetchInboundHistory();
-      setInboundHistory(response.data.data);
-    } catch (error) {
-      console.error('Error fetching inbound history:', error);
-      notification.error({
-        message: 'Lỗi tải dữ liệu lịch sử nhập kho',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  useEffect(() => {
+    setFilteredProducts(products);
+  }, [products]);
+
+  const pageLoading = productsLoading || branchesLoading || historyLoading;
 
   const fetchInboundDetail = async (inboundId) => {
     setDetailLoading(true);
     try {
-      const response = await callFetchDetailInbound(inboundId);
-      setSelectedInboundDetail(response.data.data);
+      const detail = await queryClient.fetchQuery({
+        queryKey: ['admin', 'warehouse-movement-detail', 'import', inboundId],
+        queryFn: async () => {
+          const response = await callFetchDetailInbound(inboundId);
+          return response?.data?.data;
+        },
+        staleTime: STALE_TIME.ADMIN,
+      });
+      setSelectedInboundDetail(detail);
       setDetailDrawerVisible(true);
     } catch (error) {
       console.error('Error fetching inbound detail:', error);
@@ -144,25 +144,6 @@ const WarehouseInbound = () => {
       setDetailLoading(false);
     }
   };
-
-  const loadAllData = async () => {
-    setPageLoading(true);
-    try {
-      await Promise.all([
-        fetchProducts(),
-        fetchBranches(),
-        fetchInboundHistory(),
-      ]);
-    } catch (error) {
-      console.error('Error loading data:', error);
-    } finally {
-      setPageLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAllData();
-  }, []);
 
   const filteredInbound = inboundHistory.filter((inbound) => {
     let isMatch = true;
@@ -351,7 +332,16 @@ const WarehouseInbound = () => {
       setSelectedVariant(null);
       form.resetFields();
       setIsModalVisible(false);
-      await fetchInboundHistory();
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.warehouseMovementsPrefix('import'),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.warehousesPrefix,
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.dashboardPrefix,
+      });
+      queryClient.invalidateQueries({ queryKey: ['stock'] });
     } catch (error) {
       console.error('Error importing inventory:', error);
       notification.error({
@@ -817,13 +807,15 @@ const WarehouseInbound = () => {
                 <Col xs={{ span: 8, order: 3 }} md={{ span: 3, order: 4 }}>
                   <Button
                     icon={<ReloadOutlined />}
-                    onClick={() =>
+                    loading={historyFetching}
+                    onClick={() => {
                       setFilters({
                         branch: '',
                         searchText: '',
                         dateRange: null,
-                      })
-                    }
+                      });
+                      refetchHistory();
+                    }}
                     style={{ width: '100%' }}
                   >
                     Làm mới
@@ -844,6 +836,7 @@ const WarehouseInbound = () => {
                 <Table
                   columns={historyColumns}
                   dataSource={filteredInbound}
+                  loading={historyFetching}
                   rowKey="_id"
                   pagination={{
                     pageSize: 10,
@@ -864,7 +857,6 @@ const WarehouseInbound = () => {
         filteredProducts={filteredProducts}
         setFilteredProducts={setFilteredProducts}
         products={products}
-        setProducts={setProducts}
       />
       <InboundDetailDrawer
         inbound={inbound}

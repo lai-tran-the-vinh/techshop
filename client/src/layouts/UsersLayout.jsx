@@ -266,7 +266,7 @@ function Header() {
 
         <div className="flex items-center gap-4 sm:gap-15">
           {user || localStorage.getItem('access_token') ? (
-            <div className="hidden! lg:block!">
+            <div className="hidden! lg:flex! items-center">
               <UserInformation />
             </div>
           ) : (
@@ -288,8 +288,8 @@ function Header() {
                   ],
                 }}
               >
-                <span className="w-[40px] h-[40px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white inline-flex items-center justify-center cursor-pointer transition-colors">
-                  <IoPerson size={18} />
+                <span className="w-[44px] h-[44px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white flex items-center justify-center leading-none cursor-pointer transition-colors">
+                  <IoPerson size={19} />
                 </span>
               </Dropdown>
             </div>

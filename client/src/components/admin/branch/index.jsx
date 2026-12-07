@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Modal,
   Button,
@@ -12,48 +13,31 @@ import {
 } from 'antd';
 import {
   callCreateBranch,
-  callFetchBranches,
   callFetchUsers,
   callUpdateBranch,
 } from '@/services/apis';
 import useMessage from '@/hooks/useMessage';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const ModalBranch = (props) => {
   const { setOpenModal, reloadTable, dataInit, setDataInit, visible } = props;
   const [form] = Form.useForm();
-  const [branches, setBranches] = useState([]); // (Hình như state này không dùng?)
-  const [managers, setManagers] = useState([]);
-  const { success, error, warning } = useMessage();
+  const { success, error } = useMessage();
 
-  // (Hàm fetchBranches không thấy dùng, nhưng giữ nguyên)
-  const fetchBranches = async () => {
-    try {
-      const response = await callFetchBranches();
-      setBranches(response.data.data.result);
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-    }
-  };
-
-  // (Hàm fetchManagers giữ nguyên)
-  const fetchManagers = async () => {
-    try {
+  const { data: allUsers = [] } = useQuery({
+    queryKey: queryKeys.admin.users(),
+    queryFn: async () => {
       const response = await callFetchUsers();
-      const allUsers = response.data.data;
-      // [GÓP Ý] Nên filter theo role cụ thể, ví dụ: user.role === 'manager'
-      const onlyManagers = allUsers.filter((user) => {
-        return user.role;
-      });
-      setManagers(onlyManagers);
-    } catch (error) {
-      console.error('Error fetching managers:', error);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+    enabled: !!visible,
+  });
 
-  useEffect(() => {
-    // fetchBranches(); // (Bạn có thể bỏ dòng này nếu không dùng)
-    fetchManagers();
-  }, []);
+  const managers = useMemo(
+    () => allUsers.filter((user) => user.role),
+    [allUsers],
+  );
 
   // [SỬA] Cập nhật useEffect để xử lý `location`
   useEffect(() => {

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Table,
   Typography,
@@ -43,9 +44,9 @@ import {
 import { FaWarehouse } from 'react-icons/fa';
 import { callFetchInventories } from '@/services/apis';
 import useMessage from '@/hooks/useMessage';
-import { data } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { useAppContext } from '@/contexts';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import {
   BsBoxFill,
   BsFillHouseFill,
@@ -60,64 +61,64 @@ const { Text, Title } = Typography;
 const { Option } = Select;
 
 const WarehouseManagement = () => {
-  const [warehouses, setWarehouses] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [searchText, setSearchText] = useState('');
   const [selectedBranch, setSelectedBranch] = useState('all');
-  const [filteredData, setFilteredData] = useState([]);
-  const { message, notification } = useAppContext();
+  const { notification } = useAppContext();
   const [showOutOfStockOnly, setShowOutOfStockOnly] = useState(false);
+  const warnedOutOfStockRef = useRef(false);
 
-  const fetchInventory = async () => {
-    try {
+  const {
+    data: warehouses = [],
+    isLoading: loading,
+    isFetching,
+  } = useQuery({
+    queryKey: queryKeys.admin.warehouses('all'),
+    queryFn: async () => {
       const res = await callFetchInventories();
-      setWarehouses(res.data.data);
-      setFilteredData(res.data.data);
-      setLoading(false);
-    } catch (error) {
-      setLoading(false);
-      notification.error({
-        message: 'Lỗi tải dữ liệu kho',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-      console.error('Failed to fetch inventory:', error);
-    }
-  };
-
-  useEffect(() => {
-    fetchInventory();
-  }, []);
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
   useEffect(() => {
     document.title = 'Danh sách kho hàng';
   }, []);
 
-  useEffect(() => {
+  const filteredData = useMemo(() => {
     let filtered = warehouses;
 
     if (searchText) {
+      const q = searchText.toLowerCase();
       filtered = filtered.filter(
         (item) =>
-          item.product.name.toLowerCase().includes(searchText.toLowerCase()) ||
-          item.branch.name.toLowerCase().includes(searchText.toLowerCase()) ||
-          item.createdBy.name.toLowerCase().includes(searchText.toLowerCase()),
+          item.product?.name?.toLowerCase().includes(q) ||
+          item.branch?.name?.toLowerCase().includes(q) ||
+          item.createdBy?.name?.toLowerCase().includes(q),
       );
     }
 
     if (selectedBranch !== 'all') {
-      filtered = filtered.filter((item) => item.branch.name === selectedBranch);
+      filtered = filtered.filter(
+        (item) => item.branch?.name === selectedBranch,
+      );
     }
     if (showOutOfStockOnly) {
       filtered = filtered.filter((item) =>
-        item.variants.some((variant) => variant.stock === 0),
+        item.variants?.some((variant) => variant.stock === 0),
       );
     }
 
-    setFilteredData(filtered);
+    return filtered;
   }, [searchText, selectedBranch, warehouses, showOutOfStockOnly]);
 
-  const branches = [...new Set(warehouses.map((item) => item.branch.name))];
+  const branches = useMemo(
+    () => [
+      ...new Set(
+        warehouses.map((item) => item.branch?.name).filter(Boolean),
+      ),
+    ],
+    [warehouses],
+  );
 
   const getStockStatus = (stock) => {
     if (stock === 0) return { color: 'red', text: 'Hết hàng' };
@@ -330,18 +331,23 @@ const WarehouseManagement = () => {
       </div>
     );
   };
-  const outOfStockProducts = warehouses.flatMap((warehouse) =>
-    warehouse.variants.filter((variant) => variant.stock === 0),
+  const outOfStockProducts = useMemo(
+    () =>
+      warehouses.flatMap((warehouse) =>
+        (warehouse.variants || []).filter((variant) => variant.stock === 0),
+      ),
+    [warehouses],
   );
   useEffect(() => {
-    if (outOfStockProducts.length > 0) {
+    if (outOfStockProducts.length > 0 && !warnedOutOfStockRef.current) {
+      warnedOutOfStockRef.current = true;
       notification.warning({
         message: `${outOfStockProducts.length} sản phẩm hết hàng`,
-        description: `Sản phẩm hết hàng: ${outOfStockProducts.map((item) => item.variantId.name).join(', ')}`,
+        description: `Sản phẩm hết hàng: ${outOfStockProducts.map((item) => item.variantId?.name).filter(Boolean).join(', ')}`,
         duration: 3,
       });
     }
-  }, [outOfStockProducts.length]);
+  }, [outOfStockProducts, notification]);
 
   if (loading) {
     return (
@@ -549,6 +555,7 @@ const WarehouseManagement = () => {
         <Table
           columns={columns}
           dataSource={filteredData}
+          loading={isFetching}
           rowKey="_id"
           expandable={{
             expandedRowRender,

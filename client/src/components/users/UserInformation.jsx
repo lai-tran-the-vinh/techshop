@@ -14,7 +14,7 @@ function UserInformation() {
 
   function renderTrigger() {
     if (loading) {
-      return <Skeleton.Avatar active size={40} shape="circle" />;
+      return <Skeleton.Avatar active size={44} shape="circle" />;
     }
 
     if (user?.avatar && !imgError) {
@@ -23,14 +23,14 @@ function UserInformation() {
           src={user.avatar}
           alt={user?.name || 'Tài khoản'}
           onError={() => setImgError(true)}
-          className="w-[40px] h-[40px] rounded-full object-cover ring-2 ring-white/30 hover:ring-white/70 transition-all"
+          className="w-[44px] h-[44px] rounded-full object-cover block ring-2 ring-white/30 hover:ring-white/70 transition-all"
         />
       );
     }
 
     return (
-      <span className="w-[40px] h-[40px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white inline-flex items-center justify-center transition-colors">
-        <IoPerson size={18} />
+      <span className="w-[44px] h-[44px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white flex items-center justify-center leading-none transition-colors">
+        <IoPerson size={19} />
       </span>
     );
   }
@@ -57,7 +57,7 @@ function UserInformation() {
 
   return (
     <Dropdown menu={{ items }} placement="bottomRight">
-      <div className="inline-flex items-center cursor-pointer">
+      <div className="flex items-center cursor-pointer leading-none">
         {renderTrigger()}
       </div>
     </Dropdown>

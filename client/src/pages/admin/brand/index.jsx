@@ -42,15 +42,17 @@ import {
 import useMessage from '@/hooks/useMessage';
 import TextArea from 'antd/es/input/TextArea';
 import Files from '@/services/files';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text, Paragraph } = Typography;
 
 const BrandManagement = () => {
   const [form] = Form.useForm();
-  const [brands, setBrands] = useState([]);
+  const queryClient = useQueryClient();
   const [openModal, setOpenModal] = useState(false);
   const [dataInit, setDataInit] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
@@ -62,53 +64,61 @@ const BrandManagement = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
 
-  useEffect(() => {
-    fetchBrands();
-  }, []);
+  const {
+    data: brands = [],
+    isPending,
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.admin.brands,
+    queryFn: async () => {
+      const response = await callFetchBrands();
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = isPending || submitting;
 
   useEffect(() => {
     document.title = 'Quản lý thương hiệu';
   }, []);
 
-  const fetchBrands = async () => {
-    setLoading(true);
-    try {
-      const response = await callFetchBrands();
-      setBrands(response.data.data);
-    } catch (error) {
-      console.error('Error fetching brands:', error);
-      error('Failed to load brands');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (isError) {
+      error('Không thể tải danh sách thương hiệu');
     }
+  }, [isError]);
+
+  const invalidateBrands = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.admin.brands });
   };
 
   const handleBulkDelete = async () => {
     try {
+      setSubmitting(true);
       await Promise.all(selectedRowKeys.map((id) => callDeleteBrand(id)));
       success(`Đã xóa ${selectedRowKeys.length} thương hiệu thành công`);
       setSelectedRowKeys([]);
       setSelectedRows([]);
       setOpenModalDelete(false);
-
-      fetchBrands();
-    } catch (error) {
-      console.error('Failed to delete brands:', error);
+      await invalidateBrands();
+    } catch (err) {
+      console.error('Failed to delete brands:', err);
       error('Xóa thất bại');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const reloadTable = async () => {
-    setLoading(true);
     try {
-      const response = await callFetchBrands();
-      setBrands(response.data.data);
-      message.success('Brands refreshed successfully');
-    } catch (error) {
-      console.error('Failed to reload brands:', error);
-      error('Failed to refresh brands');
-    } finally {
-      setLoading(false);
+      await refetch();
+      message.success('Đã làm mới danh sách thương hiệu');
+    } catch (err) {
+      console.error('Failed to reload brands:', err);
+      error('Làm mới thất bại');
     }
   };
   useEffect(() => {
@@ -232,7 +242,7 @@ const BrandManagement = () => {
     }
   };
   const handleSubmit = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       let logoUrl = '';
@@ -264,12 +274,12 @@ const BrandManagement = () => {
       }
 
       handleCancel();
-      reloadTable();
-    } catch (error) {
-      console.error('Failed to save brand:', message.error);
+      await invalidateBrands();
+    } catch (err) {
+      console.error('Failed to save brand:', err);
       error('Lưu thương hiệu thất bại');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -424,7 +434,7 @@ const BrandManagement = () => {
               <Button
                 icon={<ReloadOutlined />}
                 onClick={reloadTable}
-                loading={loading}
+                loading={isFetching}
               >
                 Làm mới
               </Button>

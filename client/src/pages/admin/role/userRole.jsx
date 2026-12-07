@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -47,93 +48,76 @@ import useMessage from '@/hooks/useMessage';
 import { useAppContext } from '@/contexts';
 import Branchs from '@/services/branches';
 import UserService from '@/services/users';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 
 const UserRoleManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [addUserForm] = Form.useForm();
-  const [users, setUsers] = useState([]);
-  const [allUsers, setAllUsers] = useState([]); // Tất cả người dùng
-  const [roles, setRoles] = useState([]);
   const [openModal, setOpenModal] = useState(false);
   const [openAddUserModal, setOpenAddUserModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const [branches, setBranches] = useState(null);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewUser, setPreviewUser] = useState(null);
 
   const [filters, setFilters] = useState({
     role: '',
   });
-  const { message, permission } = useAppContext();
+  const { message } = useAppContext();
 
-  useEffect(() => {
-    fetchUsers();
-    fetchAllUsers();
-    fetchRoles();
-    fetchBranches();
-  }, []);
-
-  const fetchUsers = async () => {
-    setLoading(true);
-    try {
+  const {
+    data: users = [],
+    isLoading: usersLoading,
+    isFetching: usersFetching,
+    refetch: refetchUsers,
+  } = useQuery({
+    queryKey: queryKeys.admin.users({ hasPermission: true }),
+    queryFn: async () => {
       const response = await UserService.getUserHasPermission();
-      setUsers(response.data.data);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  // Fetch tất cả người dùng (bao gồm cả những người chưa có quyền)
-  const fetchAllUsers = async () => {
-    setLoading(true);
-    try {
-      const response = await callFetchUsers(); // API để lấy tất cả user
-      setAllUsers(response.data.data);
-    } catch (error) {
-      console.error('Error fetching all users:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: allUsers = [], refetch: refetchAllUsers } = useQuery({
+    queryKey: queryKeys.admin.users(),
+    queryFn: async () => {
+      const response = await callFetchUsers();
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchBranches = async () => {
-    setLoading(true);
-    try {
+  const { data: branches = [] } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
       const response = await Branchs.getAll();
-      setBranches(response.data.data);
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchRoles = async () => {
-    try {
+  const { data: roles = [], refetch: refetchRoles } = useQuery({
+    queryKey: queryKeys.admin.roles,
+    queryFn: async () => {
       const response = await callFetchRoles();
-      setRoles(response.data.data);
-    } catch (error) {
-      console.error('Error fetching roles:', error);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = usersLoading || usersFetching;
 
   const reloadTable = async () => {
-    setLoading(true);
     try {
-      await Promise.all([fetchUsers(), fetchAllUsers(), fetchRoles()]);
+      await Promise.all([refetchUsers(), refetchAllUsers(), refetchRoles()]);
     } catch (error) {
       console.error('Failed to reload data:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -266,7 +250,7 @@ const UserRoleManagement = () => {
   ];
 
   const handleSubmit = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       await callUpdateRoleUser({
         userId: values.userId,
@@ -275,13 +259,14 @@ const UserRoleManagement = () => {
       });
 
       message.success('Gán vai trò cho người dùng thành công');
-      reloadTable();
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersPrefix });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
       handleCancel();
     } catch (error) {
       console.error('Failed to update user role:', error);
       message.error('Gán vai trò thất bại');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -290,7 +275,7 @@ const UserRoleManagement = () => {
   }, []);
 
   const handleAddUser = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       await callUpdateRoleUser({
         userId: values.userId,
@@ -299,13 +284,14 @@ const UserRoleManagement = () => {
       });
 
       message.success('Thêm người dùng và gán vai trò thành công');
-      reloadTable();
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersPrefix });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
       handleCancelAddUser();
     } catch (error) {
       console.error('Failed to add user:', error);
       message.error('Thêm người dùng thất bại');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -497,7 +483,7 @@ const UserRoleManagement = () => {
           <Button
             key="submit"
             type="primary"
-            loading={loading}
+            loading={submitting}
             onClick={() => form.submit()}
           >
             Cập nhật vai trò
@@ -632,7 +618,7 @@ const UserRoleManagement = () => {
           <Button
             key="submit"
             type="primary"
-            loading={loading}
+            loading={submitting}
             onClick={() => addUserForm.submit()}
           >
             Thêm và gán vai trò

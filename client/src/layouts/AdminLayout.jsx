@@ -25,6 +25,8 @@ import {
 import '@styles/admin-layout.css';
 import { useEffect, useMemo, useState } from 'react';
 import { callLogout } from '@/services/apis';
+import { clearUserQueries } from '@/lib/queryClient';
+import { clearAllPageStates } from '@/utils/pageState';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
 import { UserAvatar } from '@/components/app';
@@ -306,6 +308,8 @@ function AdminLayout() {
   const handleLogout = async () => {
     await callLogout();
     localStorage.removeItem('access_token');
+    clearUserQueries();
+    clearAllPageStates();
     message.success('Đăng xuất thành công');
     navigate('/');
   };

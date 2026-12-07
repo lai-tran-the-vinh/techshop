@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useMessage from '@/hooks/useMessage';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import {
   Card,
   Form,
@@ -54,6 +56,7 @@ const { Text, Title } = Typography;
 const { Option } = Select;
 
 const WarehouseOutbound = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [filters, setFilters] = useState({
     branch: '',
@@ -62,16 +65,12 @@ const WarehouseOutbound = () => {
   });
   const { message, notification, permissions } = useAppContext();
   const [loading, setLoading] = useState(false);
-  const [branches, setBranches] = useState([]);
-  const [inventories, setInventories] = useState([]);
   const [outboundItems, setOutboundItems] = useState([]);
-  const [outboundHistory, setOutboundHistory] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedInventory, setSelectedInventory] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [previewData, setPreviewData] = useState(null);
-  const [pageLoading, setPageLoading] = useState(true);
   const [detailDrawerVisible, setDetailDrawerVisible] = useState(false);
   const [selectedOutboundDetail, setSelectedOutboundDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -79,57 +78,56 @@ const WarehouseOutbound = () => {
 
   const { RangePicker } = DatePicker;
 
-  const fetchInventories = async () => {
-    try {
-      const response = await callFetchInventories();
-      setInventories(response.data.data);
-    } catch (err) {
-      console.error('Error fetching inventories:', err);
-      notification.error({
-        message: 'Lỗi tải dữ liệu kho',
-        description: `Lỗi: ${err.response?.data?.message || err.message}`,
-        duration: 4.5,
-      });
-    }
-  };
-
   useEffect(() => {
     document.title = 'Xuất kho';
   }, []);
 
-  const fetchBranches = async () => {
-    try {
-      const response = await callFetchBranches();
-      setBranches(response.data.data);
-    } catch (err) {
-      console.error('Error fetching branches:', err);
-      notification.error({
-        message: 'Lỗi tải dữ liệu chi nhánh',
-        description: `Lỗi: ${err.response?.data?.message || err.message}`,
-        duration: 4.5,
-      });
-    }
-  };
+  const { data: inventories = [], isLoading: inventoriesLoading } = useQuery({
+    queryKey: queryKeys.admin.warehouses('all'),
+    queryFn: async () => {
+      const response = await callFetchInventories();
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchOutboundHistory = async () => {
-    try {
+  const { data: branches = [], isLoading: branchesLoading } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
+      const response = await callFetchBranches();
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const {
+    data: outboundHistory = [],
+    isLoading: historyLoading,
+    isFetching: historyFetching,
+    refetch: refetchHistory,
+  } = useQuery({
+    queryKey: queryKeys.admin.warehouseMovements('export'),
+    queryFn: async () => {
       const response = await callFetchOutboundHistory();
-      setOutboundHistory(response.data.data);
-    } catch (error) {
-      console.error('Error fetching outbound history:', error);
-      notification.error({
-        message: 'Lỗi tải dữ liệu lịch sử xuất kho',
-        description: `Lỗi: ${error.response?.data?.message || error.message}`,
-        duration: 4.5,
-      });
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const pageLoading = inventoriesLoading || branchesLoading || historyLoading;
 
   const fetchOutboundDetail = async (OutboundId) => {
     setDetailLoading(true);
     try {
-      const response = await callFetchDetailOutbound(OutboundId);
-      setSelectedOutboundDetail(response.data.data);
+      const detail = await queryClient.fetchQuery({
+        queryKey: ['admin', 'warehouse-movement-detail', 'export', OutboundId],
+        queryFn: async () => {
+          const response = await callFetchDetailOutbound(OutboundId);
+          return response?.data?.data;
+        },
+        staleTime: STALE_TIME.ADMIN,
+      });
+      setSelectedOutboundDetail(detail);
       setDetailDrawerVisible(true);
     } catch (error) {
       console.error('Error fetching outbound detail:', error);
@@ -142,25 +140,6 @@ const WarehouseOutbound = () => {
       setDetailLoading(false);
     }
   };
-
-  useEffect(() => {
-    const loadAllData = async () => {
-      setPageLoading(true);
-      try {
-        await Promise.all([
-          fetchInventories(),
-          fetchBranches(),
-          fetchOutboundHistory(),
-        ]);
-      } catch (error) {
-        message.error('Có lỗi xảy ra khi tải dữ liệu');
-      } finally {
-        setPageLoading(false);
-      }
-    };
-
-    loadAllData();
-  }, []);
 
   // Lấy danh sách inventory theo chi nhánh đã chọn
   const getFilteredInventories = () => {
@@ -488,7 +467,16 @@ const WarehouseOutbound = () => {
       setSelectedInventory(null);
       setSelectedVariant(null);
       setIsModalVisible(false);
-      await Promise.all([fetchInventories(), fetchOutboundHistory()]);
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.warehouseMovementsPrefix('export'),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.warehousesPrefix,
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.dashboardPrefix,
+      });
+      queryClient.invalidateQueries({ queryKey: ['stock'] });
     } catch (error) {
       console.error('Error exporting inventory:', error);
       notification.error({
@@ -1124,13 +1112,15 @@ const WarehouseOutbound = () => {
                 <Col xs={{ span: 8, order: 3 }} md={{ span: 3, order: 4 }}>
                   <Button
                     icon={<ReloadOutlined />}
-                    onClick={() =>
+                    loading={historyFetching}
+                    onClick={() => {
                       setFilters({
                         branch: '',
                         searchText: '',
                         dateRange: null,
-                      })
-                    }
+                      });
+                      refetchHistory();
+                    }}
                     title="Làm mới bộ lọc"
                     style={{ width: '100%' }}
                   >
@@ -1145,6 +1135,7 @@ const WarehouseOutbound = () => {
           <Table
             columns={historyColumns}
             dataSource={filteredOutbound}
+            loading={historyFetching}
             rowKey="_id"
             pagination={{
               pageSize: 10,

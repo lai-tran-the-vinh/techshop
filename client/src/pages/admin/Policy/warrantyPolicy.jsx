@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -29,48 +30,50 @@ import {
 import Policy from '@/services/policy';
 import { formatCurrency } from '@/helpers';
 import { callFetchCategories } from '@/services/apis';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
 const { Option } = Select;
 
 const WarrantyPolicyManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [searchForm] = Form.useForm();
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [searchText, setSearchText] = useState('');
-  const [warrantyPolicy, setWarrantyPolicy] = useState([]);
-  const [categories, setCategories] = useState([]);
 
-  const fetchWarrantyPolicies = async () => {
-    try {
+  const {
+    data: warrantyPolicy = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.admin.warranties,
+    queryFn: async () => {
       const res = await Policy.getAllWarranties();
-      setWarrantyPolicy(res.data.data);
-      setLoading(false);
-    } catch (error) {
-      setLoading(false);
-      message.error('Lỗi khi tải dữ liệu');
-    }
-  };
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchCategories = async () => {
-    try {
+  const { data: categories = [] } = useQuery({
+    queryKey: queryKeys.admin.categories,
+    queryFn: async () => {
       const res = await callFetchCategories();
-      if (res && res.data) {
-        setCategories(res.data.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch categories:', error);
-    }
-  };
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  useEffect(() => {
-    fetchWarrantyPolicies();
-    fetchCategories();
-  }, []);
+  const loading = isLoading || isFetching || submitting;
+
+  const invalidateWarranties = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.warranties });
+    queryClient.invalidateQueries({ queryKey: ['warranties'] });
+  };
 
   useEffect(() => {
     document.title = 'Quản lý chính sách bảo hành';
@@ -95,20 +98,20 @@ const WarrantyPolicyManagement = () => {
   };
 
   const handleDelete = async (id) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       await Policy.deleteWarranties(id);
       message.success('Xóa thành công');
-      reloadTable();
+      invalidateWarranties();
     } catch (error) {
       message.error('Lỗi khi xóa');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   const handleSubmit = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       const formData = {
         ...values,
@@ -117,31 +120,21 @@ const WarrantyPolicyManagement = () => {
       if (editingRecord) {
         await Policy.updateWarranties(editingRecord._id, formData);
         message.success('Cập nhật thành công');
-        setLoading(false);
       } else {
         await Policy.createWarranties(formData);
         message.success('Thêm mới thành công');
-        setLoading(false);
       }
       setIsModalOpen(false);
       form.resetFields();
-      reloadTable();
+      invalidateWarranties();
     } catch (error) {
       message.error('Lỗi khi lưu dữ liệu');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
-  const reloadTable = async () => {
-    setLoading(true);
-    try {
-      const res = await Policy.getAllWarranties();
-      setWarrantyPolicy(res.data.data);
-      setLoading(false);
-    } catch (error) {
-      setLoading(false);
-      message.error('Lỗi khi tải dữ liệu');
-    }
+  const reloadTable = () => {
+    refetch();
   };
   const handleSearch = (values) => {
     setSearchText(values.search || '');
@@ -149,8 +142,8 @@ const WarrantyPolicyManagement = () => {
 
   const filteredData = warrantyPolicy.filter(
     (item) =>
-      item.name.toLowerCase().includes(searchText.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchText.toLowerCase()),
+      (item.name || '').toLowerCase().includes(searchText.toLowerCase()) ||
+      (item.description || '').toLowerCase().includes(searchText.toLowerCase()),
   );
 
   const columns = [
@@ -241,19 +234,6 @@ const WarrantyPolicyManagement = () => {
       ),
     },
   ];
-
-  const stats = {
-    total: data.length,
-    free: data.filter((item) => item.price === 0).length,
-    paid: data.filter((item) => item.price > 0).length,
-    avgDuration:
-      data.length > 0
-        ? Math.round(
-            data.reduce((sum, item) => sum + item.durationMonths, 0) /
-              data.length,
-          )
-        : 0,
-  };
 
   return (
     <div className="p-6  min-h-screen">
@@ -438,7 +418,7 @@ const WarrantyPolicyManagement = () => {
 
             <div className="flex justify-end space-x-2 mt-6">
               <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
-              <Button type="primary" htmlType="submit" loading={loading}>
+              <Button type="primary" htmlType="submit" loading={submitting}>
                 {editingRecord ? 'Cập nhật' : 'Thêm mới'}
               </Button>
             </div>

@@ -30,6 +30,8 @@ import {
 
 import ModalBanner from '@/components/admin/banner/modalBanner';
 import { callDeleteBanners, callFetchBanners } from '@/services/apis';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import dayjs from 'dayjs';
 
 const { Title } = Typography;
@@ -64,34 +66,46 @@ export const BannerPositionLabels = {
 };
 
 const BannerManagement = () => {
-  const [banners, setBanners] = useState([]);
+  const queryClient = useQueryClient();
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [openModal, setOpenModal] = useState(false);
   const [dataInit, setDataInit] = useState(null);
   const [openModalDelete, setOpenModalDelete] = useState(false);
 
-  const fetchBanners = async () => {
-    try {
-      setLoading(true);
+  const {
+    data: banners = [],
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: queryKeys.admin.banners,
+    queryFn: async () => {
       const res = await callFetchBanners();
-      setBanners(res.data.data);
-    } catch (err) {
-      message.error('Lỗi khi tải banner');
-    } finally {
-      setLoading(false);
-    }
-  };
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = isPending || deleting;
 
   useEffect(() => {
     document.title = 'Quản lý banner';
   }, []);
 
   useEffect(() => {
-    fetchBanners();
-  }, []);
+    if (isError) {
+      message.error('Lỗi khi tải banner');
+    }
+  }, [isError]);
+
+  const reloadBanners = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.banners }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.homeBanners }),
+    ]);
+  };
 
   const filteredData = banners.filter((item) =>
     item.title?.toLowerCase().includes(searchText.toLowerCase()),
@@ -99,17 +113,18 @@ const BannerManagement = () => {
 
   const handleBulkDelete = async () => {
     try {
-      setLoading(true);
+      setDeleting(true);
       await Promise.all(selectedRowKeys.map((id) => callDeleteBanners(id)));
-      setLoading(false);
       message.success(`Đã xóa ${selectedRowKeys.length} banner thành công`);
       setSelectedRowKeys([]);
       setSelectedRows([]);
       setOpenModalDelete(false);
-      reloadTable();
+      await reloadBanners();
     } catch (error) {
       console.error('Failed to delete :', error);
       message.error('Xóa thất bại');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -334,7 +349,7 @@ const BannerManagement = () => {
       <ModalBanner
         openModal={openModal}
         setOpenModal={setOpenModal}
-        reloadTable={fetchBanners}
+        reloadTable={reloadBanners}
         dataInit={dataInit}
         setDataInit={setDataInit}
       />

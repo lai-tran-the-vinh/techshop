@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 import {
   callCreateOrder,
@@ -65,100 +67,66 @@ const PAYMENT_STATUS_OPTIONS = [
 ];
 
 const useOrderData = () => {
-  const [orders, setOrders] = useState([]);
-  const [branches, setBranches] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [productsInInventory, setProductsInInventory] = useState([]);
-  const [loading, setLoading] = useState(false);
   const { user } = useAppContext();
-
-  const fetchOrders = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await callFetchOrders();
-      setOrders(res.data.data);
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
-      notification.error({
-        message: 'Lỗi tải dữ liệu đơn hàng',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
     document.title = 'Quản lý đơn hàng';
   }, []);
 
-  const fetchProducts = useCallback(async () => {
-    try {
-      const res = await callFetchProducts();
-      setProducts(res.data.data.result);
-    } catch (error) {
-      notification.error({
-        message: 'Lỗi tải dữ liệu sản phẩm',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-      console.error('Failed to fetch products:', error);
-    }
-  }, []);
+  const {
+    data: orders = [],
+    isLoading: ordersLoading,
+    isFetching: ordersFetching,
+  } = useQuery({
+    queryKey: queryKeys.admin.orders(),
+    queryFn: async () => {
+      const res = await callFetchOrders();
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchBranches = useCallback(async () => {
-    try {
+  const { data: branches = [], isLoading: branchesLoading } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
       const res = await callFetchBranches();
-      setBranches(res.data.data);
-    } catch (error) {
-      notification.error({
-        message: 'Lỗi tải dữ liệu chi nhánh',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-      console.error('Failed to fetch branches:', error);
-    }
-  }, []);
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchProductsInInventory = useCallback(async () => {
-    try {
+  const { data: products = [] } = useQuery({
+    queryKey: queryKeys.admin.products({ all: true }),
+    queryFn: async () => {
+      const res = await callFetchProducts();
+      return res?.data?.data?.result || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const { data: allInventory = [] } = useQuery({
+    queryKey: queryKeys.admin.warehouses('all'),
+    queryFn: async () => {
       const res = await Inventory.getAll();
-      const inventory = res.data.data;
-      if (user.branch) {
-        const branchInventory = inventory.filter(
-          (item) => item.branch && item.branch._id === user.branch,
-        );
-        setProductsInInventory(branchInventory);
-      }
-    } catch (error) {
-      notification.error({
-        message: 'Lỗi tải dữ liệu sản phẩm',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-      console.error('Failed to fetch products:', error);
-    }
-  }, []);
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const reloadData = useCallback(async () => {
-    await Promise.all([
-      fetchOrders(),
-      fetchProducts(),
-      fetchBranches(),
-      fetchProductsInInventory(),
-    ]);
-  }, [fetchOrders, fetchProducts, fetchBranches, fetchProductsInInventory]);
+  const productsInInventory = useMemo(() => {
+    if (!user?.branch) return [];
+    return allInventory.filter(
+      (item) => item.branch && item.branch._id === user.branch,
+    );
+  }, [allInventory, user?.branch]);
 
   return {
     orders,
     branches,
     products,
     productsInInventory,
-    loading,
-    setLoading,
-    reloadData,
-    fetchOrders,
+    initialLoading: ordersLoading || branchesLoading,
+    ordersFetching,
   };
 };
 
@@ -410,27 +378,40 @@ const OrderFilters = ({ filters, setFilters, branches, onCreateOrder }) => (
 
 // Main Component
 const OrderManagement = () => {
+  const queryClient = useQueryClient();
   const { user } = useAppContext();
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const {
     orders,
     branches,
     products,
     productsInInventory,
-    loading,
-    setLoading,
-    reloadData,
-    fetchOrders,
+    initialLoading,
+    ordersFetching,
   } = useOrderData();
 
   const { filters, setFilters, filteredOrders } = useOrderFilters(orders);
 
-  useEffect(() => {
-    reloadData();
-  }, [reloadData]);
+  const activeSelectedOrder = useMemo(() => {
+    if (!selectedOrder?._id) return selectedOrder;
+    return orders.find((o) => o._id === selectedOrder._id) || selectedOrder;
+  }, [orders, selectedOrder]);
+
+  const invalidateOrderRelatedCaches = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.ordersPrefix });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.admin.dashboardPrefix,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.admin.warehousesPrefix,
+    });
+    queryClient.invalidateQueries({ queryKey: ['orders'] });
+    queryClient.invalidateQueries({ queryKey: ['stock'] });
+  }, [queryClient]);
 
   const showOrderDetails = useCallback((order) => {
     setSelectedOrder(order);
@@ -438,7 +419,7 @@ const OrderManagement = () => {
   }, []);
 
   const handleCreateOrderSubmit = async (orderData) => {
-    setLoading(true);
+    setSubmitting(true);
 
     const submitData = {
       buyer: {
@@ -475,7 +456,7 @@ const OrderManagement = () => {
         duration: 4.5,
       });
 
-      await fetchOrders();
+      invalidateOrderRelatedCaches();
     } catch (err) {
       console.error('Create order error:', err);
 
@@ -496,15 +477,15 @@ const OrderManagement = () => {
         });
       }
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   const handleUpdateOrder = async (orderId, data) => {
     try {
-      setLoading(true);
+      setSubmitting(true);
       await callUpdateOrder(orderId, data);
-      await fetchOrders();
+      invalidateOrderRelatedCaches();
 
       notification.success({
         message: 'Cập nhật đơn hàng thành công',
@@ -521,15 +502,15 @@ const OrderManagement = () => {
         duration: 4,
       });
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   const handleConfirmReturn = async (status) => {
     try {
-      setLoading(true);
+      setSubmitting(true);
       await Products.confirmReturn(selectedOrder._id, status);
-      await fetchOrders();
+      invalidateOrderRelatedCaches();
 
       notification.success({
         message: 'Cập nhật đơn hàng thành công',
@@ -546,7 +527,7 @@ const OrderManagement = () => {
         duration: 4,
       });
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -703,7 +684,7 @@ const OrderManagement = () => {
     },
   ];
 
-  if (loading) {
+  if (initialLoading) {
     return (
       <div className="w-full h-[calc(100vh-60px)] flex justify-center items-center bg-white">
         <Spin size="large" />
@@ -735,6 +716,7 @@ const OrderManagement = () => {
         <Table
           columns={columns}
           dataSource={filteredOrders}
+          loading={ordersFetching}
           rowKey="_id"
           pagination={{
             pageSize: 10,
@@ -754,17 +736,17 @@ const OrderManagement = () => {
       <OrderDetailsModal
         visible={isModalVisible}
         onCancel={() => setIsModalVisible(false)}
-        order={selectedOrder}
+        order={activeSelectedOrder}
         onUpdate={handleUpdateOrder}
         onConfirmReturn={handleConfirmReturn}
-        loading={loading}
+        loading={submitting}
       />
 
       <CreateOrderModal
         visible={isCreateModalVisible}
         onCancel={() => setIsCreateModalVisible(false)}
         onSubmit={handleCreateOrderSubmit}
-        loading={loading}
+        loading={submitting}
         products={products}
         branches={branches}
         productsInInventory={productsInInventory}

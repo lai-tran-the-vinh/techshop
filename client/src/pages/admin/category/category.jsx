@@ -27,15 +27,17 @@ import {
 } from '@ant-design/icons';
 import { callDeleteCategory, callFetchCategories } from '@/services/apis';
 import ModalCategory from '@/components/admin/category';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text } = Typography;
 const { Search } = Input;
 
 const CategoryManagement = () => {
-  const [categories, setCategories] = useState([]);
+  const queryClient = useQueryClient();
   const [openModal, setOpenModal] = useState(false);
   const [dataInit, setDataInit] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
@@ -45,48 +47,49 @@ const CategoryManagement = () => {
     document.title = 'Quản lý danh mục';
   }, []);
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
-    setLoading(true);
-    try {
+  const {
+    data: categories = [],
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: queryKeys.admin.categories,
+    queryFn: async () => {
       const response = await callFetchCategories();
-      setCategories(response.data.data);
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-      message.error('Failed to load categories');
-    } finally {
-      setLoading(false);
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  useEffect(() => {
+    if (isError) {
+      message.error('Không thể tải danh sách danh mục');
     }
+  }, [isError]);
+
+  const loading = isPending || deleting;
+
+  const reloadTable = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.homeCategories }),
+      queryClient.invalidateQueries({ queryKey: ['category'] }),
+    ]);
   };
 
   const handleBulkDelete = async () => {
     try {
+      setDeleting(true);
       await Promise.all(selectedRowKeys.map((id) => callDeleteCategory(id)));
       message.success(`Đã xóa ${selectedRowKeys.length} danh mục thành công`);
       setSelectedRowKeys([]);
       setSelectedRows([]);
       setOpenModalDelete(false);
-      fetchCategories();
+      await reloadTable();
     } catch (error) {
       console.error('Failed to delete categories:', error);
       message.error('Xóa thất bại');
-    }
-  };
-
-  const reloadTable = async () => {
-    setLoading(true);
-    try {
-      const response = await callFetchCategories();
-      setCategories(response.data.data);
-      message.success('Categories refreshed successfully');
-    } catch (error) {
-      console.error('Failed to reload categories:', error);
-      message.error('Failed to refresh categories');
     } finally {
-      setLoading(false);
+      setDeleting(false);
     }
   };
 

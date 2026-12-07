@@ -3,7 +3,6 @@ import { Modal, Form, Input, message, Upload } from 'antd';
 import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   callCreateBrand,
-  callFetchBrands,
   callUpdateBrand,
 } from '@/services/apis';
 import Files from '@/services/files';
@@ -11,22 +10,9 @@ import Files from '@/services/files';
 const ModalBrand = (props) => {
   const { setOpenModal, reloadTable, dataInit, setDataInit, visible } = props;
   const [form] = Form.useForm();
-  const [, setBrands] = useState([]);
   const [loadingUpload] = useState(false);
   const [logoImage, setLogoImage] = useState([]);
   const [imagesDelete, setImagesDelete] = useState([]);
-
-  useEffect(() => {
-    const fetchBrands = async () => {
-      try {
-        const response = await callFetchBrands();
-        setBrands(response.data.data.result);
-      } catch (error) {
-        console.error('Error fetching brands:', error);
-      }
-    };
-    fetchBrands();
-  }, []);
 
   const handleReset = () => {
     form.resetFields();

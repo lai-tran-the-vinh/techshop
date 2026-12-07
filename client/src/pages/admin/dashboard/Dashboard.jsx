@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
   Card,
   Row,
@@ -39,6 +40,7 @@ import dayjs from 'dayjs';
 import axiosInstance from '@/services/apis';
 import { formatCurrency } from '@/helpers';
 import Branchs from '@/services/branches';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -71,46 +73,11 @@ const BRANCH_COLORS = [
 ];
 
 const Dashboard = () => {
-  const [allStats, setAllStats] = useState({
-    daily: null,
-    weekly: null,
-    monthly: null,
-    yearly: null,
-  });
-  const [allComparison, setAllComparison] = useState({
-    daily: null,
-    weekly: null,
-    monthly: null,
-    yearly: null,
-  });
-  const [allHistorical, setAllHistorical] = useState({
-    daily: [],
-    weekly: [],
-    monthly: [],
-    yearly: [],
-  });
-
-  const [allBranchData, setAllBranchData] = useState({
-    daily: [],
-    weekly: [],
-    monthly: [],
-    yearly: [],
-  });
-
   const [selectedPeriod, setSelectedPeriod] = useState('daily');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [dateRange, setDateRange] = useState(null);
-  const [branch, setBranch] = useState(null);
 
   // Thêm state cho date range filter
   const [chartDateRange, setChartDateRange] = useState(null);
-  const [showDateFilter, setShowDateFilter] = useState(false);
-
-  const currentStats = allStats[selectedPeriod];
-  const comparisonData = allComparison[selectedPeriod];
-  const historicalData = allHistorical[selectedPeriod];
-  const currentBranchData = allBranchData[selectedPeriod];
 
   useEffect(() => {
     document.title = 'Dashboard';
@@ -181,70 +148,80 @@ const Dashboard = () => {
     }
   };
 
-  const fetchBranch = async () => {
-    try {
+  const { data: branch = [] } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
       const response = await Branchs.getAll();
-      setBranch(response.data.data);
-    } catch (error) {
-      console.error(`Error fetching branches:`, error);
-      return [];
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  useEffect(() => {
-    fetchBranch();
-    const loadAllDashboardData = async () => {
-      setLoading(true);
-      setError(null);
+  const rangeKey = useMemo(() => {
+    const d = dateRange?.[0] ? dateRange[0].format('YYYY-MM-DD') : '';
+    const s = chartDateRange?.[0] ? chartDateRange[0].format('YYYY-MM-DD') : '';
+    const e = chartDateRange?.[1] ? chartDateRange[1].format('YYYY-MM-DD') : '';
+    return `${d}|${s}|${e}`;
+  }, [dateRange, chartDateRange]);
 
-      try {
-        const periods = ['daily', 'weekly', 'monthly', 'yearly'];
+  const {
+    data: dashboardData,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.admin.dashboard('all', 'all', rangeKey),
+    queryFn: async () => {
+      const periods = ['daily', 'weekly', 'monthly', 'yearly'];
+      const startDate = chartDateRange?.[0];
+      const endDate = chartDateRange?.[1];
 
-        // Sử dụng chartDateRange cho historical data nếu có
-        const startDate = chartDateRange?.[0];
-        const endDate = chartDateRange?.[1];
+      const [statsResults, comparisonResults, historicalResults] =
+        await Promise.all([
+          Promise.all(periods.map((period) => fetchStats(period))),
+          Promise.all(
+            periods.map((period) =>
+              fetchStatsWithComparison(period, dateRange?.[0]),
+            ),
+          ),
+          Promise.all(
+            periods.map((period) =>
+              fetchHistoricalData(period, startDate, endDate),
+            ),
+          ),
+        ]);
 
-        const statsPromises = periods.map((period) => fetchStats(period));
-        const comparisonPromises = periods.map((period) =>
-          fetchStatsWithComparison(period, dateRange?.[0]),
-        );
-        const historicalPromises = periods.map((period) =>
-          fetchHistoricalData(period, startDate, endDate),
-        );
+      const newAllStats = {};
+      const newAllComparison = {};
+      const newAllHistorical = {};
+      const newAllBranchData = {};
 
-        const [statsResults, comparisonResults, historicalResults] =
-          await Promise.all([
-            Promise.all(statsPromises),
-            Promise.all(comparisonPromises),
-            Promise.all(historicalPromises),
-          ]);
+      periods.forEach((period, index) => {
+        newAllStats[period] = statsResults[index];
+        newAllBranchData[period] = historicalResults[index];
+        newAllComparison[period] = comparisonResults[index];
+        newAllHistorical[period] = historicalResults[index];
+      });
 
-        const newAllStats = {};
-        const newAllComparison = {};
-        const newAllHistorical = {};
-        const newAllBranchData = {};
+      return {
+        allStats: newAllStats,
+        allComparison: newAllComparison,
+        allHistorical: newAllHistorical,
+        allBranchData: newAllBranchData,
+      };
+    },
+    staleTime: STALE_TIME.ADMIN,
+    placeholderData: keepPreviousData,
+  });
 
-        periods.forEach((period, index) => {
-          newAllStats[period] = statsResults[index];
-          newAllBranchData[period] = historicalResults[index];
-          newAllComparison[period] = comparisonResults[index];
-          newAllHistorical[period] = historicalResults[index];
-        });
-
-        setAllStats(newAllStats);
-        setAllComparison(newAllComparison);
-        setAllHistorical(newAllHistorical);
-        setAllBranchData(newAllBranchData);
-      } catch (err) {
-        console.error('Dashboard error:', err);
-        setError(err.message || 'Đã xảy ra lỗi khi tải dữ liệu');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadAllDashboardData();
-  }, [dateRange, chartDateRange]); // Thêm chartDateRange vào dependency
+  const error = queryError
+    ? queryError.message || 'Đã xảy ra lỗi khi tải dữ liệu'
+    : null;
+  const currentStats = dashboardData?.allStats?.[selectedPeriod] || null;
+  const comparisonData = dashboardData?.allComparison?.[selectedPeriod] || null;
+  const historicalData = dashboardData?.allHistorical?.[selectedPeriod] || [];
+  const currentBranchData =
+    dashboardData?.allBranchData?.[selectedPeriod] || [];
 
   const handlePeriodChange = (value) => {
     setSelectedPeriod(value);
@@ -285,7 +262,8 @@ const Dashboard = () => {
   };
 
   const BranchOverview = () => {
-    const [selectedBranch, setSelectedBranch] = useState(branch?.[0]?._id);
+    const [selectedBranch, setSelectedBranch] = useState(null);
+    const activeBranch = selectedBranch ?? branch?.[0]?._id;
 
     const branchStats = currentBranchData || [];
 
@@ -293,11 +271,11 @@ const Dashboard = () => {
       let data = Object.values(branchStats);
       data = data.filter((b) =>
         b?.branchOverview?.branchStats?.some(
-          (bs) => bs.branchId === selectedBranch,
+          (bs) => bs.branchId === activeBranch,
         ),
       );
       return data;
-    }, [branchStats, selectedBranch]);
+    }, [branchStats, activeBranch]);
 
     const branchChartData = useMemo(() => {
       return filteredBranchStats?.flatMap((branch, index) => {
@@ -310,11 +288,11 @@ const Dashboard = () => {
         );
 
         const branchData = branch.branchOverview?.branchStats.find(
-          (bs) => bs.branchId === selectedBranch,
+          (bs) => bs.branchId === activeBranch,
         );
 
         return {
-          branchId: selectedBranch,
+          branchId: activeBranch,
           branchName: branchData?.branchName,
           profitBranch: branchData?.totalProfit || 0,
           totalRevenueBranch: branchData?.totalRevenue,
@@ -323,7 +301,7 @@ const Dashboard = () => {
           color: BRANCH_COLORS[index % BRANCH_COLORS.length],
         };
       });
-    }, [filteredBranchStats, selectedBranch, selectedPeriod]);
+    }, [filteredBranchStats, activeBranch, selectedPeriod]);
 
     const pieChartData = useMemo(() => {
       if (!filteredBranchStats) return [];
@@ -374,7 +352,7 @@ const Dashboard = () => {
                 <Select
                   size="middle"
                   style={{ width: 250 }}
-                  value={selectedBranch}
+                  value={activeBranch}
                   onChange={(value) => setSelectedBranch(value)}
                   placeholder="Chọn chi nhánh"
                 >
@@ -788,7 +766,7 @@ const Dashboard = () => {
           style={{ borderRadius: '8px' }}
           action={
             <Space>
-              <a onClick={() => window.location.reload()}>Thử lại</a>
+              <a onClick={() => refetch()}>Thử lại</a>
             </Space>
           }
         />

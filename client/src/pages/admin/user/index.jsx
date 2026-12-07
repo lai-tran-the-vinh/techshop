@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useMemo,
 } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -44,28 +45,22 @@ import {
   PhoneOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
-import {
-  callFetchUsers,
-  callFetchRoles,
-  callFetchBranches,
-} from '@/services/apis';
+import { callFetchUsers } from '@/services/apis';
 
 import { useAppContext } from '@/contexts';
 import Address from '@/services/address';
 import UserService from '@/services/users';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
 
 const UserManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const { message } = useAppContext();
 
   // State management
-  const [users, setUsers] = useState([]);
-  const [roles, setRoles] = useState([]);
-  const [branches, setBranches] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
 
   // Modal states
@@ -84,14 +79,35 @@ const UserManagement = () => {
   const addressDropdownRef = useRef(null);
   const [addressStates, setAddressStates] = useState({
     selectedCommune: {},
-    provinces: [],
     communes: [],
     showAddressDropdown: {},
     activeAddressKey: null,
     selectedPlace: 'Tỉnh/Thành phố',
+    selectedProvince: {},
   });
 
   const places = ['Tỉnh/Thành phố', 'Quận/Huyện'];
+
+  const {
+    data: users = [],
+    isLoading: initialLoading,
+    isFetching: usersFetching,
+    refetch: refetchUsers,
+  } = useQuery({
+    queryKey: queryKeys.admin.users(),
+    queryFn: async () => {
+      const response = await callFetchUsers();
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const { data: provinces = [] } = useQuery({
+    queryKey: queryKeys.provinces,
+    queryFn: async () => (await Address.getAllProvinces()) || [],
+    staleTime: STALE_TIME.PROVINCES,
+    enabled: openModal,
+  });
 
   const filteredUsers = useMemo(() => {
     return users.filter((user) => {
@@ -117,58 +133,23 @@ const UserManagement = () => {
   }, [users, filters, searchText]);
 
   useEffect(() => {
-    document.title = 'Quản lý  người dùng';
+    document.title = 'Quản lý người dùng';
   }, []);
-
-  const fetchUsers = useCallback(async () => {
-    try {
-      const response = await callFetchUsers();
-      setUsers(response.data.data || []);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-      message.error('Không thể tải danh sách người dùng');
-    }
-  }, [message]);
-
-  const fetchRoles = useCallback(async () => {
-    try {
-      const response = await callFetchRoles();
-      setRoles(response.data.data || []);
-    } catch (error) {
-      console.error('Error fetching roles:', error);
-      message.error('Không thể tải danh sách vai trò');
-    }
-  }, [message]);
-
-  const fetchBranches = useCallback(async () => {
-    try {
-      const response = await callFetchBranches();
-      setBranches(response.data.data || []);
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-      message.error('Không thể tải danh sách chi nhánh');
-    }
-  }, [message]);
-
-  const fetchProvinces = useCallback(async () => {
-    try {
-      const provincesData = await Address.getAllProvinces();
-      setAddressStates((prev) => ({ ...prev, provinces: provincesData }));
-    } catch (error) {
-      message.error('Không thể tải danh sách tỉnh/thành phố');
-    }
-  }, [message]);
 
   const fetchCommunes = useCallback(
     async (provinceCode) => {
       try {
-        const communesData = await Address.getCommunes(provinceCode);
+        const communesData = await queryClient.fetchQuery({
+          queryKey: queryKeys.communes(provinceCode),
+          queryFn: async () => (await Address.getCommunes(provinceCode)) || [],
+          staleTime: STALE_TIME.PROVINCES,
+        });
         setAddressStates((prev) => ({ ...prev, communes: communesData }));
       } catch (error) {
         message.error('Không thể tải danh sách quận/huyện');
       }
     },
-    [message],
+    [message, queryClient],
   );
 
   const handleProvinceSelect = useCallback(
@@ -228,27 +209,6 @@ const UserManagement = () => {
     [form, addressStates.selectedProvince],
   );
 
-  // Initialize data
-  useEffect(() => {
-    const initializeData = async () => {
-      setLoading(true);
-      try {
-        await Promise.all([
-          fetchUsers(),
-          fetchRoles(),
-          fetchBranches(),
-          fetchProvinces(),
-        ]);
-      } catch (error) {
-        console.error('Failed to initialize data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    initializeData();
-  }, [fetchUsers, fetchRoles, fetchBranches, fetchProvinces]);
-
   // Form initialization
   useEffect(() => {
     if (selectedUser) {
@@ -279,63 +239,26 @@ const UserManagement = () => {
       activeAddressKey: null,
       selectedPlace: 'Tỉnh/Thành phố',
       selectedProvince: {},
-      selectedDistrict: {},
-      districts: [],
+      selectedCommune: {},
+      communes: [],
     }));
   }, [selectedUser, form]);
 
   // Event handlers
   const reloadTable = useCallback(async () => {
-    setLoading(true);
     try {
-      await Promise.all([fetchUsers(), fetchRoles(), fetchBranches()]);
+      await refetchUsers();
       message.success('Dữ liệu tải lại thành công!');
     } catch (error) {
       console.error('Failed to reload data:', error);
       message.error('Không thể tải lại dữ liệu');
-    } finally {
-      setLoading(false);
     }
-  }, [fetchUsers, fetchRoles, fetchBranches, message]);
+  }, [refetchUsers, message]);
 
   const handleCreateUser = useCallback(() => {
     setSelectedUser(null);
     setOpenModal(true);
   }, []);
-
-  const handleSubmit = useCallback(
-    async (values) => {
-      setSubmitLoading(true);
-      try {
-        let response;
-        if (!selectedUser) {
-          response = await UserService.create(values);
-          setUsers((prev) => [...prev, response.data.data]);
-          message.success('Tạo người dùng thành công');
-        } else {
-          response = await UserService.update(values);
-          setUsers((prev) =>
-            prev.map((user) =>
-              user._id === selectedUser._id ? response.data.data : user,
-            ),
-          );
-          message.success('Cập nhật người dùng thành công');
-        }
-        handleCancel();
-        await fetchUsers();
-      } catch (error) {
-        console.error('Failed to save user:', error);
-        message.error(
-          selectedUser
-            ? 'Cập nhật người dùng thất bại'
-            : 'Tạo người dùng thất bại',
-        );
-      } finally {
-        setSubmitLoading(false);
-      }
-    },
-    [selectedUser, message, fetchUsers],
-  );
 
   const handleCancel = useCallback(() => {
     form.resetFields();
@@ -351,6 +274,36 @@ const UserManagement = () => {
       communes: [],
     }));
   }, [form]);
+
+  const handleSubmit = useCallback(
+    async (values) => {
+      setSubmitLoading(true);
+      try {
+        if (!selectedUser) {
+          await UserService.create(values);
+          message.success('Tạo người dùng thành công');
+        } else {
+          await UserService.update(values);
+          message.success('Cập nhật người dùng thành công');
+        }
+        handleCancel();
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.usersPrefix,
+        });
+        queryClient.invalidateQueries({ queryKey: ['user'] });
+      } catch (error) {
+        console.error('Failed to save user:', error);
+        message.error(
+          selectedUser
+            ? 'Cập nhật người dùng thất bại'
+            : 'Tạo người dùng thất bại',
+        );
+      } finally {
+        setSubmitLoading(false);
+      }
+    },
+    [selectedUser, message, handleCancel, queryClient],
+  );
 
   // Table columns configuration
   const columns = useMemo(
@@ -456,7 +409,7 @@ const UserManagement = () => {
     [],
   );
 
-  if (loading) {
+  if (initialLoading) {
     return (
       <div className="w-full h-[calc(100vh-60px)] flex justify-center items-center bg-white">
         <Spin size="large" />
@@ -508,7 +461,7 @@ const UserManagement = () => {
               <Button
                 icon={<ReloadOutlined />}
                 onClick={reloadTable}
-                loading={loading}
+                loading={usersFetching}
                 className="w-full h-40! shadow-none!"
               >
                 Làm mới
@@ -529,7 +482,7 @@ const UserManagement = () => {
 
         <Table
           scroll={{ x: 1000 }}
-          loading={loading}
+          loading={usersFetching}
           rowKey={(record) => record._id}
           dataSource={filteredUsers}
           columns={columns}
@@ -980,7 +933,7 @@ const UserManagement = () => {
                                 >
                                   {addressStates.selectedPlace ===
                                     'Tỉnh/Thành phố' &&
-                                    addressStates.provinces.map(
+                                    provinces.map(
                                       (province, index) => (
                                         <div
                                           key={index}

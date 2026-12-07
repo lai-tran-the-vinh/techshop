@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -39,6 +40,7 @@ import {
 import dayjs from 'dayjs';
 import Policy from '@/services/policy';
 import { callFetchCategories } from '@/services/apis';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
@@ -46,43 +48,43 @@ const { RangePicker } = DatePicker;
 const { Option } = Select;
 
 const PromotionManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const [searchForm] = Form.useForm();
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [promotion, setPromotion] = useState(null);
-  const [categories, setCategories] = useState([]);
 
-  useEffect(() => {
-    loadData();
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
-    try {
-      const res = await callFetchCategories();
-      if (res && res.data) {
-        setCategories(res.data.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch categories:', error);
-    }
-  };
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
+  const {
+    data: promotion = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.admin.promotions,
+    queryFn: async () => {
       const res = await Policy.getAllPromotions();
-      setPromotion(res.data.data);
-    } catch (error) {
-      message.error('Lỗi khi tải dữ liệu');
-    } finally {
-      setLoading(false);
-    }
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const { data: categories = [] } = useQuery({
+    queryKey: queryKeys.admin.categories,
+    queryFn: async () => {
+      const res = await callFetchCategories();
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = isLoading || isFetching || submitting;
+
+  const invalidatePromotions = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.promotions });
+    queryClient.invalidateQueries({ queryKey: ['promotions'] });
   };
 
   const handleAdd = () => {
@@ -107,15 +109,15 @@ const PromotionManagement = () => {
   };
 
   const handleDelete = async (id) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       await Policy.deletePromotions(id);
       message.success('Xóa thành công');
-      reloadTable();
+      invalidatePromotions();
     } catch (error) {
       message.error('Lỗi khi xóa');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -124,7 +126,7 @@ const PromotionManagement = () => {
   }, []);
 
   const handleSubmit = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       const formData = {
         title: values.title,
@@ -150,11 +152,11 @@ const PromotionManagement = () => {
 
       setIsModalOpen(false);
       form.resetFields();
-      reloadTable();
+      invalidatePromotions();
     } catch (error) {
       message.error('Lỗi khi lưu dữ liệu');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -209,16 +211,8 @@ const PromotionManagement = () => {
     return methods[method] || method;
   };
 
-  const reloadTable = async () => {
-    setLoading(true);
-    try {
-      const res = await Policy.getAllPromotions();
-      setPromotion(res.data.data);
-    } catch (error) {
-      message.error('Lỗi khi tải dữ liệu');
-    } finally {
-      setLoading(false);
-    }
+  const reloadTable = () => {
+    refetch();
   };
   const getStatusTag = (promotion) => {
     const status = getPromotionStatus(promotion);
@@ -438,7 +432,7 @@ const PromotionManagement = () => {
                   icon={<ReloadOutlined />}
                   onClick={() => {
                     searchForm.resetFields();
-                    setStatusFilter('');
+                    setStatusFilter('all');
                     setSearchText('');
                     reloadTable();
                   }}
@@ -639,7 +633,7 @@ const PromotionManagement = () => {
 
             <div className="flex justify-end space-x-2 mt-6">
               <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
-              <Button type="primary" htmlType="submit" loading={loading}>
+              <Button type="primary" htmlType="submit" loading={submitting}>
                 {editingRecord ? 'Cập nhật' : 'Thêm mới'}
               </Button>
             </div>

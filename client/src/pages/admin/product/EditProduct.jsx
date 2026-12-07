@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Col,
@@ -24,12 +25,14 @@ import {
   callFetchProductDetail,
   callUpdateProduct,
 } from '@/services/apis';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Dragger } = Upload;
 
 function EditProduct() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const {
     message,
     notification,
@@ -39,16 +42,15 @@ function EditProduct() {
   } = useAppContext();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [product, setProduct] = useState(null);
-  const [brands, setBrands] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [imagesToDelete, setImagesToDelete] = useState([]);
   const [galleryImagesToDelete, setGalleryImagesToDelete] = useState([]);
   const [galleryImages, setGalleryImages] = useState([]);
 
   const [selectedCategoryConfig, setSelectedCategoryConfig] = useState(null);
   const [fieldsToShow, setFieldsToShow] = useState({});
+  const hydratedIdRef = useRef(null);
 
   const [form] = Form.useForm();
 
@@ -63,69 +65,104 @@ function EditProduct() {
     document.title = 'Cập nhật sản phẩm';
   }, []);
 
+  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+    queryKey: queryKeys.admin.categories,
+    queryFn: async () => (await Categories.getAll()) || [],
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const { data: brands = [], isLoading: brandsLoading } = useQuery({
+    queryKey: queryKeys.admin.brands,
+    queryFn: async () => (await Brands.getAll()) || [],
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const {
+    data: fetchedProduct,
+    isLoading: productLoading,
+    isError: isProductError,
+    error: productError,
+  } = useQuery({
+    queryKey: queryKeys.admin.productDetail(id),
+    queryFn: async () => {
+      const prodRes = await callFetchProductDetail(id);
+      return prodRes?.data?.data;
+    },
+    enabled: !!id,
+    staleTime: STALE_TIME.ADMIN,
+  });
+
   useEffect(() => {
-    async function fetchData() {
-      try {
-        setLoading(true);
-        const [cats, brs, prodRes] = await Promise.all([
-          Categories.getAll(),
-          Brands.getAll(),
-          callFetchProductDetail(id),
-        ]);
+    hydratedIdRef.current = null;
+    setProduct(null);
+    setGalleryImages([]);
+    setImagesToDelete([]);
+    setGalleryImagesToDelete([]);
+  }, [id]);
 
-        const fetchedProduct = prodRes.data.data;
-
-        setCategories(cats);
-        setBrands(brs);
-        setProduct(fetchedProduct);
-
-        // Set gallery images from existing product
-        if (
-          fetchedProduct.galleryImages &&
-          fetchedProduct.galleryImages.length > 0
-        ) {
-          const existingGalleryImages = fetchedProduct.galleryImages.map(
-            (url, index) => ({
-              uid: `existing-gallery-${index}`,
-              name: `gallery-${index}`,
-              status: 'done',
-              url: url,
-            }),
-          );
-          setGalleryImages(existingGalleryImages);
-        }
-
-        const initialCategory = cats.find(
-          (c) => c._id === fetchedProduct.category._id,
-        );
-
-        if (initialCategory?.configFields) {
-          setSelectedCategoryConfig(initialCategory);
-          setFieldsToShow(initialCategory.configFields);
-        } else {
-          setFieldsToShow({});
-        }
-
-        form.setFieldsValue({
-          ...fetchedProduct,
-          category: fetchedProduct.category._id,
-          brand: fetchedProduct.brand._id,
-          attributes: fetchedProduct.attributes || {},
-          variants: fetchedProduct.variants || [],
-        });
-      } catch (err) {
-        console.error(err);
-        notification.error({
-          message: 'Không thể tải sản phẩm',
-          description: `Lỗi: ${err.message}`,
-        });
-        setLoadingError(true);
-      } finally {
-        setLoading(false);
-      }
+  useEffect(() => {
+    if (isProductError && productError) {
+      console.error(productError);
+      notification.error({
+        message: 'Không thể tải sản phẩm',
+        description: `Lỗi: ${productError.message}`,
+      });
+      setLoadingError(true);
     }
-    fetchData();
-  }, [id, message, setLoadingError, form]);
+  }, [isProductError, productError, notification, setLoadingError]);
+
+  useEffect(() => {
+    if (
+      !fetchedProduct ||
+      categoriesLoading ||
+      hydratedIdRef.current === fetchedProduct._id
+    ) {
+      return;
+    }
+
+    hydratedIdRef.current = fetchedProduct._id;
+    setProduct(fetchedProduct);
+
+    if (
+      fetchedProduct.galleryImages &&
+      fetchedProduct.galleryImages.length > 0
+    ) {
+      const existingGalleryImages = fetchedProduct.galleryImages.map(
+        (url, index) => ({
+          uid: `existing-gallery-${index}`,
+          name: `gallery-${index}`,
+          status: 'done',
+          url: url,
+        }),
+      );
+      setGalleryImages(existingGalleryImages);
+    } else {
+      setGalleryImages([]);
+    }
+
+    const categoryId =
+      fetchedProduct.category?._id || fetchedProduct.category;
+    const brandId = fetchedProduct.brand?._id || fetchedProduct.brand;
+
+    const initialCategory = categories.find((c) => c._id === categoryId);
+
+    if (initialCategory?.configFields) {
+      setSelectedCategoryConfig(initialCategory);
+      setFieldsToShow(initialCategory.configFields);
+    } else {
+      setFieldsToShow({});
+    }
+
+    form.setFieldsValue({
+      ...fetchedProduct,
+      category: categoryId,
+      brand: brandId,
+      attributes: fetchedProduct.attributes || {},
+      variants: fetchedProduct.variants || [],
+    });
+  }, [fetchedProduct, categories, categoriesLoading, form]);
+
+  const loading = productLoading || categoriesLoading || brandsLoading;
 
   const onCategoryChange = (categoryId) => {
     const foundCategory = categories.find((c) => c._id === categoryId);
@@ -269,6 +306,7 @@ function EditProduct() {
   };
 
   const onSubmit = async () => {
+    setSubmitting(true);
     try {
       const validatedValues = form.getFieldsValue();
 
@@ -361,6 +399,20 @@ function EditProduct() {
       });
       setToastLoading(false);
       setLoadingSuccess(true);
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.productsPrefix,
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.productDetail(id),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.homeProducts });
+      queryClient.invalidateQueries({ queryKey: queryKeys.product(id) });
+      queryClient.invalidateQueries({ queryKey: ['category-products'] });
+      queryClient.invalidateQueries({ queryKey: ['search'] });
+      queryClient.invalidateQueries({ queryKey: ['recommendations'] });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.dashboardPrefix,
+      });
       navigate('/admin/product');
     } catch (errInfo) {
       console.error('Đã có lỗi xảy ra khi cập nhật sản phẩm:', errInfo);
@@ -381,6 +433,8 @@ function EditProduct() {
           key: 'update',
         });
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -499,7 +553,7 @@ function EditProduct() {
             <div className="flex gap-3">
               <Button
                 size="large"
-                disabled={loading}
+                disabled={submitting}
                 onClick={() => navigate(-1)}
                 className="min-w-[120px] border-gray-300 text-gray-700 hover:border-gray-400 hover:text-gray-800"
               >
@@ -508,11 +562,11 @@ function EditProduct() {
               <Button
                 type="primary"
                 size="large"
-                loading={loading}
+                loading={submitting}
                 htmlType="submit"
                 className="min-w-[120px] bg-blue-600 hover:bg-blue-700"
               >
-                {loading ? 'Đang xử lý...' : 'Cập nhật sản phẩm'}
+                {submitting ? 'Đang xử lý...' : 'Cập nhật sản phẩm'}
               </Button>
             </div>
           </div>

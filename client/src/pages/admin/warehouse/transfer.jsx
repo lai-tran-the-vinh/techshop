@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -41,14 +42,15 @@ import Products from '@/services/products';
 import Inventory from '@/services/inventories';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
 
 const WarehouseTransferManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
-  const [transfers, setTransfers] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState([]);
   const [isViewModalVisible, setIsViewModalVisible] = useState(false);
   const [isProductSearchVisible, setIsProductSearchVisible] = useState(false);
@@ -56,17 +58,12 @@ const WarehouseTransferManagement = () => {
   const [viewingTransfer, setViewingTransfer] = useState(null);
   const [items, setItems] = useState([]);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const { message, user, permissions } = useAppContext();
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [statusLoading, setStatusLoading] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
-  const [products, setProducts] = useState([]);
   const [fromWarehouse, setFromWarehouse] = useState(null);
   const [toWarehouse, setToWarehouse] = useState(null);
-  const [inventory, setInventory] = useState([]);
-
-  const [warehouses, setWarehouses] = useState([]);
   const [newStatus, setNewStatus] = useState(null);
 
   const removeItem = (index) => {
@@ -77,50 +74,49 @@ const WarehouseTransferManagement = () => {
     document.title = 'Chuyển kho';
   }, []);
 
-  const fetchTransfers = async () => {
-    try {
+  const {
+    data: transfers = [],
+    isLoading: transfersLoading,
+    isFetching: transfersFetching,
+  } = useQuery({
+    queryKey: queryKeys.admin.transfers,
+    queryFn: async () => {
       const response = await Warehouse.transferInventory();
-      setTransfers(response.data.data);
-    } catch (error) {
-      console.error('Error fetching transfers:', error);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchWarehouses = async () => {
-    try {
+  const { data: warehouses = [], isLoading: warehousesLoading } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
       const response = await Branchs.getAll();
-      setWarehouses(response.data.data);
-    } catch (error) {
-      console.error('Error fetching warehouses:', error);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchInventory = async () => {
-    try {
+  const { data: inventory = [] } = useQuery({
+    queryKey: queryKeys.admin.warehouses('all'),
+    queryFn: async () => {
       const response = await Inventory.getAll();
-      setInventory(response.data.data);
-    } catch (error) {
-      console.error('Error fetching inventory:', error);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchProducts = async () => {
-    try {
-      const response = await Products.getAll();
-      setProducts(response.result || []);
-      setFilteredProducts(response.result || []);
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      message.error('Không thể tải danh sách sản phẩm');
-    }
-  };
+  const initialLoading = transfersLoading || warehousesLoading;
 
-  useEffect(() => {
-    fetchTransfers();
-    fetchWarehouses();
-    fetchProducts();
-    fetchInventory();
-  }, []);
+  const invalidateTransferCaches = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.transfers });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.admin.warehousesPrefix,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.admin.dashboardPrefix,
+    });
+    queryClient.invalidateQueries({ queryKey: ['stock'] });
+  };
 
   const handleAddTransfer = () => {
     setEditingTransfer(null);
@@ -174,11 +170,6 @@ const WarehouseTransferManagement = () => {
         toBranchId: viewingTransfer.toBranchId._id,
       };
       await Warehouse.updateTransfer(viewingTransfer._id, updateData, user);
-      setTransfers(
-        transfers.map((t) =>
-          t._id === viewingTransfer._id ? { ...t, ...updateData } : t,
-        ),
-      );
       setViewingTransfer({
         ...viewingTransfer,
         status: updateData.status,
@@ -188,7 +179,7 @@ const WarehouseTransferManagement = () => {
       });
 
       message.success('Cập nhật trạng thái thành công');
-      fetchTransfers();
+      invalidateTransferCaches();
     } catch (error) {
       console.error('Error updating status:', error);
       message.error('Cập nhật trạng thái thất bại');
@@ -258,7 +249,7 @@ const WarehouseTransferManagement = () => {
       return;
     }
 
-    setLoading(true);
+    setSubmitting(true);
     try {
       const newTransfer = {
         fromBranchId: values.fromWarehouse,
@@ -281,12 +272,12 @@ const WarehouseTransferManagement = () => {
       form.resetFields();
       setItems([]);
       setSelectedProduct(null);
-      fetchTransfers();
+      invalidateTransferCaches();
     } catch (error) {
       console.error('Error submitting transfer:', error);
       message.error('Có lỗi xảy ra khi xử lý phiếu chuyển kho');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -486,7 +477,7 @@ const WarehouseTransferManagement = () => {
     (product) => product.branch?._id.toString() === fromWarehouse?.toString(),
   );
 
-  if (loading) {
+  if (initialLoading) {
     return (
       <div className="w-full h-[calc(100vh-60px)] flex justify-center items-center bg-white">
         <Spin size="large" />
@@ -523,6 +514,7 @@ const WarehouseTransferManagement = () => {
         <Table
           columns={columns}
           dataSource={transfers}
+          loading={transfersFetching}
           rowKey="_id"
           pagination={{
             pageSize: 10,
@@ -554,7 +546,7 @@ const WarehouseTransferManagement = () => {
             <Button
               type="primary"
               htmlType="submit"
-              loading={loading}
+              loading={submitting}
               onClick={() => form.submit()}
             >
               {editingTransfer ? 'Cập nhật' : 'Tạo phiếu'}

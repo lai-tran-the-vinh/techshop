@@ -8,6 +8,8 @@ import Products from '@/services/products';
 import { useAppContext } from '@contexts';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import {
   Button,
   Col,
@@ -26,14 +28,13 @@ import { InboxOutlined, DeleteOutlined } from '@ant-design/icons';
 const { Dragger } = Upload;
 
 function AddProduct() {
+  const queryClient = useQueryClient();
   const { message, notification } = useAppContext();
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [fieldsToShow, setFieldsToShow] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [brands, setBrands] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
   const [galleryImages, setGalleryImages] = useState([]);
   const [imagesToDelete, setImagesToDelete] = useState([]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -70,30 +71,19 @@ function AddProduct() {
     document.title = 'Thêm sản phẩm';
   }, []);
 
-  useEffect(() => {
-    fetchInitialData();
-  }, []);
+  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+    queryKey: queryKeys.admin.categories,
+    queryFn: async () => (await Categories.getAll()) || [],
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchInitialData = async () => {
-    setLoading(true);
-    try {
-      const [fetchedCategories, fetchedBrands] = await Promise.all([
-        Categories.getAll(),
-        Brands.getAll(),
-      ]);
-      setCategories(fetchedCategories);
-      setBrands(fetchedBrands);
-    } catch (error) {
-      console.error(error);
-      notification.error({
-        message: 'Lỗi tải dữ liệu danh sách thuật hành',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: brands = [], isLoading: brandsLoading } = useQuery({
+    queryKey: queryKeys.admin.brands,
+    queryFn: async () => (await Brands.getAll()) || [],
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = submitting || categoriesLoading || brandsLoading;
 
   const onCategoryChange = (categoryId) => {
     const foundCategory = categories.find((c) => c._id === categoryId);
@@ -139,6 +129,7 @@ function AddProduct() {
   };
 
   const onSubmit = async () => {
+    setSubmitting(true);
     message.loading('Đang thêm sản phẩm');
     try {
       // Validate form first
@@ -227,6 +218,16 @@ function AddProduct() {
       if (addProduct) {
         message.destroy();
         message.success('Thêm sản phẩm thành công!');
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.productsPrefix,
+        });
+        queryClient.invalidateQueries({ queryKey: queryKeys.homeProducts });
+        queryClient.invalidateQueries({ queryKey: ['category-products'] });
+        queryClient.invalidateQueries({ queryKey: ['search'] });
+        queryClient.invalidateQueries({ queryKey: ['recommendations'] });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.dashboardPrefix,
+        });
         navigate('/admin/product');
       }
     } catch (error) {
@@ -244,6 +245,8 @@ function AddProduct() {
           key: 'adding-product',
         });
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 

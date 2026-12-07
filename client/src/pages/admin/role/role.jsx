@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -47,18 +48,17 @@ import useMessage from '@/hooks/useMessage';
 import { Label } from 'recharts';
 import { Group } from 'antd/es/radio';
 import { useAppContext } from '@/contexts';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text, Paragraph } = Typography;
 const { Panel } = Collapse;
 
 const RoleManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
-  const [roles, setRoles] = useState([]);
-  const [permissions, setPermissions] = useState([]);
-  const [users, setUsers] = useState([]);
   const [openModal, setOpenModal] = useState(false);
   const [dataInit, setDataInit] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
@@ -67,32 +67,43 @@ const RoleManagement = () => {
   const [selectedRole, setSelectedRole] = useState(null);
   const { message } = useAppContext();
 
-  useEffect(() => {
-    Promise.all([fetchRoles(), fetchPermissions()]);
-  }, []);
-
-  const fetchRoles = async () => {
-    try {
+  const {
+    data: roles = [],
+    isLoading: rolesLoading,
+    isFetching: rolesFetching,
+    refetch: refetchRoles,
+  } = useQuery({
+    queryKey: queryKeys.admin.roles,
+    queryFn: async () => {
       const response = await callFetchRoles();
-      setRoles(response.data.data);
-    } catch (error) {
-      console.error('Error fetching roles:', error);
-      message.error('Failed to load roles');
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchPermissions = async () => {
-    try {
+  const {
+    data: permissions = [],
+    isLoading: permissionsLoading,
+    refetch: refetchPermissions,
+  } = useQuery({
+    queryKey: queryKeys.admin.permissions,
+    queryFn: async () => {
       const response = await callFetchPermission();
-      setPermissions(response.data.data);
-    } catch (error) {
-      console.error('Error fetching permissions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const { data: users = [] } = useQuery({
+    queryKey: queryKeys.admin.users(),
+    queryFn: async () => {
+      const response = await callFetchUsers();
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = rolesLoading || permissionsLoading || rolesFetching;
 
   const groupPermissionsByModule = () => {
     const grouped = {};
@@ -118,7 +129,9 @@ const RoleManagement = () => {
   const handleBulkDelete = async () => {
     try {
       const rolesWithUsers = selectedRowKeys.filter((roleId) => {
-        const usersWithRole = users.filter((user) => user.roleId === roleId);
+        const usersWithRole = users.filter(
+          (user) => user.roleId === roleId || user.role?._id === roleId,
+        );
         return usersWithRole.length > 0;
       });
 
@@ -132,7 +145,8 @@ const RoleManagement = () => {
       setSelectedRowKeys([]);
       setSelectedRows([]);
       setOpenModalDelete(false);
-      fetchRoles();
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersPrefix });
     } catch (error) {
       console.error('Failed to delete roles:', error);
       message.error('Xóa thất bại');
@@ -140,15 +154,12 @@ const RoleManagement = () => {
   };
 
   const reloadTable = async () => {
-    setLoading(true);
     try {
-      await Promise.all([fetchRoles(), fetchPermissions(), callFetchUsers()]);
+      await Promise.all([refetchRoles(), refetchPermissions()]);
       message.success('Data refreshed successfully');
     } catch (error) {
       console.error('Failed to reload data:', error);
       message.error('Failed to refresh data');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -259,7 +270,7 @@ const RoleManagement = () => {
   };
 
   const handleSubmit = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       if (dataInit) {
@@ -283,12 +294,13 @@ const RoleManagement = () => {
       }
 
       handleCancel();
-      reloadTable();
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersPrefix });
     } catch (error) {
       console.error('Failed to save role:', error);
       message.error('Lưu role thất bại');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -517,7 +529,7 @@ const RoleManagement = () => {
           <Button
             key="submit"
             type="primary"
-            loading={loading}
+            loading={submitting}
             className="h-40! min-w-100! font-medium!"
             onClick={() => {
               form.submit();

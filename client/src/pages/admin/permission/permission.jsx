@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
@@ -40,16 +41,17 @@ import {
 } from '@/services/apis';
 
 import { useAppContext } from '@/contexts';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 const PermissionsManagement = () => {
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
-  const [permissions, setPermissions] = useState([]);
   const [openModal, setOpenModal] = useState(false);
   const [dataInit, setDataInit] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
@@ -67,21 +69,21 @@ const PermissionsManagement = () => {
     document.title = 'Quản lý quyền hạn';
   }, []);
 
-  useEffect(() => {
-    fetchPermissions();
-  }, []);
-
-  const fetchPermissions = async () => {
-    setLoading(true);
-    try {
+  const {
+    data: permissions = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.admin.permissions,
+    queryFn: async () => {
       const response = await callFetchPermission();
-      setPermissions(response.data.data);
-    } catch (error) {
-      console.error('Error fetching permissions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  const loading = isLoading || isFetching;
 
   const handleBulkDelete = async () => {
     try {
@@ -90,22 +92,15 @@ const PermissionsManagement = () => {
       setSelectedRowKeys([]);
       setSelectedRows([]);
       setOpenModalDelete(false);
-      fetchPermissions();
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.permissions });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
     } catch (error) {
       console.error('Failed to delete permissions:', error);
     }
   };
 
-  const reloadTable = async () => {
-    setLoading(true);
-    try {
-      const response = await callFetchPermission();
-      setPermissions(response.data.data);
-    } catch (error) {
-      console.error('Failed to reload permissions:', error);
-    } finally {
-      setLoading(false);
-    }
+  const reloadTable = () => {
+    refetch();
   };
 
   const clearAllFilters = () => {
@@ -300,7 +295,7 @@ const PermissionsManagement = () => {
   };
 
   const handleSubmit = async (values) => {
-    setLoading(true);
+    setSubmitting(true);
     try {
       if (dataInit) {
         await callUpdatePermission({
@@ -320,15 +315,17 @@ const PermissionsManagement = () => {
           module: values.module,
           isActive: values.isActive ?? true,
         });
+        message.success('Tạo permission thành công');
       }
 
       handleCancel();
-      reloadTable();
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.permissions });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
     } catch (error) {
       console.error('Failed to save permission:', error);
       message.error('Lưu quyền thất bại');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -699,7 +696,7 @@ const PermissionsManagement = () => {
           <Button
             key="submit"
             type="primary"
-            loading={loading}
+            loading={submitting}
             onClick={() => form.submit()}
           >
             {dataInit ? 'Cập nhật' : 'Tạo mới'}

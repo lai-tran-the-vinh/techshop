@@ -36,69 +36,68 @@ import {
   callUpdateBranch,
 } from '@/services/apis';
 import ModalBranch from '@/components/admin/branch';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { Title } = Typography;
 const { TextArea } = Input;
 
 const BranchManagement = () => {
-  const [branches, setBranches] = useState([{}]);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [editingBranch, setEditingBranch] = useState(null);
+  const queryClient = useQueryClient();
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [openModalDelete, setOpenModalDelete] = useState(false);
   const [dataInit, setDataInit] = useState(null);
   const [openModal, setOpenModal] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     document.title = 'Quản lý chi nhánh';
   }, []);
 
-  const FetchBranchs = async () => {
-    setLoading(true);
-    try {
+  const {
+    data: branches = [],
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: queryKeys.admin.branches,
+    queryFn: async () => {
       const res = await callFetchBranches();
-      setBranches(res.data.data);
-      setLoading(false);
-      message.success('Lấy danh sách chi nhánh thành công!');
-    } catch (error) {
-      setLoading(false);
+      return res?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
+
+  useEffect(() => {
+    if (isError) {
       message.error('Lấy danh sách chi nhánh thất bại!');
     }
+  }, [isError]);
+
+  const loading = isPending || deleting;
+
+  const reloadTable = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.branches }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.branches }),
+    ]);
   };
-  useEffect(() => {
-    FetchBranchs();
-  }, []);
 
   const handleBulkDelete = async () => {
     try {
-      setLoading(true);
+      setDeleting(true);
       await Promise.all(selectedRowKeys.map((id) => callDeleteBranch(id)));
-      setLoading(false);
       message.success(`Đã xóa ${selectedRowKeys.length} chi nhánh thành công`);
       setSelectedRowKeys([]);
       setSelectedRows([]);
       setOpenModalDelete(false);
-      reloadTable();
+      await reloadTable();
     } catch (error) {
       console.error('Failed to delete :', error);
       message.error('Xóa thất bại');
-    }
-  };
-
-  const reloadTable = async () => {
-    setLoading(true);
-    try {
-      const response = await callFetchBranches();
-      setBranches(response.data.data);
-      message.success('refreshed successfully');
-    } catch (error) {
-      console.error('Failed to reload :', error);
-      message.error('Failed to refresh');
     } finally {
-      setLoading(false);
+      setDeleting(false);
     }
   };
 

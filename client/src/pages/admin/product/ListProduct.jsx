@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react';
+import {
+  useQuery,
+  useQueryClient,
+  keepPreviousData,
+} from '@tanstack/react-query';
 import { Actions, Subjects } from '@/constants/permissions';
 import Products from '@services/products';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import {
   Tag,
   Select,
@@ -56,22 +62,18 @@ const { Text, Title } = Typography;
 const { Option } = Select;
 
 function ListProduct() {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [total, setTotal] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [modalText, setModalText] = useState('Bạn có chắc chắn muốn xóa?');
-  const [loading, setLoading] = useState(true);
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [brands, setBrands] = useState([]);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [searchText, setSearchText] = useState('');
   const { message, notification, user, permissions } = useAppContext();
   const navigate = useNavigate();
-  const _page = searchParams.get('_page') || 1;
-  const _limit = searchParams.get('_limit') || 10;
+  const _page = Number(searchParams.get('_page') || 1);
+  const _limit = Number(searchParams.get('_limit') || 10);
   const _category = searchParams.get('_category') || null;
   const canUpdateProduct = hasPermission(
     permissions,
@@ -103,96 +105,67 @@ function ListProduct() {
     document.title = 'Danh sách sản phẩm';
   }, []);
 
-  const fetchProducts = async () => {
-    try {
-      const fetchedProducts = await Products.getAll(_page, _limit);
-      setTotal(fetchedProducts.meta.total);
-      setProducts(fetchedProducts.result);
-    } catch (error) {
-      console.error('Failed to fetch products:', error.message);
-      notification.error({
-        message: 'Lỗi tải dữ liệu sản phẩm',
-        description: `Lỗi: ${error.message}`,
-        duration: 4.5,
-      });
-      setLoading(false);
-    }
-  };
+  const {
+    data: productsPayload,
+    isLoading: productsLoading,
+    isFetching: productsFetching,
+  } = useQuery({
+    queryKey: queryKeys.admin.products({ page: _page, limit: _limit }),
+    queryFn: () => Products.getAll(_page, _limit),
+    staleTime: STALE_TIME.ADMIN,
+    placeholderData: keepPreviousData,
+  });
 
-  // ham(module, action) && button
-
-  const fetchCategories = async () => {
-    try {
+  const { data: categories = [] } = useQuery({
+    queryKey: queryKeys.admin.categories,
+    queryFn: async () => {
       const response = await callFetchCategories();
-      setCategories(response.data.data);
-    } catch (error) {
-      notification.error({
-        message: 'Lỗi tải dữ liệu danh sách danh mục',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-      console.error('Error fetching categories:', error);
-      throw error;
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  const fetchBrands = async () => {
-    try {
+  const { data: brands = [] } = useQuery({
+    queryKey: queryKeys.admin.brands,
+    queryFn: async () => {
       const response = await callFetchBrands();
-      setBrands(response.data.data);
-    } catch (error) {
-      notification.error({
-        message: 'Lỗi tải dữ liệu danh sách thuật hành',
-        description: `Lỗi: ${error}`,
-        duration: 4.5,
-      });
-      console.error('Error fetching brands:', error);
-      throw error;
-    }
-  };
+      return response?.data?.data || [];
+    },
+    staleTime: STALE_TIME.ADMIN,
+  });
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        setLoading(true); // Bắt đầu loading
-        await Promise.all([fetchProducts(), fetchCategories(), fetchBrands()]);
-      } catch (error) {
-        console.error('Lỗi khi tải dữ liệu:', error);
-        notification.error({
-          message: 'Lỗi',
-          description: 'Không thể tải dữ liệu.',
-        });
-      } finally {
-        setLoading(false); // Kết thúc loading sau khi tất cả các Promise hoàn thành
-      }
-    };
-    fetchAll();
-  }, [_page, _limit]);
-
-  // useEffect(() => {
-  //   const fetchAll = () => {
-  //     try {
-  //       Promise.all([fetchProducts(), fetchCategories(), fetchBrands()]);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-  //   fetchAll();
-  // }, [_page, _limit]);
+  const products = productsPayload?.result || [];
+  const total = productsPayload?.meta?.total || 0;
+  const loading = productsLoading && !productsPayload;
 
   const handleDeleteProducts = async () => {
-    setModalText('The modal will be closed after two seconds');
+    setModalText('Đang xóa sản phẩm...');
     setConfirmLoading(true);
     try {
       await Promise.all(selectedRowKeys.map((id) => callDeleteProduct(id)));
-      setProducts((prev) =>
-        prev.filter((p) => !selectedRowKeys.includes(p._id)),
-      );
       setSelectedRowKeys([]);
+      setSelectedRows([]);
       setOpen(false);
-      setConfirmLoading(false);
+      setModalText('Bạn có chắc chắn muốn xóa?');
+      message.success('Xóa sản phẩm thành công!');
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.productsPrefix });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'product'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.homeProducts });
+      queryClient.invalidateQueries({ queryKey: ['product'] });
+      queryClient.invalidateQueries({ queryKey: ['category-products'] });
+      queryClient.invalidateQueries({ queryKey: ['search'] });
+      queryClient.invalidateQueries({ queryKey: ['recommendations'] });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.dashboardPrefix,
+      });
     } catch (error) {
       console.error('Xóa sản phẩm thất bại', error);
+      notification.error({
+        message: 'Xóa sản phẩm thất bại',
+        description: error?.message || 'Vui lòng thử lại.',
+      });
+    } finally {
+      setConfirmLoading(false);
     }
   };
 
@@ -560,7 +533,7 @@ function ListProduct() {
           ) : (
             <Table
               rowKey="_id"
-              Empty
+              loading={productsFetching}
               rowSelection={rowSelection}
               columns={columns}
               bordered
