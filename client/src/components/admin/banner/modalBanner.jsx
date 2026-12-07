@@ -12,16 +12,15 @@ import {
   InputNumber,
   Switch,
 } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { LuPlus } from 'react-icons/lu';
 import dayjs from 'dayjs';
 import { callCreateBanners, callUpdateBanners } from '@/services/apis';
 import { BannerPosition, BannerPositionLabels } from '@/pages/admin/banner';
 import { useAppContext } from '@/contexts';
 import Files from '@/services/files';
-import { set } from 'react-hook-form';
 
 const { TextArea } = Input;
-const { RangePicker } = DatePicker;
+const { Option } = Select;
 
 const ModalBanner = (props) => {
   const { openModal, reloadTable, dataInit, setDataInit, setOpenModal } = props;
@@ -118,11 +117,17 @@ const ModalBanner = (props) => {
 
   return (
     <Modal
-      title={dataInit?._id ? 'Cập nhật Banner' : 'Tạo Banner mới'}
+      className="adm-modal"
+      title={dataInit?._id ? 'Cập nhật banner' : 'Thêm banner mới'}
       open={openModal}
+      centered
       onCancel={handleReset}
       onOk={form.submit}
-      width={800}
+      okText={dataInit?._id ? 'Lưu thay đổi' : 'Thêm mới'}
+      cancelText="Hủy"
+      okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
+      cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
+      width={760}
     >
       <Form
         form={form}
@@ -132,7 +137,7 @@ const ModalBanner = (props) => {
         initialValues={{
           isActive: true,
           priority: 1,
-          position: 'header',
+          position: BannerPosition.HOME_MAIN,
         }}
       >
         <div className="flex flex-col md:flex-row gap-0 md:gap-4">
@@ -179,9 +184,9 @@ const ModalBanner = (props) => {
             maxCount={1}
           >
             {image.length >= 1 ? null : (
-              <div>
-                <PlusOutlined />
-                <div style={{ marginTop: 8 }}>Upload</div>
+              <div className="flex flex-col items-center gap-4 text-[#64748b]">
+                <LuPlus size={18} />
+                <span className="text-[12px]">Tải ảnh</span>
               </div>
             )}
           </Upload>

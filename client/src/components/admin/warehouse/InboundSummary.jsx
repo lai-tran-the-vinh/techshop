@@ -1,7 +1,6 @@
 import React from 'react';
-import { Card, Row, Space, Badge, Divider, Button, Typography } from 'antd';
-const { Text } = Typography;
-import { SaveOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
+import { LuCheck } from 'react-icons/lu';
 
 const InboundSummary = ({
   inboundItems = [],
@@ -12,45 +11,44 @@ const InboundSummary = ({
   loading = false,
 }) => {
   return (
-    <Card
-      title={
-        <Space className="py-10!">
-          <Text strong>
-            {inbound ? 'Chi tiết phiếu nhập' : 'Chi tiết phiêu xuất'}
-          </Text>
-        </Space>
-      }
-    >
-      <Space direction="vertical" style={{ width: '100%' }}>
-        <Row justify="space-between">
-          <Text>Tổng sản phẩm:</Text>
-          <Text strong>{inboundItems.length}</Text>
-        </Row>
-        <Row justify="space-between">
-          <Text>Tổng số lượng:</Text>
-          <Text strong>{totalQuantity}</Text>
-        </Row>
-        <Row justify="space-between">
-          <Text>Tổng giá trị:</Text>
-          <Text strong style={{ color: '#fa8c16' }}>
-            {totalValue.toLocaleString('vi-VN')} ₫
-          </Text>
-        </Row>
+    <div className="adm-panel">
+      <div className="adm-panel-head">
+        <h2 className="adm-panel-title">
+          {inbound ? 'Tóm tắt phiếu nhập' : 'Tóm tắt phiếu xuất'}
+        </h2>
+      </div>
+      <div className="p-16 flex flex-col gap-10">
+        <div className="flex items-center justify-between text-[13.5px]">
+          <span className="text-[#64748b]">Số mặt hàng</span>
+          <span className="font-semibold text-[#111827] tabular-nums">
+            {inboundItems.length}
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-[13.5px]">
+          <span className="text-[#64748b]">Tổng số lượng</span>
+          <span className="font-semibold text-[#111827] tabular-nums">
+            {totalQuantity.toLocaleString('vi-VN')}
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-[13.5px] pt-8 border-t border-[#f1f5f9]">
+          <span className="text-[#64748b] font-medium">Tổng giá trị</span>
+          <span className="text-[17px] font-bold text-[#cb1c22] tabular-nums">
+            {totalValue.toLocaleString('vi-VN')}₫
+          </span>
+        </div>
 
-        <Divider />
         <Button
           type="primary"
-          size="large"
-          icon={<SaveOutlined />}
+          className="adm-btn-primary w-full mt-4"
+          icon={<LuCheck size={15} />}
           onClick={handleSubmitInbound}
           disabled={inboundItems.length === 0}
-          style={{ width: '100%' }}
           loading={loading}
         >
-          {inbound ? 'Xây dựng phiếu nhập kho' : 'Xây dựng phiếu xuất kho'}
+          {inbound ? 'Tạo phiếu nhập kho' : 'Tạo phiếu xuất kho'}
         </Button>
-      </Space>
-    </Card>
+      </div>
+    </div>
   );
 };
 

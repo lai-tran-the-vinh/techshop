@@ -2,63 +2,39 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Table,
-  Typography,
-  Card,
-  Row,
-  Col,
-  Statistic,
   Input,
   Select,
   Button,
-  Space,
-  Tag,
-  Avatar,
-  Tooltip,
-  Badge,
   Empty,
   Spin,
-  Divider,
   Alert,
   Checkbox,
-  Flex,
 } from 'antd';
 import {
-  SearchOutlined,
-  FilterOutlined,
-  ReloadOutlined,
-  ShopOutlined,
-  ProductOutlined,
-  TeamOutlined,
-  CalendarOutlined,
-  StockOutlined,
-  DollarOutlined,
-  WarningOutlined,
-  EyeOutlined,
-  EyeInvisibleOutlined,
-  CheckOutlined,
-  CloseCircleOutlined,
-  PlusCircleFilled,
-  GiftOutlined,
-  SettingOutlined,
-} from '@ant-design/icons';
-import { FaWarehouse } from 'react-icons/fa';
+  LuSearch,
+  LuRefreshCw,
+  LuPackage,
+  LuWarehouse,
+  LuTriangleAlert,
+  LuCircleX,
+  LuChevronDown,
+  LuChevronRight,
+  LuX,
+} from 'react-icons/lu';
 import { callFetchInventories } from '@/services/apis';
-import useMessage from '@/hooks/useMessage';
 import dayjs from 'dayjs';
 import { useAppContext } from '@/contexts';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
-import {
-  BsBoxFill,
-  BsFillHouseFill,
-  BsFillInboxFill,
-  BsFillInfoCircleFill,
-  BsFillLayersFill,
-  BsLayersFill,
-  BsPassFill,
-} from 'react-icons/bs';
+import { formatCurrency } from '@/helpers';
 
-const { Text, Title } = Typography;
 const { Option } = Select;
+
+const getStockMeta = (stock) => {
+  if (stock === 0) return { tone: 'rose', text: 'Hết hàng' };
+  if (stock < 10) return { tone: 'amber', text: 'Sắp hết' };
+  if (stock < 50) return { tone: 'blue', text: 'Bình thường' };
+  return { tone: 'emerald', text: 'Ổn định' };
+};
 
 const WarehouseManagement = () => {
   const [searchText, setSearchText] = useState('');
@@ -71,6 +47,7 @@ const WarehouseManagement = () => {
     data: warehouses = [],
     isLoading: loading,
     isFetching,
+    refetch,
   } = useQuery({
     queryKey: queryKeys.admin.warehouses('all'),
     queryFn: async () => {
@@ -81,14 +58,14 @@ const WarehouseManagement = () => {
   });
 
   useEffect(() => {
-    document.title = 'Danh sách kho hàng';
+    document.title = 'Tồn kho';
   }, []);
 
   const filteredData = useMemo(() => {
     let filtered = warehouses;
 
     if (searchText) {
-      const q = searchText.toLowerCase();
+      const q = searchText.trim().toLowerCase();
       filtered = filtered.filter(
         (item) =>
           item.product?.name?.toLowerCase().includes(q) ||
@@ -113,42 +90,70 @@ const WarehouseManagement = () => {
 
   const branches = useMemo(
     () => [
-      ...new Set(
-        warehouses.map((item) => item.branch?.name).filter(Boolean),
-      ),
+      ...new Set(warehouses.map((item) => item.branch?.name).filter(Boolean)),
     ],
     [warehouses],
   );
 
-  const getStockStatus = (stock) => {
-    if (stock === 0) return { color: 'red', text: 'Hết hàng' };
-    if (stock < 10) return { color: 'orange', text: 'Sắp hết' };
-    if (stock < 50) return { color: 'blue', text: 'Bình thường' };
-    return { color: 'green', text: 'Nhiều' };
-  };
+  const stats = useMemo(
+    () => ({
+      totalProducts: new Set(
+        warehouses.map((item) => item.product?.name).filter(Boolean),
+      ).size,
+      totalStock: warehouses.reduce(
+        (sum, inv) =>
+          sum + (inv.variants || []).reduce((s, v) => s + (v.stock || 0), 0),
+        0,
+      ),
+      lowStockItems: warehouses.reduce(
+        (count, inv) =>
+          count +
+          (inv.variants || []).filter((v) => v.stock > 0 && v.stock < 10)
+            .length,
+        0,
+      ),
+      outOfStockItems: warehouses.reduce(
+        (count, inv) =>
+          count + (inv.variants || []).filter((v) => v.stock === 0).length,
+        0,
+      ),
+    }),
+    [warehouses],
+  );
+
+  const outOfStockProducts = useMemo(
+    () =>
+      warehouses.flatMap((warehouse) =>
+        (warehouse.variants || []).filter((variant) => variant.stock === 0),
+      ),
+    [warehouses],
+  );
+
+  useEffect(() => {
+    if (outOfStockProducts.length > 0 && !warnedOutOfStockRef.current) {
+      warnedOutOfStockRef.current = true;
+      notification.warning({
+        message: `${outOfStockProducts.length} phiên bản đã hết hàng`,
+        description: outOfStockProducts
+          .slice(0, 5)
+          .map((item) => item.variantId?.name)
+          .filter(Boolean)
+          .join(', '),
+        duration: 3,
+      });
+    }
+  }, [outOfStockProducts, notification]);
 
   const columns = [
     {
       title: 'Sản phẩm',
       dataIndex: ['product', 'name'],
       key: 'product',
-      width: 250,
-      sorter: (a, b) => a.name.localeCompare(b.name),
+      width: 280,
+      sorter: (a, b) =>
+        (a.product?.name || '').localeCompare(b.product?.name || ''),
       render: (name) => (
-        <Space>
-          <Tooltip title={name}>
-            <div
-              style={{
-                maxWidth: 200,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {name}
-            </div>
-          </Tooltip>
-        </Space>
+        <span className="text-[13.5px] font-medium text-[#111827]">{name}</span>
       ),
     },
     {
@@ -157,126 +162,70 @@ const WarehouseManagement = () => {
       key: 'branch',
       width: 180,
       render: (name) => (
-        <Space>
-          <ShopOutlined style={{ color: '#52c41a' }} />
-          <Text>{name}</Text>
-        </Space>
+        <span className="text-[13px] text-[#334155]">{name || '—'}</span>
       ),
     },
-
     {
-      title: 'Biến thể',
+      title: 'Số phiên bản',
       key: 'variantCount',
-      width: 100,
+      width: 120,
       align: 'center',
-      render: (_, record) => <Text> {record.variants?.length || 0}</Text>,
+      render: (_, record) => (
+        <span className="adm-chip tabular-nums">
+          {record.variants?.length || 0}
+        </span>
+      ),
     },
     {
       title: 'Tổng tồn kho',
       key: 'totalStock',
-      width: 120,
-      align: 'center',
+      width: 150,
+      align: 'right',
       render: (_, record) => {
         const totalStock =
-          record.variants?.reduce((sum, variant) => sum + variant.stock, 0) ||
-          0;
-
+          record.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) || 0;
+        const meta = getStockMeta(totalStock);
         return (
-          <Space>
-            <StockOutlined
-              style={{ color: getStockStatus(totalStock).color }}
-            />
-            <Text>{totalStock}</Text>
-          </Space>
+          <div className="inline-flex items-center gap-8">
+            <span className="text-[14px] font-semibold text-[#111827] tabular-nums">
+              {totalStock.toLocaleString('vi-VN')}
+            </span>
+            <span className={`adm-pill ${meta.tone}`}>
+              <span className="adm-pill-dot" />
+              {meta.text}
+            </span>
+          </div>
         );
       },
     },
     {
-      title: 'Ngày nhập',
+      title: 'Ngày nhập gần nhất',
       dataIndex: 'createdAt',
       key: 'createdAt',
-      width: 150,
+      width: 160,
       sorter: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
       render: (date) => (
-        <Space>
-          <CalendarOutlined style={{ color: '#1890ff' }} />
-          <Text>{new Date(date).toLocaleDateString('vi-VN')}</Text>
-        </Space>
+        <span className="text-[13px] text-[#64748b] tabular-nums">
+          {date ? dayjs(date).format('DD/MM/YYYY') : '—'}
+        </span>
       ),
     },
   ];
-  const stats = {
-    totalStock: warehouses.reduce((sum, inventory) => {
-      return (
-        sum +
-        inventory.variants.reduce(
-          (variantSum, variant) => variantSum + variant.stock,
-          0,
-        )
-      );
-    }, 0),
-
-    totalProducts: new Set(warehouses.map((item) => item.product.name)).size,
-
-    totalVariants: warehouses.reduce((sum, inventory) => {
-      return sum + inventory.variants.length;
-    }, 0),
-
-    totalCost: warehouses.reduce((sum, inventory) => {
-      return (
-        sum +
-        inventory.variants.reduce(
-          (variantSum, variant) => variantSum + (variant.cost || 0),
-          0,
-        )
-      );
-    }, 0),
-
-    totalValue: warehouses.reduce((sum, inventory) => {
-      return (
-        sum +
-        inventory.variants.reduce(
-          (variantSum, variant) =>
-            variantSum + variant.stock * (variant.cost || 0),
-          0,
-        )
-      );
-    }, 0),
-
-    lowStockItems: warehouses.reduce((count, inventory) => {
-      const lowStock = inventory.variants.filter(
-        (variant) => variant.stock < 10,
-      ).length;
-      return count + lowStock;
-    }, 0),
-    highStockItems: warehouses.reduce((count, inventory) => {
-      const highStock = inventory.variants.filter(
-        (variant) => variant.stock > 100, // Ngưỡng tùy bạn điều chỉnh
-      ).length;
-      return count + highStock;
-    }, 0),
-    outOfStockItems: warehouses.reduce((count, inventory) => {
-      const outOfStock = inventory.variants.filter(
-        (variant) => variant.stock === 0,
-      ).length;
-      return count + outOfStock;
-    }, 0),
-    newProducts: warehouses.filter((item) => {
-      const importedDate = dayjs(item.createdAt);
-      return importedDate.isAfter(dayjs().subtract(7, 'day')); // 7 ngày gần đây
-    }).length,
-  };
 
   const expandedRowRender = (record) => {
     const variantColumns = [
       {
-        title: 'Tên biến thể',
-        dataIndex: ['variantId', 'name'],
+        title: 'Phiên bản',
         key: 'variant',
-        render: (variant) => (
-          <Space>
-            <Tag color="blue">{variant}</Tag>
-          </Space>
+        render: (_, v) => (
+          <div className="flex items-center gap-8 flex-wrap">
+            <span className="text-[13px] font-medium text-[#111827]">
+              {v.variantId?.name || 'Mặc định'}
+            </span>
+            {v.variantColor && (
+              <span className="adm-chip">{v.variantColor}</span>
+            )}
+          </div>
         ),
       },
       {
@@ -284,15 +233,14 @@ const WarehouseManagement = () => {
         dataIndex: 'stock',
         key: 'stock',
         align: 'center',
+        width: 180,
         render: (stock) => {
-          const status = getStockStatus(stock);
+          const meta = getStockMeta(stock);
           return (
-            <Space>
-              <StockOutlined style={{ color: status.color }} />
-              <Tag color={status.color}>
-                {stock} - {status.text}
-              </Tag>
-            </Space>
+            <span className={`adm-pill ${meta.tone}`}>
+              <span className="adm-pill-dot" />
+              {stock} · {meta.text}
+            </span>
           );
         },
       },
@@ -301,225 +249,167 @@ const WarehouseManagement = () => {
         dataIndex: 'cost',
         key: 'cost',
         align: 'right',
+        width: 150,
         render: (cost) => (
-          <Space>
-            <DollarOutlined style={{ color: '#fa8c16' }} />
-            <Text strong style={{ color: '#fa8c16' }}>
-              {cost ? cost.toLocaleString('vi-VN') + ' ₫' : '—'}
-            </Text>
-          </Space>
+          <span className="text-[13px] font-medium text-[#111827] tabular-nums">
+            {cost ? `${formatCurrency(cost)}₫` : '—'}
+          </span>
         ),
       },
     ];
 
     return (
-      <div
-        style={{
-          padding: '16px',
-          backgroundColor: '#fafafa',
-          borderRadius: '6px',
-        }}
-      >
+      <div className="bg-[#f8fafc] rounded-lg p-12 border border-[#f1f5f9]">
         <Table
+          className="adm-table is-compact bg-white rounded-lg overflow-hidden"
           columns={variantColumns}
-          dataSource={record.variants}
+          dataSource={record.variants || []}
           rowKey={(variant, index) => `${record._id}-${index}`}
           pagination={false}
-          size="small"
-          style={{ backgroundColor: 'white' }}
         />
       </div>
     );
   };
-  const outOfStockProducts = useMemo(
-    () =>
-      warehouses.flatMap((warehouse) =>
-        (warehouse.variants || []).filter((variant) => variant.stock === 0),
-      ),
-    [warehouses],
+
+  const hasActiveFilters = Boolean(
+    searchText || selectedBranch !== 'all' || showOutOfStockOnly,
   );
-  useEffect(() => {
-    if (outOfStockProducts.length > 0 && !warnedOutOfStockRef.current) {
-      warnedOutOfStockRef.current = true;
-      notification.warning({
-        message: `${outOfStockProducts.length} sản phẩm hết hàng`,
-        description: `Sản phẩm hết hàng: ${outOfStockProducts.map((item) => item.variantId?.name).filter(Boolean).join(', ')}`,
-        duration: 3,
-      });
-    }
-  }, [outOfStockProducts, notification]);
 
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-white">
+      <div className="w-full h-[calc(100vh-120px)] flex items-center justify-center">
         <Spin size="large" />
       </div>
     );
   }
-  const uniqueBranchNames = Array.from(
-    new Set(warehouses.map((warehouse) => warehouse.branch.name)),
-  );
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý kho hàng
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Tồn kho</h1>
+          <p className="adm-subtitle">
+            {branches.length > 0
+              ? `Chi nhánh: ${branches.join(', ')}`
+              : 'Theo dõi số lượng tồn kho theo từng chi nhánh'}
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Quản lý kho: {uniqueBranchNames.join(', ')}
+
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={isFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
         </div>
       </div>
-      <Row gutter={[10, 10]} style={{ marginBottom: '10px' }}>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Text type="secondary" className="text-[14px]! font-medium!">
-              Tổng sản phẩm
-            </Text>
-            <Flex align="center" gap={4} className="mt-6!">
-              <BsBoxFill className="text-[#1890ff]! text-2xl!" />
-              <Typography.Title
-                level={3}
-                className="m-0! text-[#1890ff]! text-[28px]! font-bold! leading-1.2!"
-              >
-                {stats.totalProducts}
-              </Typography.Title>
-            </Flex>
-          </Card>
-        </Col>
 
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Text type="secondary" className="text-[14px]! font-medium!">
-              Tổng tồn kho
-            </Text>
-            <Flex align="center" gap={4} className="mt-6!">
-              <BsFillHouseFill className="text-[#722ed1]! text-2xl!" />
-              <Typography.Title
-                level={3}
-                className="m-0! text-[#722ed1]! text-[28px]! font-bold! leading-1.2!"
-              >
-                {stats.totalStock}
-              </Typography.Title>
-            </Flex>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Text type="secondary" className="text-[14px]! font-medium!">
-              Sản phẩm mới
-            </Text>
-            <Flex align="center" gap={4} className="mt-6!">
-              <BsFillLayersFill className="text-[#722ed1]! text-2xl!" />
-              <Typography.Title
-                level={3}
-                className="m-0! text-[#722ed1]! text-[28px]! font-bold! leading-1.2!"
-              >
-                {stats.newProducts}
-              </Typography.Title>
-            </Flex>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Text type="secondary" className="text-[14px]! font-medium!">
-              Sản phẩm đã hết hàng
-            </Text>
-            <Flex align="center" gap={4} className="mt-6!">
-              <BsFillInboxFill className="text-[#ff4d4f]! text-2xl!" />
-              <Typography.Title
-                level={3}
-                className="m-0! text-[#ff4d4f]! text-[28px]! font-bold! leading-1.2!"
-              >
-                {stats.outOfStockItems}
-              </Typography.Title>
-            </Flex>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Text type="secondary" className="text-[14px]! font-medium!">
-              Sản phẩm còn tồn nhiều
-            </Text>
-            <Flex align="center" gap={4} className="mt-6!">
-              <BsLayersFill className="text-[#52c41a]! text-2xl!" />
-              <Typography.Title
-                level={3}
-                className="m-0! text-[#52c41a]! text-[28px]! font-bold! leading-1.2!"
-              >
-                {stats.highStockItems}
-              </Typography.Title>
-            </Flex>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Text type="secondary" className="text-[14px]! font-medium!">
-              Sản phẩm cảnh báo sắp hết
-            </Text>
-            <Flex align="center" gap={4} className="mt-6!">
-              <BsFillInfoCircleFill className="text-[#fa541c]! text-2xl!" />
-              <Typography.Title
-                level={3}
-                className="m-0! text-[#fa541c]! text-[28px]! font-bold! leading-1.2!"
-              >
-                {stats.lowStockItems}
-              </Typography.Title>
-            </Flex>
-          </Card>
-        </Col>
-      </Row>
+      {/* KPI Strip */}
+      <div className="adm-kpi-grid">
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Mặt hàng trong kho</span>
+            <span className="adm-kpi-icon slate">
+              <LuPackage size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.totalProducts}</div>
+          <span className="adm-kpi-caption">Theo danh mục sản phẩm</span>
+        </div>
+
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Tổng số lượng tồn</span>
+            <span className="adm-kpi-icon blue">
+              <LuWarehouse size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">
+            {stats.totalStock.toLocaleString('vi-VN')}
+          </div>
+          <span className="adm-kpi-caption">Trên tất cả chi nhánh</span>
+        </div>
+
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Sắp hết hàng</span>
+            <span className="adm-kpi-icon amber">
+              <LuTriangleAlert size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.lowStockItems}</div>
+          <span className="adm-kpi-caption">Tồn kho dưới 10</span>
+        </div>
+
+        <div
+          className={`adm-kpi-card is-clickable${showOutOfStockOnly ? ' is-active' : ''}`}
+          onClick={() => setShowOutOfStockOnly((prev) => !prev)}
+          role="button"
+          tabIndex={0}
+        >
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Đã hết hàng</span>
+            <span className="adm-kpi-icon rose">
+              <LuCircleX size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.outOfStockItems}</div>
+          <span className="adm-kpi-caption">Nhấn để lọc nhanh</span>
+        </div>
+      </div>
+
       {outOfStockProducts.length > 0 && (
         <Alert
-          message="Cảnh báo tồn kho"
-          description={
-            <div>
-              <div>
-                Có <b>{outOfStockProducts.length}</b> sản phẩm hết hàng:
-              </div>
-              <ul style={{ marginTop: 8, paddingLeft: 20 }}>
-                {outOfStockProducts.slice(0, 5).map((variant, index) => (
-                  <li key={index}>
-                    <b>{variant.variantId.name}</b> (SKU: {variant.sku || 'N/A'}
-                    )
-                  </li>
-                ))}
-              </ul>
-              {outOfStockProducts.length > 5 && (
-                <div style={{ marginTop: 8 }}>
-                  <a onClick={() => setShowOutOfStockOnly(true)}>
-                    Xem tất cả sản phẩm hết hàng
-                  </a>
-                </div>
-              )}
-            </div>
-          }
           type="warning"
           showIcon
           closable
-          style={{ marginBottom: 10 }}
+          style={{ borderRadius: 10 }}
+          message={`Có ${outOfStockProducts.length} phiên bản đã hết hàng`}
+          description={
+            <div className="text-[13px] text-[#475569]">
+              {outOfStockProducts
+                .slice(0, 5)
+                .map((v) => v.variantId?.name)
+                .filter(Boolean)
+                .join(', ')}
+              {outOfStockProducts.length > 5 && (
+                <>
+                  {' · '}
+                  <a
+                    onClick={() => setShowOutOfStockOnly(true)}
+                    className="text-[#cb1c22] font-medium"
+                  >
+                    Lọc toàn bộ
+                  </a>
+                </>
+              )}
+            </div>
+          }
         />
       )}
-      <Card
-        style={{
-          marginBottom: '10px',
-        }}
-      >
-        <Row gutter={[10, 10]} align="middle">
-          <Col xs={24} sm={12} md={6}>
+
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              className="h-[40px] w-full"
-              placeholder="Tìm kiếm sản phẩm, chi nhánh, người tạo..."
-              prefix={<SearchOutlined />}
+              className="adm-search"
+              placeholder="Tìm sản phẩm, chi nhánh..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
             />
-          </Col>
-          <Col xs={24} sm={12} md={6}>
+
             <Select
-              style={{ width: '100%' }}
-              placeholder="Chọn chi nhánh"
+              className="adm-select"
+              placeholder="Chi nhánh"
               value={selectedBranch}
               onChange={setSelectedBranch}
             >
@@ -530,29 +420,39 @@ const WarehouseManagement = () => {
                 </Option>
               ))}
             </Select>
-          </Col>
 
-          <Col xs={24} sm={12} md={6}>
-            <Space>
-              <Checkbox
-                checked={showOutOfStockOnly}
-                onChange={(e) => setShowOutOfStockOnly(e.target.checked)}
+            <Checkbox
+              checked={showOutOfStockOnly}
+              onChange={(e) => setShowOutOfStockOnly(e.target.checked)}
+            >
+              <span className="text-[13px] text-[#475569]">Chỉ xem hết hàng</span>
+            </Checkbox>
+          </div>
+
+          <div className="adm-toolbar-right">
+            {hasActiveFilters && (
+              <Button
+                type="text"
+                className="adm-btn-clear"
+                icon={<LuX size={14} />}
+                onClick={() => {
+                  setSearchText('');
+                  setSelectedBranch('all');
+                  setShowOutOfStockOnly(false);
+                }}
               >
-                Hiển thị sản phẩm hết hàng
-              </Checkbox>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
-
-      <Card>
-        <div style={{ marginBottom: '16px' }}>
-          <Space>
-            <Title level={4}>Danh sách kho hàng</Title>
-          </Space>
+                Xóa lọc
+              </Button>
+            )}
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredData.length}</strong> /{' '}
+              {warehouses.length} dòng
+            </span>
+          </div>
         </div>
 
         <Table
+          className="adm-table"
           columns={columns}
           dataSource={filteredData}
           loading={isFetching}
@@ -560,34 +460,35 @@ const WarehouseManagement = () => {
           expandable={{
             expandedRowRender,
             expandIcon: ({ expanded, onExpand, record }) => (
-              <Button
-                type="text"
-                size="small"
-                icon={expanded ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                style={{
-                  color: expanded ? '#1890ff' : '#8c8c8c',
-                  transform: expanded ? 'rotate(0deg)' : 'rotate(0deg)',
-                }}
+              <button
+                type="button"
+                className="w-26 h-26 inline-flex items-center justify-center rounded-md border-none bg-transparent text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111827] cursor-pointer"
                 onClick={(e) => onExpand(record, e)}
-              />
+                aria-label="Xem biến thể"
+              >
+                {expanded ? (
+                  <LuChevronDown size={15} />
+                ) : (
+                  <LuChevronRight size={15} />
+                )}
+              </button>
             ),
           }}
           pagination={{
             pageSize: 20,
+            showTotal: (t, range) => `${range[0]}–${range[1]} trong ${t} dòng`,
           }}
-          bordered
           locale={{
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="Không có dữ liệu kho hàng"
+                description="Không có dữ liệu tồn kho"
               />
             ),
           }}
-          scroll={{ x: 1000 }}
-          size="middle"
+          scroll={{ x: 860 }}
         />
-      </Card>
+      </div>
     </div>
   );
 };

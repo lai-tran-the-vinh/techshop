@@ -1,6 +1,6 @@
 import React, { use, useEffect, useState } from 'react';
 import { Modal, Input, Table, Tag, Button, Badge, Typography } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { LuSearch } from 'react-icons/lu';
 
 const ModalSearchProduct = ({
   productSearchVisible,
@@ -84,32 +84,31 @@ const ModalSearchProduct = ({
   return (
     <>
       <Modal
+        className="adm-modal"
         title="Tìm kiếm sản phẩm"
         open={productSearchVisible}
         onCancel={() => setProductSearchVisible(false)}
         footer={null}
-        width={800}
-        style={{ top: 20 }}
+        width={760}
+        centered
       >
-        <div style={{ marginBottom: '16px' }}>
+        <div className="mb-14">
           <Input
-            placeholder="Tìm kiếm theo tên sản phẩm, mã sản phẩm hoặc danh mục..."
-            prefix={<SearchOutlined />}
+            className="adm-search max-w-none!"
+            placeholder="Tìm theo tên sản phẩm..."
+            prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
             value={productSearchText}
             onChange={(e) => handleProductSearch(e.target.value)}
-            size="large"
             allowClear
           />
         </div>
         <Table
+          className="adm-table is-compact"
           columns={productSearchColumns}
           dataSource={filteredProducts}
           rowKey="_id"
-          pagination={{
-            pageSize: 10,
-          }}
-          scroll={{ y: 400 }}
-          size="small"
+          pagination={{ pageSize: 10 }}
+          scroll={{ y: 380 }}
         />
       </Modal>
     </>

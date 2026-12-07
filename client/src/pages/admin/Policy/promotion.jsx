@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
@@ -7,50 +7,49 @@ import {
   Form,
   Input,
   InputNumber,
-  Space,
-  Card,
-  Typography,
   message,
   Popconfirm,
-  Tag,
   Row,
   Col,
-  Statistic,
   Divider,
   Select,
   DatePicker,
   Switch,
-  Progress,
+  Empty,
   Tooltip,
-  Badge,
 } from 'antd';
 import {
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  SearchOutlined,
-  ReloadOutlined,
-  GiftOutlined,
-  PercentageOutlined,
-  CalendarOutlined,
-  EyeOutlined,
-  DollarOutlined,
-  CreditCardOutlined,
-} from '@ant-design/icons';
+  LuPlus,
+  LuPencil,
+  LuTrash2,
+  LuSearch,
+  LuRefreshCw,
+  LuGift,
+  LuCircleCheck,
+  LuClock,
+  LuCircleX,
+  LuCreditCard,
+} from 'react-icons/lu';
 import dayjs from 'dayjs';
 import Policy from '@/services/policy';
 import { callFetchCategories } from '@/services/apis';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import { formatCurrency } from '@/helpers';
 
-const { Title, Text } = Typography;
-const { TextArea } = Input;
 const { RangePicker } = DatePicker;
 const { Option } = Select;
+
+const STATUS_TABS = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'active', label: 'Đang áp dụng' },
+  { key: 'upcoming', label: 'Sắp diễn ra' },
+  { key: 'expired', label: 'Đã hết hạn' },
+  { key: 'inactive', label: 'Tạm tắt' },
+];
 
 const PromotionManagement = () => {
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
-  const [searchForm] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
@@ -80,7 +79,9 @@ const PromotionManagement = () => {
     staleTime: STALE_TIME.ADMIN,
   });
 
-  const loading = isLoading || isFetching || submitting;
+  useEffect(() => {
+    document.title = 'Quản lý khuyến mãi';
+  }, []);
 
   const invalidatePromotions = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.admin.promotions });
@@ -112,18 +113,14 @@ const PromotionManagement = () => {
     setSubmitting(true);
     try {
       await Policy.deletePromotions(id);
-      message.success('Xóa thành công');
+      message.success('Đã xóa khuyến mãi');
       invalidatePromotions();
-    } catch (error) {
-      message.error('Lỗi khi xóa');
+    } catch {
+      message.error('Lỗi khi xóa khuyến mãi');
     } finally {
       setSubmitting(false);
     }
   };
-
-  useEffect(() => {
-    document.title = 'Quản lý chương trình khuyến mãi';
-  }, []);
 
   const handleSubmit = async (values) => {
     setSubmitting(true);
@@ -144,123 +141,124 @@ const PromotionManagement = () => {
 
       if (editingRecord) {
         await Policy.updatePromotions(editingRecord._id, formData);
-        message.success('Cập nhật thành công');
+        message.success('Cập nhật khuyến mãi thành công');
       } else {
         await Policy.createPromotions(formData);
-        message.success('Thêm mới thành công');
+        message.success('Thêm khuyến mãi thành công');
       }
 
       setIsModalOpen(false);
       form.resetFields();
       invalidatePromotions();
-    } catch (error) {
-      message.error('Lỗi khi lưu dữ liệu');
+    } catch {
+      message.error('Lỗi khi lưu khuyến mãi');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleSearch = (values) => {
-    setSearchText(values.search || '');
-  };
-
-  const getPromotionStatus = (promotion) => {
-    if (!promotion.isActive) return 'inactive';
+  const getPromotionStatus = (item) => {
+    if (!item.isActive) return 'inactive';
     const now = dayjs();
-    const start = dayjs(promotion.startDate);
-    const end = dayjs(promotion.endDate);
-
-    if (now.isBefore(start)) return 'upcoming';
-    if (now.isAfter(end)) return 'expired';
+    if (now.isBefore(dayjs(item.startDate))) return 'upcoming';
+    if (now.isAfter(dayjs(item.endDate))) return 'expired';
     return 'active';
   };
 
-  const filteredData = promotion?.filter((item) => {
-    const matchesSearch = item.title
-      .toLowerCase()
-      .includes(searchText.toLowerCase());
-    const status = getPromotionStatus(item);
-    const matchesStatus = statusFilter === 'all' || status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const stats = useMemo(
+    () => ({
+      all: promotion.length,
+      active: promotion.filter((i) => getPromotionStatus(i) === 'active')
+        .length,
+      upcoming: promotion.filter((i) => getPromotionStatus(i) === 'upcoming')
+        .length,
+      expired: promotion.filter((i) => getPromotionStatus(i) === 'expired')
+        .length,
+      inactive: promotion.filter((i) => getPromotionStatus(i) === 'inactive')
+        .length,
+    }),
+    [promotion],
+  );
 
-  const formatValue = (valueType, value) => {
-    if (valueType === 'percent') {
-      return `${value}%`;
-    }
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-    }).format(value);
-  };
-
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-    }).format(price);
-  };
+  const filteredData = useMemo(
+    () =>
+      promotion.filter((item) => {
+        const matchesSearch = (item.title || '')
+          .toLowerCase()
+          .includes(searchText.trim().toLowerCase());
+        const matchesStatus =
+          statusFilter === 'all' || getPromotionStatus(item) === statusFilter;
+        return matchesSearch && matchesStatus;
+      }),
+    [promotion, searchText, statusFilter],
+  );
 
   const getPaymentMethodLabel = (method) => {
     const methods = {
       CASH: 'Tiền mặt',
       VNPAY: 'VNPay',
       BANK: 'Chuyển khoản',
-      COD: 'Thanh toán khi nhận hàng',
+      COD: 'COD',
     };
     return methods[method] || method;
   };
 
-  const reloadTable = () => {
-    refetch();
-  };
-  const getStatusTag = (promotion) => {
-    const status = getPromotionStatus(promotion);
-    const configs = {
-      active: { color: 'green', text: 'Đang áp dụng' },
-      upcoming: { color: 'blue', text: 'Sắp diễn ra' },
-      expired: { color: 'red', text: 'Đã hết hạn' },
-      inactive: { color: 'gray', text: 'Vô hiệu hóa' },
+  const renderStatusPill = (item) => {
+    const status = getPromotionStatus(item);
+    const map = {
+      active: { tone: 'emerald', text: 'Đang áp dụng' },
+      upcoming: { tone: 'blue', text: 'Sắp diễn ra' },
+      expired: { tone: 'rose', text: 'Đã hết hạn' },
+      inactive: { tone: 'slate', text: 'Tạm tắt' },
     };
-    const config = configs[status];
-    return <Badge color={config.color} text={config.text} />;
+    const cfg = map[status];
+    return (
+      <span className={`adm-pill ${cfg.tone}`}>
+        <span className="adm-pill-dot" />
+        {cfg.text}
+      </span>
+    );
   };
 
   const columns = [
     {
-      title: 'Tiêu đề',
+      title: 'Chương trình',
       dataIndex: 'title',
       key: 'title',
-      width: '20%',
-      render: (text) => <Text strong>{text}</Text>,
+      width: 240,
+      render: (text) => (
+        <span className="text-[13.5px] font-medium text-[#111827]">{text}</span>
+      ),
     },
     {
-      title: 'Giá trị',
+      title: 'Mức ưu đãi',
       key: 'value',
-      width: '12%',
+      width: 130,
       render: (_, record) => (
-        <div className="flex items-center">
-          <Text strong>{formatValue(record.valueType, record.value)}</Text>
-        </div>
+        <span className="text-[13.5px] font-semibold text-[#cb1c22] tabular-nums">
+          {record.valueType === 'percent'
+            ? `-${record.value}%`
+            : `-${formatCurrency(record.value)}₫`}
+        </span>
       ),
     },
     {
       title: 'Danh mục áp dụng',
       key: 'categories',
-      width: '15%',
+      width: 180,
       render: (_, record) => (
-        <div>
+        <div className="flex items-center gap-6 flex-wrap">
           {record.categories && record.categories.length > 0 ? (
             record.categories.map((catId) => {
               const cat = categories.find((c) => c._id === catId);
               return (
-                <Tag key={catId} color="blue" className="mr-1 mb-1">
-                  {cat ? cat.name : 'Unknown'}
-                </Tag>
+                <span key={catId} className="adm-chip">
+                  {cat ? cat.name : 'Danh mục'}
+                </span>
               );
             })
           ) : (
-            <Tag color="green">Tất cả</Tag>
+            <span className="adm-pill emerald">Tất cả</span>
           )}
         </div>
       ),
@@ -268,9 +266,9 @@ const PromotionManagement = () => {
     {
       title: 'Thời gian áp dụng',
       key: 'duration',
-      width: '18%',
+      width: 190,
       render: (_, record) => (
-        <div className="text-sm">
+        <div className="text-[12.5px] text-[#64748b] tabular-nums">
           <div>Từ: {dayjs(record.startDate).format('DD/MM/YYYY HH:mm')}</div>
           <div>Đến: {dayjs(record.endDate).format('DD/MM/YYYY HH:mm')}</div>
         </div>
@@ -279,17 +277,19 @@ const PromotionManagement = () => {
     {
       title: 'Điều kiện',
       key: 'conditions',
-      width: '15%',
+      width: 180,
       render: (_, record) => (
-        <div className="text-sm">
-          {record.conditions?.minOrder > 0 && (
-            <div>Đơn tối thiểu: {formatPrice(record.conditions.minOrder)}</div>
+        <div className="text-[12.5px] text-[#475569] flex flex-col gap-3">
+          {record.conditions?.minOrder > 0 ? (
+            <span>Đơn tối thiểu {formatCurrency(record.conditions.minOrder)}₫</span>
+          ) : (
+            <span className="text-[#94a3b8]">Không giới hạn đơn</span>
           )}
           {record.conditions?.payment && (
-            <div className="flex items-center mt-1">
-              <CreditCardOutlined className="mr-1" />
+            <span className="inline-flex items-center gap-4 text-[#64748b]">
+              <LuCreditCard size={12} />
               {getPaymentMethodLabel(record.conditions.payment)}
-            </div>
+            </span>
           )}
         </div>
       ),
@@ -297,349 +297,372 @@ const PromotionManagement = () => {
     {
       title: 'Trạng thái',
       key: 'status',
-      width: '12%',
-      render: (_, record) => getStatusTag(record),
+      width: 140,
+      render: (_, record) => renderStatusPill(record),
     },
-
     {
-      title: 'Hành động',
+      title: 'Thao tác',
       key: 'actions',
-      width: '15%',
+      width: 120,
+      align: 'center',
       render: (_, record) => (
-        <Space size="small">
+        <div className="inline-flex items-center gap-6">
           <Button
-            type="primary"
-            ghost
-            size="small"
-            icon={<EditOutlined />}
+            className="adm-btn-row"
+            icon={<LuPencil size={13} />}
             onClick={() => handleEdit(record)}
           >
             Sửa
           </Button>
           <Popconfirm
-            title="Xóa khuyến mãi"
-            description="Bạn có chắc chắn muốn xóa khuyến mãi này?"
+            title="Xóa khuyến mãi này?"
             onConfirm={() => handleDelete(record._id)}
-            okText="Có"
-            cancelText="Không"
+            okText="Xóa"
+            cancelText="Hủy"
+            okButtonProps={{ danger: true }}
           >
-            <Button danger size="small" icon={<DeleteOutlined />}>
-              Xóa
-            </Button>
+            <Tooltip title="Xóa">
+              <Button
+                className="adm-btn-icon is-danger"
+                icon={<LuTrash2 size={15} />}
+              />
+            </Tooltip>
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];
 
-  const stats = {
-    total: promotion?.length,
-    active: promotion?.filter((item) => getPromotionStatus(item) === 'active')
-      .length,
-    upcoming: promotion?.filter(
-      (item) => getPromotionStatus(item) === 'upcoming',
-    ).length,
-    expired: promotion?.filter((item) => getPromotionStatus(item) === 'expired')
-      .length,
-  };
-
   return (
-    <div className="p-6  min-h-screen">
-      <div>
-        <div className="mb-6">
-          <Title level={2} className="!mb-2">
-            <GiftOutlined className="mr-2" />
-            Quản lý chương trình khuyến mãi
-          </Title>
-          <Text type="secondary">
-            Quản lý các chương trình khuyến mãi và ưu đãi
-          </Text>
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Chương trình khuyến mãi</h1>
+          <p className="adm-subtitle">
+            Thiết lập mã ưu đãi, thời gian áp dụng và điều kiện đơn hàng
+          </p>
+        </div>
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={isFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={handleAdd}
+          >
+            Thêm khuyến mãi
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="adm-kpi-grid">
+        <div
+          className="adm-kpi-card is-clickable"
+          onClick={() => setStatusFilter('all')}
+        >
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Tổng khuyến mãi</span>
+            <span className="adm-kpi-icon slate">
+              <LuGift size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.all}</div>
+          <span className="adm-kpi-caption">Tất cả chương trình</span>
         </div>
 
-        <Row gutter={16} className="mb-6">
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="Tổng số khuyến mãi"
-                value={stats.total}
-                valueStyle={{ color: '#1890ff' }}
+        <div
+          className={`adm-kpi-card is-clickable${statusFilter === 'active' ? ' is-active' : ''}`}
+          onClick={() =>
+            setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active'))
+          }
+        >
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Đang áp dụng</span>
+            <span className="adm-kpi-icon emerald">
+              <LuCircleCheck size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.active}</div>
+          <span className="adm-kpi-caption">Đang có hiệu lực</span>
+        </div>
+
+        <div
+          className={`adm-kpi-card is-clickable${statusFilter === 'upcoming' ? ' is-active' : ''}`}
+          onClick={() =>
+            setStatusFilter((prev) =>
+              prev === 'upcoming' ? 'all' : 'upcoming',
+            )
+          }
+        >
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Sắp diễn ra</span>
+            <span className="adm-kpi-icon blue">
+              <LuClock size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.upcoming}</div>
+          <span className="adm-kpi-caption">Đã lên lịch trước</span>
+        </div>
+
+        <div
+          className={`adm-kpi-card is-clickable${statusFilter === 'expired' ? ' is-active' : ''}`}
+          onClick={() =>
+            setStatusFilter((prev) => (prev === 'expired' ? 'all' : 'expired'))
+          }
+        >
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Đã hết hạn</span>
+            <span className="adm-kpi-icon rose">
+              <LuCircleX size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">{stats.expired}</div>
+          <span className="adm-kpi-caption">Quá thời gian áp dụng</span>
+        </div>
+      </div>
+
+      {/* Main Panel */}
+      <div className="adm-panel">
+        <div className="adm-tabs" role="tablist">
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              className={`adm-tab${statusFilter === tab.key ? ' is-active' : ''}`}
+              onClick={() => setStatusFilter(tab.key)}
+            >
+              <span>{tab.label}</span>
+              <span className="adm-tab-count">{stats[tab.key] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
+            <Input
+              className="adm-search"
+              placeholder="Tìm kiếm theo tiêu đề khuyến mãi..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              allowClear
+            />
+          </div>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredData.length}</strong> /{' '}
+              {promotion.length} chương trình
+            </span>
+          </div>
+        </div>
+
+        <Table
+          className="adm-table"
+          columns={columns}
+          dataSource={filteredData}
+          loading={isLoading || isFetching || submitting}
+          rowKey="_id"
+          pagination={{ pageSize: 10 }}
+          scroll={{ x: 1020 }}
+          locale={{
+            emptyText: (
+              <Empty
+                description="Không có chương trình khuyến mãi nào"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
               />
-            </Card>
-          </Col>
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="Đang áp dụng"
-                value={stats.active}
-                valueStyle={{ color: '#52c41a' }}
-              />
-            </Card>
-          </Col>
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="Sắp diễn ra"
-                value={stats.upcoming}
-                valueStyle={{ color: '#1890ff' }}
-              />
-            </Card>
-          </Col>
-          <Col span={6}>
-            <Card>
-              <Statistic
-                title="Đã hết hạn"
-                value={stats.expired}
-                valueStyle={{ color: '#ff4d4f' }}
-              />
-            </Card>
-          </Col>
-        </Row>
-        <Card className="mb-6">
-          <Row gutter={[16, 16]} align="middle">
-            <Col flex="auto">
-              <Space>
-                <Form form={searchForm} onFinish={handleSearch} layout="inline">
-                  <Form.Item name="search" className="mb-0">
-                    <Input
-                      placeholder="Tìm kiếm theo tiêu đề..."
-                      prefix={<SearchOutlined />}
-                      className="w-80"
-                      allowClear
-                    />
-                  </Form.Item>
-                  <Form.Item className="mb-0">
-                    <Button type="primary" htmlType="submit">
-                      Tìm kiếm
-                    </Button>
-                  </Form.Item>
-                </Form>
-                <Select
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  className="w-[150px]"
-                >
-                  <Option value="all">Tất cả</Option>
-                  <Option value="active">Đang áp dụng</Option>
-                  <Option value="upcoming">Sắp diễn ra</Option>
-                  <Option value="expired">Đã hết hạn</Option>
-                  <Option value="inactive">Vô hiệu hóa</Option>
+            ),
+          }}
+        />
+      </div>
+
+      <Modal
+        className="adm-modal"
+        title={editingRecord ? 'Cập nhật khuyến mãi' : 'Thêm khuyến mãi mới'}
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        centered
+        footer={[
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setIsModalOpen(false)}
+          >
+            Hủy
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
+            loading={submitting}
+            onClick={() => form.submit()}
+          >
+            {editingRecord ? 'Lưu thay đổi' : 'Thêm mới'}
+          </Button>,
+        ]}
+        width={680}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleSubmit}
+          initialValues={{
+            isActive: true,
+            valueType: 'percent',
+            minOrder: 0,
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Tiêu đề khuyến mãi"
+            rules={[
+              { required: true, message: 'Vui lòng nhập tiêu đề' },
+              { min: 5, message: 'Tiêu đề cần ít nhất 5 ký tự' },
+            ]}
+          >
+            <Input placeholder="VD: Giảm 10% đơn điện thoại cuối tuần" />
+          </Form.Item>
+
+          <Row gutter={14}>
+            <Col span={12}>
+              <Form.Item
+                name="valueType"
+                label="Loại giảm giá"
+                rules={[{ required: true, message: 'Vui lòng chọn loại' }]}
+              >
+                <Select>
+                  <Option value="percent">Phần trăm (%)</Option>
+                  <Option value="fixed">Số tiền cố định (₫)</Option>
                 </Select>
-              </Space>
+              </Form.Item>
             </Col>
-            <Col>
-              <Space>
-                <Button
-                  icon={<ReloadOutlined />}
-                  onClick={() => {
-                    searchForm.resetFields();
-                    setStatusFilter('all');
-                    setSearchText('');
-                    reloadTable();
-                  }}
-                  loading={loading}
-                >
-                  Làm mới
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  onClick={handleAdd}
-                >
-                  Thêm mới
-                </Button>
-              </Space>
+            <Col span={12}>
+              <Form.Item
+                name="value"
+                label="Giá trị ưu đãi"
+                rules={[
+                  { required: true, message: 'Vui lòng nhập giá trị' },
+                  { type: 'number', min: 0, message: 'Giá trị phải lớn hơn 0' },
+                ]}
+              >
+                <InputNumber
+                  min={0}
+                  className="w-full"
+                  formatter={(value) =>
+                    form.getFieldValue('valueType') === 'percent'
+                      ? `${value}`
+                      : `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                  }
+                  parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                  addonAfter={
+                    <Form.Item name="valueType" noStyle>
+                      {({ getFieldValue }) =>
+                        getFieldValue('valueType') === 'percent' ? '%' : '₫'
+                      }
+                    </Form.Item>
+                  }
+                />
+              </Form.Item>
             </Col>
           </Row>
-        </Card>
 
-        {/* Table */}
-        <Card>
-          <Table
-            columns={columns}
-            dataSource={filteredData}
-            loading={loading}
-            rowKey="_id"
-            pagination={{
-              pageSize: 10,
-            }}
-          />
-        </Card>
-
-        {/* Modal */}
-        <Modal
-          title={editingRecord ? 'Cập nhật khuyến mãi' : 'Thêm khuyến mãi'}
-          open={isModalOpen}
-          onCancel={() => setIsModalOpen(false)}
-          footer={null}
-          width={700}
-        >
-          <Divider />
-          <Form
-            form={form}
-            layout="vertical"
-            onFinish={handleSubmit}
-            initialValues={{
-              isActive: true,
-              valueType: 'percent',
-              minOrder: 0,
-            }}
+          <Form.Item
+            name="dateRange"
+            label="Thời gian áp dụng"
+            rules={[
+              { required: true, message: 'Vui lòng chọn thời gian áp dụng' },
+            ]}
           >
-            <Form.Item
-              name="title"
-              label="Tiêu đề khuyến mãi"
-              rules={[
-                { required: true, message: 'Vui lòng nhập tiêu đề!' },
-                { min: 5, message: 'Tiêu đề phải có ít nhất 5 ký tự!' },
-              ]}
-            >
-              <Input placeholder="Nhập tiêu đề khuyến mãi..." />
-            </Form.Item>
+            <RangePicker
+              showTime
+              format="DD/MM/YYYY HH:mm"
+              placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
+              className="w-full"
+            />
+          </Form.Item>
 
-            <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item
-                  name="valueType"
-                  label="Loại giá trị"
-                  rules={[
-                    { required: true, message: 'Vui lòng chọn loại giá trị!' },
-                  ]}
-                >
-                  <Select placeholder="Chọn loại giá trị">
-                    <Option value="percent">Phần trăm (%)</Option>
-                    <Option value="fixed">Số tiền cố định (VND)</Option>
-                  </Select>
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="value"
-                  label="Giá trị"
-                  rules={[
-                    { required: true, message: 'Vui lòng nhập giá trị!' },
-                    {
-                      type: 'number',
-                      min: 0,
-                      message: 'Giá trị phải lớn hơn 0!',
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    placeholder="Nhập giá trị..."
-                    min={0}
-                    className="w-full"
-                    formatter={(value) =>
-                      form.getFieldValue('valueType') === 'percent'
-                        ? `${value}`
-                        : `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                    }
-                    parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                    addonAfter={
-                      <Form.Item name="valueType" noStyle>
-                        {({ getFieldValue }) =>
-                          getFieldValue('valueType') === 'percent' ? '%' : 'VND'
-                        }
-                      </Form.Item>
-                    }
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Form.Item
-              name="dateRange"
-              label="Thời gian áp dụng"
-              rules={[
-                { required: true, message: 'Vui lòng chọn thời gian áp dụng!' },
-              ]}
+          <Form.Item
+            name="categories"
+            label="Danh mục áp dụng (để trống nếu áp dụng tất cả)"
+          >
+            <Select
+              mode="multiple"
+              placeholder="Chọn danh mục áp dụng"
+              allowClear
+              optionFilterProp="children"
             >
-              <RangePicker
-                showTime
-                format="DD/MM/YYYY HH:mm"
-                placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
-                className="w-full"
-              />
-            </Form.Item>
+              {categories.map((cat) => (
+                <Option key={cat._id} value={cat._id}>
+                  {cat.name}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
 
-            <Form.Item
-              name="categories"
-              label="Danh mục áp dụng (Để trống nếu áp dụng cho tất cả)"
-            >
-              <Select
-                mode="multiple"
-                placeholder="Chọn danh mục áp dụng"
-                allowClear
-                filterOption={(input, option) =>
-                  option.children.toLowerCase().indexOf(input.toLowerCase()) >=
-                  0
-                }
+          <Divider orientation="left" style={{ fontSize: 13, color: '#64748b' }}>
+            Điều kiện áp dụng
+          </Divider>
+
+          <Row gutter={14}>
+            <Col span={12}>
+              <Form.Item
+                name="minOrder"
+                label="Đơn hàng tối thiểu"
+                rules={[
+                  {
+                    type: 'number',
+                    min: 0,
+                    message: 'Giá trị phải lớn hơn hoặc bằng 0',
+                  },
+                ]}
               >
-                {categories.map((cat) => (
-                  <Option key={cat._id} value={cat._id}>
-                    {cat.name}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
+                <InputNumber
+                  min={0}
+                  className="w-full"
+                  formatter={(value) =>
+                    `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                  }
+                  parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                  addonAfter="₫"
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="payment" label="Phương thức thanh toán">
+                <Select placeholder="Tất cả phương thức" allowClear>
+                  <Option value="CASH">Tiền mặt</Option>
+                  <Option value="VNPAY">VNPay</Option>
+                  <Option value="BANK">Chuyển khoản</Option>
+                  <Option value="COD">Thanh toán khi nhận hàng</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
 
-            <Divider orientation="left">Điều kiện áp dụng</Divider>
-
-            <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item
-                  name="minOrder"
-                  label="Đơn hàng tối thiểu"
-                  rules={[
-                    {
-                      type: 'number',
-                      min: 0,
-                      message: 'Giá trị phải lớn hơn hoặc bằng 0!',
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    placeholder="Nhập giá trị đơn hàng tối thiểu..."
-                    min={0}
-                    className="w-full"
-                    formatter={(value) =>
-                      `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                    }
-                    parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                    addonAfter="VND"
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item name="payment" label="Phương thức thanh toán">
-                  <Select
-                    placeholder="Chọn phương thức thanh toán (tùy chọn)"
-                    allowClear
-                  >
-                    <Option value="CASH">Tiền mặt</Option>
-                    <Option value="VNPAY">VNPay</Option>
-                    <Option value="BANK">Chuyển khoản</Option>
-                    <Option value="COD">Thanh toán khi nhận hàng</Option>
-                  </Select>
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Form.Item
-              name="isActive"
-              label="Trạng thái"
-              valuePropName="checked"
-            >
-              <Switch checkedChildren="Kích hoạt" unCheckedChildren="Tắt" />
-            </Form.Item>
-
-            <div className="flex justify-end space-x-2 mt-6">
-              <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
-              <Button type="primary" htmlType="submit" loading={submitting}>
-                {editingRecord ? 'Cập nhật' : 'Thêm mới'}
-              </Button>
-            </div>
-          </Form>
-        </Modal>
-      </div>
+          <Form.Item
+            name="isActive"
+            label="Trạng thái kích hoạt"
+            valuePropName="checked"
+            className="mb-0!"
+          >
+            <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };

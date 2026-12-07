@@ -14,12 +14,16 @@ const InboundConfirmModal = ({
 }) => {
   return (
     <Modal
+      className="adm-modal"
       title={inbound ? 'Xác nhận nhập kho' : 'Xác nhận xuất kho'}
       open={open}
+      centered
       onOk={onConfirm}
       onCancel={onClose}
       okText={inbound ? 'Xác nhận nhập' : 'Xác nhận xuất'}
       cancelText="Hủy"
+      okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
+      cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
       confirmLoading={loading}
       width={600}
     >

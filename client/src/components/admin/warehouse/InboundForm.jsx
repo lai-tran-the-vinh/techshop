@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Form, Row, Col, Select, Input, InputNumber, Button } from 'antd';
-import { SearchOutlined, PlusOutlined } from '@ant-design/icons';
+import { LuSearch, LuPlus } from 'react-icons/lu';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
 
@@ -72,13 +72,12 @@ const InboundForm = ({
               <Input type="hidden" />
             </Form.Item>
             <Input
-              className="h-[40px]"
-              placeholder="Click để tìm kiếm sản phẩm"
+              placeholder="Nhấn để tìm sản phẩm..."
               readOnly
               onClick={() => setProductSearchVisible(true)}
               value={selectedProduct?.name || ''}
-              suffix={<SearchOutlined />}
-              style={{ cursor: 'pointer' }}
+              suffix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              style={{ cursor: 'pointer', height: 34 }}
             />
           </Form.Item>
         </Col>
@@ -194,12 +193,13 @@ const InboundForm = ({
           <Form.Item>
             <Button
               type="primary"
-              icon={<PlusOutlined />}
+              className="adm-btn-primary w-full"
+              style={{ height: 34 }}
+              icon={<LuPlus size={15} />}
               disabled={
                 !hasPermission(permissions, Subjects.Inventory, Actions.Create)
               }
               onClick={handleAddItem}
-              style={{ width: '100%' }}
             >
               Thêm
             </Button>

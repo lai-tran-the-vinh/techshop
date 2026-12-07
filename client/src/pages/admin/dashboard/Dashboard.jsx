@@ -16,10 +16,14 @@ import {
   Segmented,
 } from 'antd';
 import {
-  ArrowUpOutlined,
-  ArrowDownOutlined,
-  MinusOutlined,
-} from '@ant-design/icons';
+  LuTrendingUp,
+  LuTrendingDown,
+  LuMinus,
+  LuWallet,
+  LuShoppingBag,
+  LuBadgeDollarSign,
+  LuRefreshCw,
+} from 'react-icons/lu';
 import {
   Bar,
   PieChart,
@@ -47,29 +51,29 @@ const { RangePicker } = DatePicker;
 const { Title, Text } = Typography;
 
 const CHART_COLORS = [
-  '#6366f1', // Indigo
-  '#8b5cf6', // Violet
-  '#06b6d4', // Cyan
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#ef4444', // Red
-  '#ec4899', // Pink
-  '#84cc16', // Lime
+  '#2563eb',
+  '#059669',
+  '#d97706',
+  '#475569',
+  '#e11d48',
+  '#0891b2',
+  '#4f46e5',
+  '#65a30d',
 ];
 
 const BRANCH_COLORS = [
-  '#6366f1',
-  '#8b5cf6',
-  '#06b6d4',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#ec4899',
-  '#84cc16',
-  '#3b82f6',
-  '#14b8a6',
-  '#f97316',
-  '#a855f7',
+  '#2563eb',
+  '#059669',
+  '#d97706',
+  '#475569',
+  '#e11d48',
+  '#0891b2',
+  '#4f46e5',
+  '#65a30d',
+  '#0284c7',
+  '#0d9488',
+  '#ea580c',
+  '#64748b',
 ];
 
 const Dashboard = () => {
@@ -167,6 +171,7 @@ const Dashboard = () => {
   const {
     data: dashboardData,
     isLoading: loading,
+    isFetching,
     error: queryError,
     refetch,
   } = useQuery({
@@ -241,23 +246,24 @@ const Dashboard = () => {
     const isPositive = change > 0;
     const isNegative = change < 0;
 
-    const color = isPositive ? '#10b981' : isNegative ? '#ef4444' : '#6b7280';
+    const color = isPositive ? '#059669' : isNegative ? '#dc2626' : '#64748b';
     const Icon = isPositive
-      ? ArrowUpOutlined
+      ? LuTrendingUp
       : isNegative
-        ? ArrowDownOutlined
-        : MinusOutlined;
+        ? LuTrendingDown
+        : LuMinus;
 
     return (
-      <Space size={4} style={{ marginTop: 8 }}>
-        {showIcon && <Icon style={{ color, fontSize: '12px' }} />}
-        <Text style={{ color, fontSize: '12px', fontWeight: 500 }}>
+      <div className="inline-flex items-center gap-6 mt-2">
+        <span
+          className="inline-flex items-center gap-4 text-[12px] font-medium tabular-nums"
+          style={{ color }}
+        >
+          {showIcon && <Icon size={13} />}
           {Math.abs(change).toFixed(1)}%
-        </Text>
-        <Text type="secondary" style={{ fontSize: '11px' }}>
-          vs kỳ trước
-        </Text>
-      </Space>
+        </span>
+        <span className="text-[12px] text-[#94a3b8]">so với kỳ trước</span>
+      </div>
     );
   };
 
@@ -342,220 +348,159 @@ const Dashboard = () => {
         style={{ marginBottom: '16px' }}
       >
         <Col xs={24} lg={16}>
-          <Card
-            className="rounded-xl! h-full!"
-            title={
-              <div className="flex items-center justify-between md:gap-10 max-sm:flex-col max-sm:items-start py-10">
-                <Text strong className="block! py-10! text-lg! text-[#1e293b]!">
-                  Doanh thu theo chi nhánh
-                </Text>
-                <Select
-                  size="middle"
-                  style={{ width: 250 }}
-                  value={activeBranch}
-                  onChange={(value) => setSelectedBranch(value)}
-                  placeholder="Chọn chi nhánh"
-                >
-                  {branch?.map((branch) => (
-                    <Option key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </Option>
-                  ))}
-                </Select>
-              </div>
-            }
-          >
-            <ResponsiveContainer width="100%" height={350}>
-              <ComposedChart
-                data={branchChartData?.length ? branchChartData : []}
-                margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">Doanh thu theo chi nhánh</h2>
+              <Select
+                size="middle"
+                className="adm-select"
+                style={{ width: 220 }}
+                value={activeBranch}
+                onChange={(value) => setSelectedBranch(value)}
+                placeholder="Chọn chi nhánh"
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis
-                  dataKey="date"
-                  stroke="#1e293b"
-                  fontSize={12}
-                  tick={{ fill: '#475569' }}
-                />
-                <YAxis
-                  stroke="#1e293b"
-                  fontSize={12}
-                  tick={{ fill: '#475569' }}
-                  tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
-                />
-                <Legend
-                  wrapperStyle={{
-                    paddingTop: 15,
-                    fontSize: 14,
-                    color: '#1e293b',
-                    fontWeight: '500',
-                  }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-                    padding: '12px',
-                  }}
-                  formatter={(value, name) => {
-                    if (name === 'Doanh thu' || name === 'Lợi nhuận') {
-                      return [`${formatCurrency(value)} VNĐ`, name];
-                    }
-                    return [value.toLocaleString(), name];
-                  }}
-                />
-
-                {/* Gradient definitions */}
-                <defs>
-                  <linearGradient
-                    id="revenueGradient"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor="#06d6a0" stopOpacity={0.9} />
-                    <stop offset="95%" stopColor="#05a085" stopOpacity={0.8} />
-                  </linearGradient>
-                  <linearGradient
-                    id="profitGradient"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.9} />
-                    <stop offset="95%" stopColor="#1d4ed8" stopOpacity={0.8} />
-                  </linearGradient>
-                </defs>
-
-                <Bar
-                  dataKey="totalRevenueBranch"
-                  fill="url(#revenueGradient)"
-                  name="Doanh thu"
-                  radius={[6, 6, 0, 0]}
-                />
-                <Bar
-                  dataKey="profitBranch"
-                  fill="url(#profitGradient)"
-                  name="Lợi nhuận"
-                  radius={[6, 6, 0, 0]}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
+                {branch?.map((b) => (
+                  <Option key={b._id} value={b._id}>
+                    {b.name}
+                  </Option>
+                ))}
+              </Select>
+            </div>
+            <div className="p-16">
+              <ResponsiveContainer width="100%" height={330}>
+                <ComposedChart
+                  data={branchChartData?.length ? branchChartData : []}
+                  margin={{ top: 16, right: 16, bottom: 12, left: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis
+                    dataKey="date"
+                    stroke="#cbd5e1"
+                    fontSize={12}
+                    tick={{ fill: '#64748b' }}
+                  />
+                  <YAxis
+                    stroke="#cbd5e1"
+                    fontSize={12}
+                    tick={{ fill: '#64748b' }}
+                    tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
+                  />
+                  <Legend
+                    wrapperStyle={{
+                      paddingTop: 12,
+                      fontSize: 13,
+                      color: '#334155',
+                      fontWeight: 500,
+                    }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                      padding: '10px 12px',
+                      fontSize: '13px',
+                    }}
+                    formatter={(value, name) => {
+                      if (name === 'Doanh thu' || name === 'Lợi nhuận') {
+                        return [`${formatCurrency(value)}₫`, name];
+                      }
+                      return [value.toLocaleString(), name];
+                    }}
+                  />
+                  <Bar
+                    dataKey="totalRevenueBranch"
+                    fill="#2563eb"
+                    name="Doanh thu"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={36}
+                  />
+                  <Bar
+                    dataKey="profitBranch"
+                    fill="#059669"
+                    name="Lợi nhuận"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={36}
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card
-            className="rounded-xl! h-full!"
-            title={
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  height: 50,
-                }}
-              >
-                <Text strong style={{ fontSize: '18px', color: '#1e293b' }}>
-                  Phân bổ doanh thu
-                </Text>
-              </div>
-            }
-          >
-            <ResponsiveContainer width="100%" height={280}>
-              <PieChart>
-                <Pie
-                  data={pieChartData}
-                  dataKey="totalRevenue"
-                  nameKey="branchName"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={45}
-                  outerRadius={85}
-                  label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                  labelStyle={{
-                    fontSize: '13px',
-                    fontWeight: '600',
-                    fill: '#1e293b',
-                  }}
-                >
-                  {pieChartData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={BRANCH_COLORS[index % BRANCH_COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-                    padding: '12px',
-                  }}
-                  formatter={(value) => [
-                    `${formatCurrency(value)} VNĐ`,
-                    'Doanh thu',
-                  ]}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">Phân bổ theo chi nhánh</h2>
+            </div>
+            <div className="p-16">
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart>
+                  <Pie
+                    data={pieChartData}
+                    dataKey="totalRevenue"
+                    nameKey="branchName"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={48}
+                    outerRadius={82}
+                    label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                  >
+                    {pieChartData.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={BRANCH_COLORS[index % BRANCH_COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                      padding: '10px 12px',
+                      fontSize: '13px',
+                    }}
+                    formatter={(value) => [
+                      `${formatCurrency(value)}₫`,
+                      'Doanh thu',
+                    ]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
 
-            <div style={{ marginTop: '20px' }}>
-              {pieChartData.map((item, index) => (
-                <div
-                  key={item.branchName}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 8px',
-                    borderRadius: '8px',
-                    marginBottom: '8px',
-                    backgroundColor:
-                      index % 2 === 0 ? '#f8fafc' : 'transparent',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
+              <div className="mt-12 flex flex-col gap-6">
+                {pieChartData.map((item, index) => (
                   <div
+                    key={item.branchName}
+                    className="flex items-center justify-between px-8 py-6 rounded-lg text-[13px]"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
+                      backgroundColor:
+                        index % 2 === 0 ? '#f8fafc' : 'transparent',
                     }}
                   >
-                    <div
-                      style={{
-                        width: '14px',
-                        height: '14px',
-                        borderRadius: '50%',
-                        backgroundColor:
-                          BRANCH_COLORS[index % BRANCH_COLORS.length],
-                        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-                      }}
-                    />
-                    <Text
-                      style={{
-                        fontSize: '14px',
-                        color: '#374151',
-                        fontWeight: '500',
-                      }}
-                    >
-                      {item.branchName}
-                    </Text>
+                    <div className="flex items-center gap-8 min-w-0">
+                      <span
+                        className="w-10 h-10 rounded-full shrink-0"
+                        style={{
+                          backgroundColor:
+                            BRANCH_COLORS[index % BRANCH_COLORS.length],
+                        }}
+                      />
+                      <span className="text-[#334155] font-medium truncate">
+                        {item.branchName}
+                      </span>
+                    </div>
+                    <span className="text-[#111827] font-semibold tabular-nums whitespace-nowrap ml-8">
+                      {formatCurrency(item.totalRevenue)}₫
+                    </span>
                   </div>
-                  <Text strong style={{ fontSize: '14px', color: '#1e293b' }}>
-                    {formatCurrency(item.totalRevenue)} VNĐ
-                  </Text>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </Card>
+          </div>
         </Col>
       </Row>
     );
@@ -614,24 +559,17 @@ const Dashboard = () => {
       title: '#',
       dataIndex: 'index',
       key: 'index',
-      width: 50,
+      width: 48,
       render: (_, __, index) => (
-        <div
+        <span
+          className="inline-flex items-center justify-center w-24 h-24 rounded-md text-[12px] font-semibold tabular-nums"
           style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            backgroundColor: index < 3 ? '#f59e0b' : '#f3f4f6',
-            color: index < 3 ? '#ffffff' : '#6b7280',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            fontWeight: '600',
+            backgroundColor: index < 3 ? '#fef2f2' : '#f1f5f9',
+            color: index < 3 ? '#cb1c22' : '#64748b',
           }}
         >
           {index + 1}
-        </div>
+        </span>
       ),
     },
     {
@@ -640,9 +578,7 @@ const Dashboard = () => {
       key: 'productName',
       ellipsis: true,
       render: (text) => (
-        <Text strong style={{ color: '#1f2937' }}>
-          {text}
-        </Text>
+        <span className="text-[13.5px] font-medium text-[#111827]">{text}</span>
       ),
     },
     {
@@ -650,20 +586,11 @@ const Dashboard = () => {
       dataIndex: 'soldCount',
       key: 'soldCount',
       align: 'right',
-      width: 100,
+      width: 90,
       render: (value) => (
-        <Tag
-          style={{
-            margin: 0,
-            borderRadius: '6px',
-            backgroundColor: '#dbeafe',
-            color: '#1e40af',
-            border: 'none',
-            fontWeight: '500',
-          }}
-        >
-          {value?.toLocaleString()}
-        </Tag>
+        <span className="adm-chip tabular-nums">
+          {value?.toLocaleString('vi-VN')}
+        </span>
       ),
     },
     {
@@ -673,9 +600,9 @@ const Dashboard = () => {
       align: 'right',
       width: 130,
       render: (value) => (
-        <Text strong style={{ color: '#10b981' }}>
-          {formatCurrency(value || 0)}
-        </Text>
+        <span className="text-[13.5px] font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+          {formatCurrency(value || 0)}₫
+        </span>
       ),
     },
   ];
@@ -685,24 +612,17 @@ const Dashboard = () => {
       title: '#',
       dataIndex: 'index',
       key: 'index',
-      width: 50,
+      width: 48,
       render: (_, __, index) => (
-        <div
+        <span
+          className="inline-flex items-center justify-center w-24 h-24 rounded-md text-[12px] font-semibold tabular-nums"
           style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            backgroundColor: '#6366f1',
-            color: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            fontWeight: '600',
+            backgroundColor: index < 3 ? '#f1f5f9' : '#f8fafc',
+            color: index < 3 ? '#111827' : '#64748b',
           }}
         >
           {index + 1}
-        </div>
+        </span>
       ),
     },
     {
@@ -711,9 +631,7 @@ const Dashboard = () => {
       key: 'productName',
       ellipsis: true,
       render: (text) => (
-        <Text strong style={{ color: '#1f2937' }}>
-          {text}
-        </Text>
+        <span className="text-[13.5px] font-medium text-[#111827]">{text}</span>
       ),
     },
     {
@@ -723,18 +641,9 @@ const Dashboard = () => {
       align: 'right',
       width: 100,
       render: (value) => (
-        <Tag
-          style={{
-            margin: 0,
-            borderRadius: '6px',
-            backgroundColor: '#f3e8ff',
-            color: '#7c3aed',
-            border: 'none',
-            fontWeight: '500',
-          }}
-        >
-          {value?.toLocaleString()}
-        </Tag>
+        <span className="adm-chip tabular-nums">
+          {value?.toLocaleString('vi-VN')}
+        </span>
       ),
     },
   ];
@@ -789,441 +698,332 @@ const Dashboard = () => {
   }
 
   return (
-    <div
-      style={{
-        padding: '16px',
-        minHeight: '100vh',
-      }}
-      className="max-md:p-[8px]! max-md:bg-transparent!"
-    >
+    <div className="adm-page">
       {/* Header */}
-      <Card className="mb-16! max-md:!mb-[4px] rounded-xl!">
-        <Row justify="space-between" align="middle">
-          <Col>
-            <Title level={2} style={{ margin: 0, color: '#111827' }}>
-              Dashboard
-            </Title>
-            <Text type="secondary" className="text-sm! text-[#6b7280]! ">
-              Tổng quan hiệu suất kinh doanh
-            </Text>
-          </Col>
-          <Col className={`md:sm:mt-8! max-sm:mt-8!`}>
-            <Space size="middle">
-              <Segmented
-                value={selectedPeriod}
-                onChange={handlePeriodChange}
-                options={[
-                  { label: 'Hôm nay', value: 'daily' },
-                  { label: 'Tuần', value: 'weekly' },
-                  { label: 'Tháng', value: 'monthly' },
-                  { label: 'Năm', value: 'yearly' },
-                ]}
-              />
-            </Space>
-          </Col>
-        </Row>
-      </Card>
-      {/* Stats Cards */}
-      <Row
-        gutter={[
-          { xs: 0, sm: 10 },
-          { xs: 4, sm: 10 },
-        ]}
-        className="max-md:!mb-[4px]"
-        style={{ marginBottom: '10px' }}
-      >
-        <Col xs={24} sm={8}>
-          <Card className="rounded-xl! h-full!">
-            <Statistic
-              title={
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#6b7280',
-                    fontWeight: 500,
-                  }}
-                >
-                  Tổng doanh thu
-                </Text>
-              }
-              value={currentStats?.totalRevenue || 0}
-              formatter={(value) => formatCurrency(Number(value))}
-              valueStyle={{
-                color: '#111827',
-                fontSize: '24px',
-                fontWeight: '700',
-              }}
-            />
-            {comparisonData?.comparison && (
-              <ChangeIndicator
-                change={comparisonData.comparison.revenueChange}
-              />
-            )}
-          </Card>
-        </Col>
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Tổng quan</h1>
+          <p className="adm-subtitle">
+            Theo dõi doanh thu, đơn hàng và tình hình bán hàng theo kỳ
+          </p>
+        </div>
 
-        <Col xs={24} sm={8}>
-          <Card className="rounded-xl! h-full!">
-            <Statistic
-              title={
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#6b7280',
-                    fontWeight: 500,
-                  }}
-                >
-                  Tổng đơn hàng
-                </Text>
-              }
-              value={currentStats?.totalOrders || 0}
-              valueStyle={{
-                color: '#111827',
-                fontSize: '24px',
-                fontWeight: '700',
-              }}
-            />
-            {comparisonData?.comparison && (
-              <ChangeIndicator
-                change={comparisonData.comparison.ordersChange}
-              />
-            )}
-          </Card>
-        </Col>
-
-        <Col xs={24} sm={8}>
-          <Card className="rounded-xl! h-full!">
-            <Statistic
-              title={
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#6b7280',
-                    fontWeight: 500,
-                  }}
-                >
-                  Tổng lợi nhuận
-                </Text>
-              }
-              value={currentStats?.totalProfit || 0}
-              formatter={(value) => formatCurrency(Number(value))}
-              valueStyle={{
-                color: '#111827',
-                fontSize: '24px',
-                fontWeight: '700',
-              }}
-            />
-            {comparisonData?.comparison && (
-              <ChangeIndicator
-                change={comparisonData.comparison.profitChange || 0}
-              />
-            )}
-          </Card>
-        </Col>
-      </Row>
-
-      <Row
-        gutter={[
-          { xs: 0, sm: 10 },
-          { xs: 4, sm: 10 },
-        ]}
-        className="max-md:!mb-[4px]"
-        style={{ marginBottom: '10px' }}
-      >
-        <Col xs={24} lg={16}>
-          <Card
-            className="rounded-xl!"
-            title={
-              <div className="flex items-center justify-between md:gap-10 max-sm:flex-col max-sm:items-start py-10">
-                <Text
-                  strong
-                  className="text-[16px]! block! py-10! text-[#1f2937]!"
-                >
-                  Doanh thu & Lợi nhuận & Đơn hàng
-                </Text>
-                <RangePicker
-                  value={chartDateRange}
-                  onChange={handleChartDateRangeChange}
-                  presets={getDatePresets()}
-                  format="DD/MM/YYYY"
-                  placeholder={['Từ ngày', 'Đến ngày']}
-                  className="h-35!"
-                  allowClear
-                />
-              </div>
-            }
+        <div className="adm-header-actions">
+          <Segmented
+            value={selectedPeriod}
+            onChange={handlePeriodChange}
+            options={[
+              { label: 'Hôm nay', value: 'daily' },
+              { label: 'Tuần', value: 'weekly' },
+              { label: 'Tháng', value: 'monthly' },
+              { label: 'Năm', value: 'yearly' },
+            ]}
+          />
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="adm-btn-default cursor-pointer border"
+            style={{ padding: '0 12px', height: 32, fontSize: 13 }}
           >
-            <ResponsiveContainer width="100%" height={450}>
-              <ComposedChart
-                data={chartData}
-                margin={{ top: 30, right: 10, bottom: 40, left: 10 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <LuRefreshCw
+              size={14}
+              className={isFetching ? 'animate-spin' : ''}
+            />
+            <span>Làm mới</span>
+          </button>
+        </div>
+      </div>
 
-                {/* Trục X */}
-                <XAxis
-                  dataKey="date"
-                  stroke="#1e293b"
-                  fontSize={13}
-                  tick={{ fill: '#475569' }}
-                  padding={{ left: 10, right: 10 }}
-                />
+      {/* KPI Cards */}
+      <div className="adm-kpi-grid cols-3">
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Tổng doanh thu</span>
+            <span className="adm-kpi-icon emerald">
+              <LuWallet size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">
+            {formatCurrency(Number(currentStats?.totalRevenue || 0))}₫
+          </div>
+          {comparisonData?.comparison ? (
+            <ChangeIndicator change={comparisonData.comparison.revenueChange} />
+          ) : (
+            <span className="adm-kpi-caption">Kỳ hiện tại</span>
+          )}
+        </div>
 
-                {/* Brush cho phép zoom / filter */}
-                <Brush
-                  dataKey="date"
-                  height={15}
-                  stroke="#3b82f6"
-                  travellerWidth={10}
-                  traveller={false}
-                  strokeDasharray="3 3"
-                />
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Tổng đơn hàng</span>
+            <span className="adm-kpi-icon slate">
+              <LuShoppingBag size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">
+            {Number(currentStats?.totalOrders || 0).toLocaleString('vi-VN')}
+          </div>
+          {comparisonData?.comparison ? (
+            <ChangeIndicator change={comparisonData.comparison.ordersChange} />
+          ) : (
+            <span className="adm-kpi-caption">Kỳ hiện tại</span>
+          )}
+        </div>
 
-                {/* Trục Y bên trái */}
-                <YAxis
-                  yAxisId="left"
-                  stroke="#1e293b"
-                  fontSize={13}
-                  tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
-                  tick={{ fill: '#475569' }}
-                />
+        <div className="adm-kpi-card">
+          <div className="adm-kpi-top">
+            <span className="adm-kpi-label">Tổng lợi nhuận</span>
+            <span className="adm-kpi-icon blue">
+              <LuBadgeDollarSign size={16} />
+            </span>
+          </div>
+          <div className="adm-kpi-value">
+            {formatCurrency(Number(currentStats?.totalProfit || 0))}₫
+          </div>
+          {comparisonData?.comparison ? (
+            <ChangeIndicator
+              change={comparisonData.comparison.profitChange || 0}
+            />
+          ) : (
+            <span className="adm-kpi-caption">Kỳ hiện tại</span>
+          )}
+        </div>
+      </div>
 
-                {/* Trục Y bên phải */}
-                <YAxis
-                  yAxisId="right"
-                  orientation="right"
-                  stroke="#1e293b"
-                  fontSize={13}
-                  tick={{ fill: '#475569' }}
-                />
-
-                {/* Tooltip đẹp hơn */}
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    padding: '12px',
-                    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-                  }}
-                  formatter={(value, name) => {
-                    if (name === 'Doanh thu' || name === 'Lợi nhuận') {
-                      return [`${formatCurrency(value)} VNĐ`, name];
-                    }
-                    return [value.toLocaleString(), name];
-                  }}
-                />
-
-                {/* Legend đẹp hơn */}
-                <Legend
-                  wrapperStyle={{
-                    paddingTop: 10,
-                    fontSize: 13,
-                    color: '#1e293b',
-                    fontWeight: '500',
-                  }}
-                />
-
-                {/* Gradient cho Area */}
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.6} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1} />
-                  </linearGradient>
-                  <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06d6a0" stopOpacity={0.6} />
-                    <stop offset="95%" stopColor="#06d6a0" stopOpacity={0.1} />
-                  </linearGradient>
-                  <linearGradient id="colorOrders" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.9} />
-                    <stop offset="95%" stopColor="#fbbf24" stopOpacity={0.7} />
-                  </linearGradient>
-                </defs>
-
-                {/* Bar - Số đơn hàng */}
-                <Bar
-                  yAxisId="right"
-                  dataKey="orders"
-                  fill="url(#colorOrders)"
-                  name="Số đơn hàng"
-                  radius={[6, 6, 0, 0]}
-                  opacity={0.9}
-                />
-
-                {/* Area - Doanh thu */}
-                <Area
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#3b82f6"
-                  fill="url(#colorRevenue)"
-                  strokeWidth={3}
-                  name="Doanh thu"
-                />
-
-                {/* Area - Lợi nhuận */}
-                <Area
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="profit"
-                  stroke="#06d6a0"
-                  fill="url(#colorProfit)"
-                  strokeWidth={3}
-                  name="Lợi nhuận"
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </Card>
+      {/* Charts Row */}
+      <Row gutter={[14, 14]}>
+        <Col xs={24} lg={16}>
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">
+                Doanh thu, lợi nhuận & đơn hàng
+              </h2>
+              <RangePicker
+                value={chartDateRange}
+                onChange={handleChartDateRangeChange}
+                presets={getDatePresets()}
+                format="DD/MM/YYYY"
+                placeholder={['Từ ngày', 'Đến ngày']}
+                className="adm-range"
+                allowClear
+              />
+            </div>
+            <div className="p-16">
+              <ResponsiveContainer width="100%" height={410}>
+                <ComposedChart
+                  data={chartData}
+                  margin={{ top: 16, right: 8, bottom: 24, left: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis
+                    dataKey="date"
+                    stroke="#cbd5e1"
+                    fontSize={12}
+                    tick={{ fill: '#64748b' }}
+                    padding={{ left: 10, right: 10 }}
+                  />
+                  <Brush
+                    dataKey="date"
+                    height={16}
+                    stroke="#94a3b8"
+                    travellerWidth={10}
+                    traveller={false}
+                    strokeDasharray="3 3"
+                  />
+                  <YAxis
+                    yAxisId="left"
+                    stroke="#cbd5e1"
+                    fontSize={12}
+                    tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
+                    tick={{ fill: '#64748b' }}
+                  />
+                  <YAxis
+                    yAxisId="right"
+                    orientation="right"
+                    stroke="#cbd5e1"
+                    fontSize={12}
+                    tick={{ fill: '#64748b' }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                      fontSize: '13px',
+                    }}
+                    formatter={(value, name) => {
+                      if (name === 'Doanh thu' || name === 'Lợi nhuận') {
+                        return [`${formatCurrency(value)}₫`, name];
+                      }
+                      return [value.toLocaleString(), name];
+                    }}
+                  />
+                  <Legend
+                    wrapperStyle={{
+                      paddingTop: 10,
+                      fontSize: 13,
+                      color: '#334155',
+                      fontWeight: 500,
+                    }}
+                  />
+                  <defs>
+                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
+                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#059669" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#059669" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <Bar
+                    yAxisId="right"
+                    dataKey="orders"
+                    fill="#f59e0b"
+                    name="Số đơn hàng"
+                    radius={[5, 5, 0, 0]}
+                    opacity={0.85}
+                    maxBarSize={28}
+                  />
+                  <Area
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#2563eb"
+                    fill="url(#colorRevenue)"
+                    strokeWidth={2.2}
+                    name="Doanh thu"
+                  />
+                  <Area
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="profit"
+                    stroke="#059669"
+                    fill="url(#colorProfit)"
+                    strokeWidth={2.2}
+                    name="Lợi nhuận"
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card
-            className="rounded-xl! h-full!"
-            title={
-              <div className="flex items-center gap-3 py-2 h-[50px]">
-                <Text strong style={{ fontSize: '18px', color: '#1f2937' }}>
-                  Phương thức thanh toán
-                </Text>
-              </div>
-            }
-          >
-            <ResponsiveContainer width="100%" height={320}>
-              <PieChart>
-                <Pie
-                  data={paymentMethodData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  outerRadius={90}
-                  innerRadius={45}
-                  fill="#8884d8"
-                  dataKey="value"
-                  label={({ percentage }) => `${percentage.toFixed(1)}%`}
-                >
-                  {paymentMethodData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'rgba(255,255,255,0.95)',
-                    border: 'none',
-                    borderRadius: '12px',
-                  }}
-                  formatter={(value) => [
-                    `${formatCurrency(value)} VNĐ`,
-                    'Giá trị',
-                  ]}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div style={{ marginTop: '20px' }}>
-              {paymentMethodData.map((item, index) => (
-                <div
-                  key={index}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 0',
-                    borderBottom:
-                      index < paymentMethodData.length - 1
-                        ? '1px solid #f3f4f6'
-                        : 'none',
-                  }}
-                >
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">Phương thức thanh toán</h2>
+            </div>
+            <div className="p-16">
+              <ResponsiveContainer width="100%" height={270}>
+                <PieChart>
+                  <Pie
+                    data={paymentMethodData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    outerRadius={88}
+                    innerRadius={48}
+                    fill="#2563eb"
+                    dataKey="value"
+                    label={({ percentage }) => `${percentage.toFixed(1)}%`}
+                  >
+                    {paymentMethodData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '10px',
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                      fontSize: '13px',
+                    }}
+                    formatter={(value) => [
+                      `${formatCurrency(value)}₫`,
+                      'Giá trị',
+                    ]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="mt-12 flex flex-col">
+                {paymentMethodData.map((item, index) => (
                   <div
+                    key={index}
+                    className="flex items-center justify-between py-8 text-[13px]"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
+                      borderBottom:
+                        index < paymentMethodData.length - 1
+                          ? '1px solid #f1f5f9'
+                          : 'none',
                     }}
                   >
-                    <div
-                      style={{
-                        width: '12px',
-                        height: '12px',
-                        borderRadius: '50%',
-                        backgroundColor: item.color,
-                      }}
-                    />
-                    <Text style={{ color: '#374151', fontWeight: '500' }}>
-                      {item.name}
-                    </Text>
+                    <div className="flex items-center gap-8">
+                      <span
+                        className="w-10 h-10 rounded-full shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-[#334155] font-medium">
+                        {item.name}
+                      </span>
+                    </div>
+                    <span className="text-[#111827] font-semibold tabular-nums">
+                      {formatCurrency(item.value)}₫
+                    </span>
                   </div>
-                  <Text strong style={{ color: '#1f2937' }}>
-                    {formatCurrency(item.value)} VNĐ
-                  </Text>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </Card>
+          </div>
         </Col>
       </Row>
+
       {/* Branch Overview */}
       <BranchOverview />
+
       {/* Product Tables */}
-      <Row
-        gutter={[
-          { xs: 0, sm: 16 },
-          { xs: 4, sm: 16 },
-        ]}
-        className="max-md:!mb-[4px]"
-        style={{ marginBottom: '24px' }}
-      >
+      <Row gutter={[14, 14]}>
         <Col xs={24} lg={12}>
-          <Card
-            className="rounded-xl! h-full!"
-            title={
-              <div className="flex items-center gap-3 py-3">
-                <Text strong style={{ fontSize: '18px', color: '#1f2937' }}>
-                  Top sản phẩm bán chạy
-                </Text>
-              </div>
-            }
-          >
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">Top sản phẩm bán chạy</h2>
+            </div>
             <Table
+              className="adm-table is-compact"
               dataSource={currentStats?.topSellingProducts || []}
               columns={topProductsColumns}
               pagination={false}
-              bordered
               rowKey="productId"
-              className="w-full! h-full!"
             />
-          </Card>
+          </div>
         </Col>
 
         <Col xs={24} lg={12}>
-          <Card
-            className="rounded-xl! h-full!"
-            title={
-              <div className="flex items-center gap-3 py-3">
-                <Text strong style={{ fontSize: '18px', color: '#1f2937' }}>
-                  Sản phẩm được quan tâm
-                </Text>
-              </div>
-            }
-          >
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">Sản phẩm được xem nhiều</h2>
+            </div>
             <Table
+              className="adm-table is-compact"
               dataSource={currentStats?.mostViewedProducts || []}
               columns={topViewCountColumns}
               pagination={false}
               rowKey="productId"
-              bordered
-              className="w-full! h-full!"
             />
-          </Card>
+          </div>
         </Col>
       </Row>
+
       {currentStats?.lastUpdated && (
-        <Card className="text-center! border-none! bg-transparent!">
-          <Text className="text-[#6b7280]! text-sm!">
-            Cập nhật lần cuối:{' '}
-            <Text strong style={{ color: '#374151' }}>
-              {dayjs(currentStats.lastUpdated).format('DD/MM/YYYY - HH:mm:ss')}
-            </Text>
-          </Text>
-        </Card>
+        <div className="text-center text-[12.5px] text-[#94a3b8] py-4">
+          Cập nhật lần cuối:{' '}
+          <span className="text-[#64748b] font-medium">
+            {dayjs(currentStats.lastUpdated).format('DD/MM/YYYY · HH:mm:ss')}
+          </span>
+        </div>
       )}
     </div>
   );

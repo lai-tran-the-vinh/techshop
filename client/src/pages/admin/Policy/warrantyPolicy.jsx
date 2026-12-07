@@ -7,39 +7,32 @@ import {
   Form,
   Input,
   InputNumber,
-  Space,
-  Card,
-  Typography,
   message,
   Popconfirm,
-  Tag,
   Row,
   Col,
-  Statistic,
-  Divider,
   Select,
+  Empty,
+  Tooltip,
 } from 'antd';
 import {
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  SearchOutlined,
-  ReloadOutlined,
-  SettingOutlined,
-} from '@ant-design/icons';
+  LuPlus,
+  LuPencil,
+  LuTrash2,
+  LuSearch,
+  LuRefreshCw,
+} from 'react-icons/lu';
 import Policy from '@/services/policy';
 import { formatCurrency } from '@/helpers';
 import { callFetchCategories } from '@/services/apis';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
-const { Title, Text } = Typography;
 const { TextArea } = Input;
 const { Option } = Select;
 
 const WarrantyPolicyManagement = () => {
   const queryClient = useQueryClient();
   const [form] = Form.useForm();
-  const [searchForm] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
@@ -68,16 +61,14 @@ const WarrantyPolicyManagement = () => {
     staleTime: STALE_TIME.ADMIN,
   });
 
-  const loading = isLoading || isFetching || submitting;
+  useEffect(() => {
+    document.title = 'Quản lý chính sách bảo hành';
+  }, []);
 
   const invalidateWarranties = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.admin.warranties });
     queryClient.invalidateQueries({ queryKey: ['warranties'] });
   };
-
-  useEffect(() => {
-    document.title = 'Quản lý chính sách bảo hành';
-  }, []);
 
   const handleAdd = () => {
     setEditingRecord(null);
@@ -101,10 +92,10 @@ const WarrantyPolicyManagement = () => {
     setSubmitting(true);
     try {
       await Policy.deleteWarranties(id);
-      message.success('Xóa thành công');
+      message.success('Đã xóa chính sách bảo hành');
       invalidateWarranties();
-    } catch (error) {
-      message.error('Lỗi khi xóa');
+    } catch {
+      message.error('Lỗi khi xóa chính sách');
     } finally {
       setSubmitting(false);
     }
@@ -127,304 +118,322 @@ const WarrantyPolicyManagement = () => {
       setIsModalOpen(false);
       form.resetFields();
       invalidateWarranties();
-    } catch (error) {
+    } catch {
       message.error('Lỗi khi lưu dữ liệu');
     } finally {
       setSubmitting(false);
     }
   };
-  const reloadTable = () => {
-    refetch();
-  };
-  const handleSearch = (values) => {
-    setSearchText(values.search || '');
-  };
 
-  const filteredData = warrantyPolicy.filter(
-    (item) =>
-      (item.name || '').toLowerCase().includes(searchText.toLowerCase()) ||
-      (item.description || '').toLowerCase().includes(searchText.toLowerCase()),
-  );
+  const filteredData = warrantyPolicy.filter((item) => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (item.name || '').toLowerCase().includes(q) ||
+      (item.description || '').toLowerCase().includes(q)
+    );
+  });
 
   const columns = [
     {
       title: 'Tên chính sách',
       dataIndex: 'name',
       key: 'name',
-      width: '20%',
-      render: (text) => <Text strong>{text}</Text>,
+      width: 220,
+      render: (text) => (
+        <span className="text-[13.5px] font-medium text-[#111827]">{text}</span>
+      ),
     },
     {
       title: 'Mô tả',
       dataIndex: 'description',
       key: 'description',
-      width: '25%',
-      render: (text) => (
-        <div className="max-w-xs">
-          <Text ellipsis={{ tooltip: text }}>{text}</Text>
-        </div>
-      ),
+      render: (text) =>
+        text ? (
+          <Tooltip title={text.length > 90 ? text : undefined}>
+            <span className="text-[13px] text-[#475569] line-clamp-2">
+              {text}
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-[13px] text-[#94a3b8]">Chưa có mô tả</span>
+        ),
     },
     {
       title: 'Danh mục áp dụng',
       key: 'categories',
-      width: '15%',
+      width: 190,
       render: (_, record) => (
-        <div>
+        <div className="flex items-center gap-6 flex-wrap">
           {record.categories && record.categories.length > 0 ? (
             record.categories.map((catId) => {
               const cat = categories.find((c) => c._id === catId);
               return (
-                <Tag key={catId} color="blue" className="mr-1 mb-1">
-                  {cat ? cat.name : 'Unknown'}
-                </Tag>
+                <span key={catId} className="adm-chip">
+                  {cat ? cat.name : 'Danh mục'}
+                </span>
               );
             })
           ) : (
-            <Tag color="green">Tất cả</Tag>
+            <span className="adm-pill emerald">Tất cả</span>
           )}
         </div>
       ),
     },
     {
-      title: 'Thời gian bảo hành',
+      title: 'Thời hạn',
       dataIndex: 'durationMonths',
       key: 'durationMonths',
-      width: '15%',
-      render: (months) => <Tag color="blue">{months} tháng</Tag>,
-    },
-    {
-      title: 'Giá',
-      dataIndex: 'price',
-      key: 'price',
-      width: '10%',
-      render: (price) => (
-        <Text strong color={price > 0 ? 'orange' : 'green'}>
-          {price > 0 ? `${formatCurrency(price)} VNĐ` : 'Miễn phí'}
-        </Text>
+      width: 120,
+      render: (months) => (
+        <span className="adm-pill blue">{months} tháng</span>
       ),
     },
     {
-      title: 'Hành động',
+      title: 'Chi phí',
+      dataIndex: 'price',
+      key: 'price',
+      width: 130,
+      align: 'right',
+      render: (price) =>
+        price > 0 ? (
+          <span className="text-[13.5px] font-semibold text-[#111827] tabular-nums">
+            {formatCurrency(price)}₫
+          </span>
+        ) : (
+          <span className="adm-pill emerald">Miễn phí</span>
+        ),
+    },
+    {
+      title: 'Thao tác',
       key: 'actions',
-      width: '15%',
+      width: 120,
+      align: 'center',
       render: (_, record) => (
-        <Space size="small">
+        <div className="inline-flex items-center gap-6">
           <Button
-            type="primary"
-            ghost
-            size="small"
-            icon={<EditOutlined />}
+            className="adm-btn-row"
+            icon={<LuPencil size={13} />}
             onClick={() => handleEdit(record)}
           >
             Sửa
           </Button>
           <Popconfirm
-            title="Xóa chính sách bảo hành"
-            description="Bạn có chắc chắn muốn xóa chính sách này?"
+            title="Xóa chính sách bảo hành này?"
             onConfirm={() => handleDelete(record._id)}
-            okText="Có"
-            cancelText="Không"
+            okText="Xóa"
+            cancelText="Hủy"
+            okButtonProps={{ danger: true }}
           >
-            <Button danger size="small" icon={<DeleteOutlined />}>
-              Xóa
-            </Button>
+            <Tooltip title="Xóa">
+              <Button
+                className="adm-btn-icon is-danger"
+                icon={<LuTrash2 size={15} />}
+              />
+            </Tooltip>
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];
 
   return (
-    <div className="p-6  min-h-screen">
-      <div>
-        <div className="mb-6">
-          <Title level={2} className="!mb-2">
-            <SettingOutlined className="mr-2" />
-            Quản lý chính sách bảo hành
-          </Title>
-          <Text type="secondary">
-            Quản lý các chính sách bảo hành cho sản phẩm
-          </Text>
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Chính sách bảo hành</h1>
+          <p className="adm-subtitle">
+            Thiết lập gói bảo hành tiêu chuẩn và bảo hành mở rộng theo danh mục
+          </p>
+        </div>
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={isFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={handleAdd}
+          >
+            Thêm chính sách
+          </Button>
+        </div>
+      </div>
+
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
+            <Input
+              className="adm-search"
+              placeholder="Tìm theo tên hoặc mô tả..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              allowClear
+            />
+          </div>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredData.length}</strong> /{' '}
+              {warrantyPolicy.length} chính sách
+            </span>
+          </div>
         </div>
 
-        <Card className="mb-10!">
-          <Row gutter={[10, 10]} align="middle">
-            <Col flex="auto">
-              <Form form={searchForm} onFinish={handleSearch} layout="inline">
-                <Form.Item name="search" className="mb-0">
-                  <Input
-                    placeholder="Tìm kiếm theo tên hoặc mô tả..."
-                    prefix={<SearchOutlined />}
-                    className="w-80"
-                    allowClear
-                  />
-                </Form.Item>
-                <Form.Item className="mb-0">
-                  <Button type="primary" htmlType="submit">
-                    Tìm kiếm
-                  </Button>
-                </Form.Item>
-              </Form>
+        <Table
+          className="adm-table"
+          columns={columns}
+          dataSource={filteredData}
+          loading={isLoading || isFetching || submitting}
+          rowKey="_id"
+          pagination={{ pageSize: 10 }}
+          scroll={{ x: 920 }}
+          locale={{
+            emptyText: (
+              <Empty
+                description="Không có chính sách bảo hành nào"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
+            ),
+          }}
+        />
+      </div>
+
+      <Modal
+        className="adm-modal"
+        title={
+          editingRecord
+            ? 'Cập nhật chính sách bảo hành'
+            : 'Thêm chính sách bảo hành'
+        }
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        centered
+        footer={[
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setIsModalOpen(false)}
+          >
+            Hủy
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
+            loading={submitting}
+            onClick={() => form.submit()}
+          >
+            {editingRecord ? 'Lưu thay đổi' : 'Thêm mới'}
+          </Button>,
+        ]}
+        width={600}
+      >
+        <Form form={form} layout="vertical" onFinish={handleSubmit}>
+          <Form.Item
+            name="name"
+            label="Tên chính sách"
+            rules={[
+              { required: true, message: 'Vui lòng nhập tên chính sách' },
+              { min: 2, message: 'Tên chính sách cần ít nhất 2 ký tự' },
+            ]}
+          >
+            <Input placeholder="VD: Bảo hành chính hãng 12 tháng" />
+          </Form.Item>
+
+          <Form.Item
+            name="description"
+            label="Mô tả"
+            rules={[{ max: 500, message: 'Mô tả tối đa 500 ký tự' }]}
+          >
+            <TextArea
+              rows={3}
+              placeholder="Nhập nội dung quyền lợi bảo hành..."
+              showCount
+              maxLength={500}
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="categories"
+            label="Danh mục áp dụng (để trống nếu áp dụng tất cả)"
+          >
+            <Select
+              mode="multiple"
+              placeholder="Chọn danh mục áp dụng"
+              allowClear
+              optionFilterProp="children"
+            >
+              {categories.map((cat) => (
+                <Option key={cat._id} value={cat._id}>
+                  {cat.name}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Row gutter={14}>
+            <Col span={12}>
+              <Form.Item
+                name="durationMonths"
+                label="Thời hạn (tháng)"
+                rules={[
+                  { required: true, message: 'Vui lòng nhập thời hạn' },
+                  {
+                    type: 'number',
+                    min: 1,
+                    max: 120,
+                    message: 'Thời hạn từ 1 đến 120 tháng',
+                  },
+                ]}
+              >
+                <InputNumber
+                  min={1}
+                  max={120}
+                  className="w-full"
+                  addonAfter="tháng"
+                />
+              </Form.Item>
             </Col>
-            <Col>
-              <Space>
-                <Button
-                  icon={<ReloadOutlined />}
-                  onClick={reloadTable}
-                  loading={loading}
-                >
-                  Làm mới
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  onClick={handleAdd}
-                >
-                  Thêm mới
-                </Button>
-              </Space>
+            <Col span={12}>
+              <Form.Item
+                name="price"
+                label="Chi phí (₫)"
+                rules={[
+                  {
+                    type: 'number',
+                    min: 0,
+                    message: 'Giá phải lớn hơn hoặc bằng 0',
+                  },
+                ]}
+                initialValue={0}
+              >
+                <InputNumber
+                  min={0}
+                  className="w-full"
+                  formatter={(value) =>
+                    `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                  }
+                  parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                  addonAfter="₫"
+                />
+              </Form.Item>
             </Col>
           </Row>
-        </Card>
-
-        {/* Table */}
-        <Card>
-          <Table
-            columns={columns}
-            dataSource={filteredData}
-            loading={loading}
-            rowKey="_id"
-            pagination={{
-              pageSize: 10,
-            }}
-          />
-        </Card>
-
-        {/* Modal */}
-        <Modal
-          title={
-            editingRecord
-              ? 'Cập nhật chính sách bảo hành'
-              : 'Thêm chính sách bảo hành'
-          }
-          open={isModalOpen}
-          onCancel={() => setIsModalOpen(false)}
-          footer={null}
-          width={600}
-        >
-          <Divider />
-          <Form form={form} layout="vertical" onFinish={handleSubmit}>
-            <Form.Item
-              name="name"
-              label="Tên chính sách"
-              rules={[
-                { required: true, message: 'Vui lòng nhập tên chính sách!' },
-                { min: 2, message: 'Tên chính sách phải có ít nhất 2 ký tự!' },
-              ]}
-            >
-              <Input placeholder="Nhập tên chính sách..." />
-            </Form.Item>
-
-            <Form.Item
-              name="description"
-              label="Mô tả"
-              rules={[
-                { max: 500, message: 'Mô tả không được vượt quá 500 ký tự!' },
-              ]}
-            >
-              <TextArea
-                rows={4}
-                placeholder="Nhập mô tả chính sách..."
-                showCount
-                maxLength={500}
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="categories"
-              label="Danh mục áp dụng (Để trống nếu áp dụng cho tất cả)"
-            >
-              <Select
-                mode="multiple"
-                placeholder="Chọn danh mục áp dụng"
-                allowClear
-                filterOption={(input, option) =>
-                  option.children.toLowerCase().indexOf(input.toLowerCase()) >=
-                  0
-                }
-              >
-                {categories.map((cat) => (
-                  <Option key={cat._id} value={cat._id}>
-                    {cat.name}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-
-            <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item
-                  name="durationMonths"
-                  label="Thời gian bảo hành (tháng)"
-                  rules={[
-                    {
-                      required: true,
-                      message: 'Vui lòng nhập thời gian bảo hành!',
-                    },
-                    {
-                      type: 'number',
-                      min: 1,
-                      max: 120,
-                      message: 'Thời gian phải từ 1 đến 120 tháng!',
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    placeholder="Nhập số tháng..."
-                    min={1}
-                    max={120}
-                    className="w-full"
-                    addonAfter="tháng"
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="price"
-                  label="Giá (VND)"
-                  rules={[
-                    {
-                      type: 'number',
-                      min: 0,
-                      message: 'Giá phải lớn hơn hoặc bằng 0!',
-                    },
-                  ]}
-                  initialValue={0}
-                >
-                  <InputNumber
-                    placeholder="Nhập giá..."
-                    min={0}
-                    className="w-full"
-                    formatter={(value) =>
-                      `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                    }
-                    parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                    addonAfter="VND"
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <div className="flex justify-end space-x-2 mt-6">
-              <Button onClick={() => setIsModalOpen(false)}>Hủy</Button>
-              <Button type="primary" htmlType="submit" loading={submitting}>
-                {editingRecord ? 'Cập nhật' : 'Thêm mới'}
-              </Button>
-            </div>
-          </Form>
-        </Modal>
-      </div>
+        </Form>
+      </Modal>
     </div>
   );
 };

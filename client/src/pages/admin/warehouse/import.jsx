@@ -23,20 +23,15 @@ import {
   Divider,
 } from 'antd';
 import {
-  DeleteOutlined,
-  ProductOutlined,
-  ShopOutlined,
-  UserOutlined,
-  CalendarOutlined,
-  EyeOutlined,
-  UploadOutlined,
-  ReloadOutlined,
-  PlusOutlined,
-  SearchOutlined,
-  InboxOutlined,
-  HistoryOutlined,
-  ImportOutlined,
-} from '@ant-design/icons';
+  LuTrash2,
+  LuPackage,
+  LuEye,
+  LuRefreshCw,
+  LuSearch,
+  LuInbox,
+  LuHistory,
+  LuPackagePlus,
+} from 'react-icons/lu';
 import {
   callFetchBranches,
   callFetchDetailInbound,
@@ -360,19 +355,16 @@ const WarehouseInbound = () => {
       key: 'product',
       width: 300,
       render: (_, record) => (
-        <Space>
-          <Avatar
-            icon={<ProductOutlined />}
-            style={{ backgroundColor: '#1890ff' }}
-          />
-          <div>
-            <Text strong>{record.productName}</Text>
-            <br />
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {record.productCode}
-            </Text>
+        <div>
+          <div className="text-[13.5px] font-medium text-[#111827]">
+            {record.productName}
           </div>
-        </Space>
+          {record.productCode && (
+            <div className="text-[12px] text-[#64748b]">
+              {record.productCode}
+            </div>
+          )}
+        </div>
       ),
     },
     {
@@ -451,12 +443,16 @@ const WarehouseInbound = () => {
       width: 80,
       render: (_, record) => (
         <Popconfirm
-          title="Bạn có chắc chắn muốn xóa sản phẩm này?"
+          title="Xóa sản phẩm khỏi danh sách?"
           onConfirm={() => handleRemoveItem(record.id)}
-          okText="Có"
-          cancelText="Không"
+          okText="Xóa"
+          cancelText="Hủy"
+          okButtonProps={{ danger: true }}
         >
-          <Button type="text" danger icon={<DeleteOutlined />} />
+          <Button
+            className="adm-btn-icon is-danger"
+            icon={<LuTrash2 size={15} />}
+          />
         </Popconfirm>
       ),
     },
@@ -479,51 +475,49 @@ const WarehouseInbound = () => {
     {
       title: 'Sản phẩm',
       key: 'product',
-      width: 200,
-      sorter: (a, b) => a.productId?.name.localeCompare(b.productId?.name),
+      width: 220,
+      sorter: (a, b) =>
+        (a.productId?.name || '').localeCompare(b.productId?.name || ''),
       render: (_, record) => (
-        <Space>
-          <ProductOutlined style={{ color: '#1890ff' }} />
-          <Text ellipsis>{record.productId?.name}</Text>
-        </Space>
+        <span className="text-[13.5px] font-medium text-[#111827]">
+          {record.productId?.name || '—'}
+        </span>
       ),
     },
     {
       title: 'Chi nhánh',
       key: 'branch',
-      width: 200,
-      fixed: 'left',
-      sorter: (a, b) => a.branchId?.name.localeCompare(b.branchId?.name),
+      width: 180,
+      sorter: (a, b) =>
+        (a.branchId?.name || '').localeCompare(b.branchId?.name || ''),
       render: (_, record) => (
-        <Space>
-          <ShopOutlined style={{ color: '#52c41a' }} />
-          <Text ellipsis>{record.branchId?.name}</Text>
-        </Space>
+        <span className="text-[13px] text-[#334155]">
+          {record.branchId?.name || '—'}
+        </span>
       ),
     },
     {
-      title: 'Số lượng ',
+      title: 'Số lượng',
       key: 'totalItems',
-      width: 100,
+      width: 110,
       align: 'center',
-      sorter: (a, b) => a.totalItems - b.totalItems,
+      sorter: (a, b) => (a.totalItems || 0) - (b.totalItems || 0),
       render: (_, record) => {
         const total =
           record.variants?.reduce((sum, v) => sum + v.quantity, 0) || 0;
-        return <Badge count={total} style={{ backgroundColor: '#52c41a' }} />;
+        return <span className="adm-pill emerald">+{total}</span>;
       },
     },
     {
       title: 'Ngày nhập',
       dataIndex: 'createdAt',
       key: 'date',
-      width: 150,
+      width: 140,
       sorter: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
       render: (date) => (
-        <Space>
-          <CalendarOutlined />
-          <Text ellipsis>{new Date(date).toLocaleDateString('vi-VN')}</Text>
-        </Space>
+        <span className="text-[13px] text-[#64748b] tabular-nums">
+          {new Date(date).toLocaleDateString('vi-VN')}
+        </span>
       ),
     },
     {
@@ -531,26 +525,25 @@ const WarehouseInbound = () => {
       key: 'createdBy',
       width: 150,
       render: (_, record) => (
-        <Space>
-          <UserOutlined />
-          <Text ellipsis>{record.createdBy?.name}</Text>
-        </Space>
+        <span className="text-[13px] text-[#334155]">
+          {record.createdBy?.name || '—'}
+        </span>
       ),
     },
     {
+      title: 'Thao tác',
       key: 'actions',
-      width: 100,
+      width: 108,
+      align: 'center',
       render: (_, record) => (
-        <Space>
-          <Tooltip title="Xem chi tiết">
-            <Button
-              type="text"
-              icon={<EyeOutlined />}
-              onClick={() => fetchInboundDetail(record._id)}
-              loading={detailLoading}
-            />
-          </Tooltip>
-        </Space>
+        <Button
+          className="adm-btn-row"
+          icon={<LuEye size={14} />}
+          onClick={() => fetchInboundDetail(record._id)}
+          loading={detailLoading}
+        >
+          Chi tiết
+        </Button>
       ),
     },
   ];
@@ -578,44 +571,42 @@ const WarehouseInbound = () => {
   }
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
-      <div className="mb-12 lg:mb-16 ml-12">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý nhập kho
-        </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Tạo phiếu nhập kho và quản lý lịch sử nhập hàng
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Nhập kho</h1>
+          <p className="adm-subtitle">
+            Tạo phiếu nhập hàng mới và theo dõi lịch sử nhập kho
+          </p>
         </div>
       </div>
 
-      <Row gutter={[10, 10]}>
+      <Row gutter={[14, 14]}>
         <Col xs={24} lg={14}>
-          <Card
-            className="h-full!"
-            title={
-              <Space className="py-10!">
-                <ImportOutlined />
-                <Text strong className="text-[16px]!">
-                  Tạo phiếu nhập kho
-                </Text>
-              </Space>
-            }
-          >
-            <InboundForm
-              permissions={permissions}
-              form={form}
-              inbound={inbound}
-              branches={branches}
-              selectedProduct={selectedProduct}
-              selectedVariant={selectedVariant}
-              setSelectedVariant={setSelectedVariant}
-              setProductSearchVisible={setProductSearchVisible}
-              handleAddItem={handleAddItem}
-            />
-          </Card>
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">
+                <LuPackagePlus size={16} style={{ color: '#64748b' }} />
+                Tạo phiếu nhập kho
+              </h2>
+            </div>
+            <div className="p-18">
+              <InboundForm
+                permissions={permissions}
+                form={form}
+                inbound={inbound}
+                branches={branches}
+                selectedProduct={selectedProduct}
+                selectedVariant={selectedVariant}
+                setSelectedVariant={setSelectedVariant}
+                setProductSearchVisible={setProductSearchVisible}
+                handleAddItem={handleAddItem}
+              />
+            </div>
+          </div>
         </Col>
 
-        <Col xs={24} lg={10}>
+        <Col xs={24} lg={10} className="flex flex-col gap-14">
           <InboundSummary
             inbound={inbound}
             inboundItems={inboundItems}
@@ -625,228 +616,160 @@ const WarehouseInbound = () => {
             loading={loading}
           />
 
-          <Card
-            className="mt-10!"
-            title={
-              <Space className="py-10!">
-                <ProductOutlined style={{ color: '#52c41a' }} />
-                <span>Danh sách sản phẩm</span>
-              </Space>
-            }
-          >
-            <div style={{ maxHeight: '350px', overflowY: 'auto' }}>
+          <div className="adm-panel flex-1">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">
+                <LuPackage size={15} style={{ color: '#64748b' }} />
+                Danh sách chờ nhập ({inboundItems.length})
+              </h2>
+            </div>
+            <div className="p-14" style={{ maxHeight: 330, overflowY: 'auto' }}>
               {inboundItems.length === 0 ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    padding: '40px 20px',
-                    color: '#999',
-                  }}
-                >
-                  <InboxOutlined
-                    style={{ fontSize: '48px', marginBottom: '16px' }}
-                  />
-                  <Text type="secondary">Chưa có sản phẩm nào được thêm</Text>
+                <div className="py-32 text-center text-[#94a3b8] flex flex-col items-center gap-8">
+                  <LuInbox size={28} />
+                  <span className="text-[13px]">
+                    Chưa có sản phẩm nào trong phiếu
+                  </span>
                 </div>
               ) : (
                 inboundItems.map((item) => (
                   <div
                     key={item.id}
-                    style={{
-                      padding: '16px',
-                      border: '1px solid #f0f0f0',
-                      borderRadius: '8px',
-                      marginBottom: '8px',
-                    }}
+                    className="p-12 border border-[#f1f5f9] rounded-lg mb-8 bg-[#fafbfc] flex items-start justify-between gap-10"
                   >
-                    <Row justify="space-between" align="middle">
-                      <Col span={18}>
-                        <Text
-                          strong
-                          style={{ fontSize: '13px', color: '#2c3e50' }}
-                        >
-                          {item.productName}
-                        </Text>
-                        <br />
-                        <Text type="secondary" style={{ marginTop: '4px' }}>
-                          {item.variantName}
-                        </Text>
-                        <Text
-                          type="secondary"
-                          style={{ fontSize: '11px', marginLeft: '8px' }}
-                        >
-                          × {item.quantity}
-                        </Text>
-                        <br />
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            marginTop: '4px',
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: 12,
-                              height: 12,
-                              backgroundColor: item.variantColorHex,
-                              border: '1px solid #ccc',
-                              borderRadius: '50%',
-                            }}
-                          />
-                          <Text type="secondary" style={{ fontSize: '12px' }}>
-                            {item.variantColor}
-                          </Text>
-                        </div>
-                      </Col>
-                      <Col span={6} style={{ textAlign: 'right' }}>
-                        <Text
-                          strong
-                          style={{ fontSize: '12px', color: '#fa8c16' }}
-                        >
-                          {item.total.toLocaleString('vi-VN')}₫
-                        </Text>
-                        <br />
-                        <Button
-                          type="text"
-                          size="small"
-                          danger
-                          icon={<DeleteOutlined />}
-                          onClick={() => handleRemoveItem(item.id)}
-                          style={{ marginTop: '4px' }}
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-[#111827] truncate">
+                        {item.productName}
+                      </div>
+                      <div className="text-[12px] text-[#64748b] mt-2">
+                        {item.variantName} · ×{item.quantity}
+                      </div>
+                      <div className="inline-flex items-center gap-6 mt-4">
+                        <span
+                          className="w-10 h-10 rounded-full border border-black/15"
+                          style={{ backgroundColor: item.variantColorHex }}
                         />
-                      </Col>
-                    </Row>
+                        <span className="text-[12px] text-[#64748b]">
+                          {item.variantColor}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 flex flex-col items-end gap-4">
+                      <span className="text-[13px] font-semibold text-[#111827] tabular-nums">
+                        {item.total.toLocaleString('vi-VN')}₫
+                      </span>
+                      <Button
+                        className="adm-btn-icon is-danger"
+                        icon={<LuTrash2 size={14} />}
+                        onClick={() => handleRemoveItem(item.id)}
+                      />
+                    </div>
                   </div>
                 ))
               )}
             </div>
-          </Card>
+          </div>
         </Col>
       </Row>
 
       {inboundItems.length > 0 && (
-        <Card
-          title={
-            <Space className="py-10!">
-              <ProductOutlined style={{ color: '#722ed1' }} />
-              <span>Chi tiết sản phẩm nhập kho</span>
-            </Space>
-          }
-          style={{
-            borderRadius: '12px',
-            margin: '10px 0',
-          }}
-        >
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">Chi tiết sản phẩm nhập kho</h2>
+          </div>
           <Table
+            className="adm-table"
             columns={itemColumns}
             dataSource={inboundItems}
-            bordered
             rowKey="id"
             pagination={false}
-            scroll={{ x: 1000 }}
+            scroll={{ x: 960 }}
           />
-        </Card>
+        </div>
       )}
 
       {hasPermission(permissions, Subjects.Inventory, Actions.Read) && (
-        <Card
-          style={{
-            borderRadius: '12px',
-            margin: '10px 0',
-          }}
-        >
-          <Row gutter={[10, 10]}>
-            <Col span={24}>
-              <Row gutter={[10, 10]}>
-                <Col xs={{ span: 24, order: 1 }} md={{ span: 8, order: 1 }}>
-                  <Input
-                    placeholder="Tìm kiếm theo tên sản phẩm, chi nhánh, người tạo..."
-                    prefix={<SearchOutlined />}
-                    value={filters.searchText}
-                    onChange={(e) =>
-                      setFilters({ ...filters, searchText: e.target.value })
-                    }
-                    style={{ borderRadius: '8px' }}
-                  />
-                </Col>
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">
+              <LuHistory size={16} style={{ color: '#64748b' }} />
+              Lịch sử nhập kho
+            </h2>
+          </div>
 
-                <Col xs={{ span: 16, order: 2 }} md={{ span: 5, order: 2 }}>
-                  <Select
-                    placeholder="Chọn chi nhánh"
-                    style={{ width: '100%' }}
-                    value={filters.branch}
-                    onChange={(value) =>
-                      setFilters({ ...filters, branch: value })
-                    }
-                    allowClear
-                  >
-                    <Option value="">Tất cả chi nhánh</Option>
-                    {branches.map((branch) => (
-                      <Option key={branch._id} value={branch._id}>
-                        {branch.name}
-                      </Option>
-                    ))}
-                  </Select>
-                </Col>
-
-                <Col xs={{ span: 24, order: 4 }} md={{ span: 8, order: 3 }}>
-                  <RangePicker
-                    style={{ width: '100%' }}
-                    placeholder={['Từ ngày', 'Đến ngày']}
-                    value={filters.dateRange}
-                    onChange={(dates) =>
-                      setFilters({ ...filters, dateRange: dates })
-                    }
-                  />
-                </Col>
-
-                <Col xs={{ span: 8, order: 3 }} md={{ span: 3, order: 4 }}>
-                  <Button
-                    icon={<ReloadOutlined />}
-                    loading={historyFetching}
-                    onClick={() => {
-                      setFilters({
-                        branch: '',
-                        searchText: '',
-                        dateRange: null,
-                      });
-                      refetchHistory();
-                    }}
-                    style={{ width: '100%' }}
-                  >
-                    Làm mới
-                  </Button>
-                </Col>
-              </Row>
-            </Col>
-            <Divider className="my-5!" />
-            <Col span={24}>
-              <Card
-                title={
-                  <Space className="py-5!">
-                    <HistoryOutlined style={{ color: '#fa8c16' }} />
-                    <span>Lịch sử nhập kho</span>
-                  </Space>
+          <div className="adm-toolbar">
+            <div className="adm-toolbar-left">
+              <Input
+                className="adm-search"
+                placeholder="Tìm tên sản phẩm, chi nhánh, người tạo..."
+                prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+                value={filters.searchText}
+                onChange={(e) =>
+                  setFilters({ ...filters, searchText: e.target.value })
                 }
+                allowClear
+              />
+
+              <Select
+                className="adm-select"
+                placeholder="Tất cả chi nhánh"
+                value={filters.branch || undefined}
+                onChange={(value) =>
+                  setFilters({ ...filters, branch: value || '' })
+                }
+                allowClear
               >
-                <Table
-                  columns={historyColumns}
-                  dataSource={filteredInbound}
-                  loading={historyFetching}
-                  rowKey="_id"
-                  pagination={{
-                    pageSize: 10,
-                  }}
-                  scroll={{ x: 'max-content' }}
-                />
-              </Card>
-            </Col>
-          </Row>
-        </Card>
+                {branches.map((branch) => (
+                  <Option key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </Option>
+                ))}
+              </Select>
+
+              <RangePicker
+                className="adm-range"
+                format="DD/MM/YYYY"
+                placeholder={['Từ ngày', 'Đến ngày']}
+                value={filters.dateRange}
+                onChange={(dates) =>
+                  setFilters({ ...filters, dateRange: dates })
+                }
+              />
+            </div>
+
+            <div className="adm-toolbar-right">
+              <Button
+                className="adm-btn-default"
+                icon={
+                  <LuRefreshCw
+                    size={14}
+                    className={historyFetching ? 'animate-spin' : ''}
+                  />
+                }
+                onClick={() => {
+                  setFilters({
+                    branch: '',
+                    searchText: '',
+                    dateRange: null,
+                  });
+                  refetchHistory();
+                }}
+              >
+                Làm mới
+              </Button>
+            </div>
+          </div>
+
+          <Table
+            className="adm-table"
+            columns={historyColumns}
+            dataSource={filteredInbound}
+            loading={historyFetching}
+            rowKey="_id"
+            pagination={{ pageSize: 10 }}
+            scroll={{ x: 900 }}
+          />
+        </div>
       )}
 
       <ModalSearchProduct

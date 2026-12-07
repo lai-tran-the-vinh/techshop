@@ -1,9 +1,9 @@
 .ant-menu.ant-menu-sub.ant-menu-inline {
-  background: #fff !important;
+  background: #ffffff !important;
 }
 
 .ant-card {
-  border-color: #e5e7eb !important;
+  border-color: #eaecf0 !important;
 }
 
 html,
@@ -13,10 +13,76 @@ body {
   min-height: 100%;
 }
 
-.ant-menu-item,
-.ant-menu-submenu-title {
-  margin-top: 2px !important;
-  margin-bottom: 2px !important;
+/* Admin Sidebar Polish */
+.adm-sider-menu .ant-menu-item,
+.adm-sider-menu .ant-menu-submenu-title {
+  margin: 2px 8px !important;
+  width: calc(100% - 16px) !important;
   height: 40px !important;
   line-height: 40px !important;
+  border-radius: 8px !important;
+  color: #475569 !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.adm-sider-menu .ant-menu-item:hover,
+.adm-sider-menu .ant-menu-submenu-title:hover {
+  background: #f8fafc !important;
+  color: #111827 !important;
+}
+
+.adm-sider-menu .ant-menu-item-selected {
+  background: #fef2f2 !important;
+  color: #cb1c22 !important;
+  font-weight: 600 !important;
+}
+
+.adm-sider-menu .ant-menu-item-selected .adm-nav-icon,
+.adm-sider-menu .ant-menu-submenu-selected > .ant-menu-submenu-title,
+.adm-sider-menu .ant-menu-submenu-selected > .ant-menu-submenu-title .adm-nav-icon {
+  color: #cb1c22 !important;
+}
+
+.adm-sider-menu .ant-menu-item .ant-menu-item-icon,
+.adm-sider-menu .ant-menu-submenu-title .ant-menu-item-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.adm-nav-icon {
+  color: #64748b;
+  transition: color 0.15s ease;
+}
+
+.adm-sider-footer-btn {
+  width: 100% !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: #475569 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.adm-sider-footer-btn:hover {
+  background: #f8fafc !important;
+  color: #111827 !important;
+}
+
+.adm-sider-footer-btn.is-logout {
+  color: #cb1c22 !important;
+}
+
+.adm-sider-footer-btn.is-logout:hover {
+  background: #fef2f2 !important;
+  color: #b2181e !important;
 }

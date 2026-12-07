@@ -3,39 +3,25 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
-  Typography,
-  Card,
   Row,
   Col,
   Input,
-  message,
   Tooltip,
-  Tag,
-  Flex,
   Modal,
   Empty,
   Form,
-  Space,
-  Popconfirm,
   Checkbox,
   Collapse,
   Divider,
-  Badge,
 } from 'antd';
 import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  TeamOutlined,
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  EyeOutlined,
-  UserOutlined,
-  CaretRightOutlined,
-  CloseOutlined,
-  CheckOutlined,
-} from '@ant-design/icons';
+  LuTrash2,
+  LuPencil,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuEye,
+} from 'react-icons/lu';
 import {
   callFetchRoles,
   callDeleteRole,
@@ -44,14 +30,8 @@ import {
   callFetchPermission,
   callFetchUsers,
 } from '@/services/apis';
-import useMessage from '@/hooks/useMessage';
-import { Label } from 'recharts';
-import { Group } from 'antd/es/radio';
 import { useAppContext } from '@/contexts';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
-
-const { Title, Text, Paragraph } = Typography;
-const { Panel } = Collapse;
 
 const RoleManagement = () => {
   const queryClient = useQueryClient();
@@ -60,7 +40,7 @@ const RoleManagement = () => {
   const [dataInit, setDataInit] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
+  const [deleteTargetIds, setDeleteTargetIds] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [openModalDelete, setOpenModalDelete] = useState(false);
   const [previewVisible, setPreviewVisible] = useState(false);
@@ -103,63 +83,65 @@ const RoleManagement = () => {
     staleTime: STALE_TIME.ADMIN,
   });
 
-  const loading = rolesLoading || permissionsLoading || rolesFetching;
+  useEffect(() => {
+    document.title = 'Quản lý vai trò';
+  }, []);
 
   const groupPermissionsByModule = () => {
     const grouped = {};
-
     permissions.forEach((permission) => {
       let module = permission.module;
       if (!module && permission.name) {
         const parts = permission.name.split('.');
-        module = parts.length > 1 ? parts[0] : 'Other';
+        module = parts.length > 1 ? parts[0] : 'Khác';
       }
-      if (!module) {
-        module = 'Other';
-      }
-      if (!grouped[module]) {
-        grouped[module] = [];
-      }
+      if (!module) module = 'Khác';
+      if (!grouped[module]) grouped[module] = [];
       grouped[module].push(permission);
     });
-
     return grouped;
   };
 
-  const handleBulkDelete = async () => {
-    try {
-      const rolesWithUsers = selectedRowKeys.filter((roleId) => {
-        const usersWithRole = users.filter(
-          (user) => user.roleId === roleId || user.role?._id === roleId,
-        );
-        return usersWithRole.length > 0;
-      });
+  const openDeleteConfirm = (ids) => {
+    setDeleteTargetIds(ids);
+    setOpenModalDelete(true);
+  };
 
+  const handleBulkDelete = async () => {
+    if (deleteTargetIds.length === 0) return;
+    try {
+      const rolesWithUsers = deleteTargetIds.filter((roleId) =>
+        users.some((u) => u.roleId === roleId || u.role?._id === roleId),
+      );
       if (rolesWithUsers.length > 0) {
-        message.error('Không thể xóa role đang được sử dụng bởi user!');
+        message.error('Không thể xóa vai trò đang được gán cho người dùng');
         return;
       }
 
-      await Promise.all(selectedRowKeys.map((id) => callDeleteRole(id)));
-      message.success(`Đã xóa ${selectedRowKeys.length} role thành công`);
-      setSelectedRowKeys([]);
-      setSelectedRows([]);
+      setSubmitting(true);
+      await Promise.all(deleteTargetIds.map((id) => callDeleteRole(id)));
+      message.success(`Đã xóa ${deleteTargetIds.length} vai trò`);
+      setSelectedRowKeys((prev) =>
+        prev.filter((id) => !deleteTargetIds.includes(id)),
+      );
+      setDeleteTargetIds([]);
       setOpenModalDelete(false);
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersPrefix });
     } catch (error) {
       console.error('Failed to delete roles:', error);
-      message.error('Xóa thất bại');
+      message.error('Xóa vai trò thất bại');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const reloadTable = async () => {
     try {
       await Promise.all([refetchRoles(), refetchPermissions()]);
-      message.success('Data refreshed successfully');
-    } catch (error) {
-      console.error('Failed to reload data:', error);
-      message.error('Failed to refresh data');
+      message.success('Đã làm mới dữ liệu');
+    } catch {
+      message.error('Không thể làm mới dữ liệu');
     }
   };
 
@@ -169,109 +151,24 @@ const RoleManagement = () => {
         _id: dataInit._id,
         name: dataInit.name,
         description: dataInit.description,
-        permissions: dataInit.permissions.map((permission) => permission._id),
+        permissions: (dataInit.permissions || []).map((p) => p._id || p),
       });
     } else {
       form.resetFields();
     }
   }, [dataInit, permissions, form]);
 
-  const filteredRoles = roles.filter(
-    (role) =>
-      role.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-      role.description?.toLowerCase().includes(searchText.toLowerCase()),
-  );
-
-  const getPermissionNames = (permissionIds) => {
-    if (!permissionIds || permissionIds.length === 0) return [];
-    return permissions
-      .filter((p) => permissionIds.includes(p._id))
-      .map((p) => p.name);
-  };
-
-  const columns = [
-    {
-      title: 'Tên Role',
-      dataIndex: 'name',
-      key: 'name',
-      render: (text) => <Text>{text}</Text>,
-      sorter: (a, b) => a.name.localeCompare(b.name),
-    },
-    {
-      title: 'Mô tả',
-      dataIndex: 'description',
-      key: 'description',
-      render: (text) =>
-        text ? (
-          text.length > 100 ? (
-            <Tooltip title={text}>{text.substring(0, 100)}...</Tooltip>
-          ) : (
-            text
-          )
-        ) : (
-          <Text type="secondary" italic>
-            No description
-          </Text>
-        ),
-    },
-    {
-      title: 'Số lượng quyền',
-      dataIndex: 'permissions',
-      key: 'permissionCount',
-      align: 'center',
-      render: (permissionIds) => (
-        <Tooltip
-          placement="topLeft"
-          title={getPermissionNames(permissionIds).join(', ')}
-        >
-          {permissionIds?.length || 0}
-        </Tooltip>
-      ),
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'isActive',
-      key: 'isActive',
-      align: 'center',
-      render: (isActive) => (
-        <Tooltip title={isActive ? 'Hoạt động' : 'Ngưng hoạt động'}>
-          <Badge
-            status={isActive ? 'success' : 'default'}
-            text={isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-          />
-        </Tooltip>
-      ),
-    },
-    {
-      title: 'Hành động',
-      key: 'action',
-      align: 'center',
-      render: (_, record) => (
-        <Button
-          type="link"
-          icon={<EyeOutlined />}
-          size="small"
-          style={{ padding: 0 }}
-          onClick={() => {
-            setSelectedRole(record);
-            setPreviewVisible(true);
-          }}
-        />
-      ),
-    },
-  ];
-
-  const rowSelection = {
-    selectedRowKeys,
-    onChange: (selectedKeys, selectedRows) => {
-      setSelectedRowKeys(selectedKeys);
-      setSelectedRows(selectedRows);
-    },
-  };
+  const filteredRoles = roles.filter((role) => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      role.name?.toLowerCase().includes(q) ||
+      role.description?.toLowerCase().includes(q)
+    );
+  });
 
   const handleSubmit = async (values) => {
     setSubmitting(true);
-
     try {
       if (dataInit) {
         await callUpdateRole({
@@ -280,17 +177,14 @@ const RoleManagement = () => {
           description: values.description,
           permissions: values.permissions || [],
         });
-        setSelectedRowKeys([]);
-        setSelectedRows([]);
-        message.success('Cập nhật role thành công');
+        message.success('Cập nhật vai trò thành công');
       } else {
         await callCreateRole({
           name: values.name,
           description: values.description,
           permissions: values.permissions || [],
         });
-
-        message.success('Tạo role mới thành công');
+        message.success('Tạo vai trò mới thành công');
       }
 
       handleCancel();
@@ -298,15 +192,11 @@ const RoleManagement = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.usersPrefix });
     } catch (error) {
       console.error('Failed to save role:', error);
-      message.error('Lưu role thất bại');
+      message.error('Lưu vai trò thất bại');
     } finally {
       setSubmitting(false);
     }
   };
-
-  useEffect(() => {
-    document.title = 'Quản lý vai trò';
-  }, []);
 
   const handleCancel = () => {
     form.resetFields();
@@ -314,145 +204,238 @@ const RoleManagement = () => {
     setDataInit(null);
   };
 
+  const columns = [
+    {
+      title: 'Tên vai trò',
+      dataIndex: 'name',
+      key: 'name',
+      width: 200,
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
+      render: (text) => (
+        <span className="text-[13.5px] font-medium text-[#111827]">{text}</span>
+      ),
+    },
+    {
+      title: 'Mô tả',
+      dataIndex: 'description',
+      key: 'description',
+      render: (text) =>
+        text ? (
+          <span className="text-[13px] text-[#475569] line-clamp-2">
+            {text}
+          </span>
+        ) : (
+          <span className="text-[13px] text-[#94a3b8]">Chưa có mô tả</span>
+        ),
+    },
+    {
+      title: 'Số quyền',
+      dataIndex: 'permissions',
+      key: 'permissionCount',
+      align: 'center',
+      width: 110,
+      render: (permissionIds) => (
+        <span className="adm-chip tabular-nums">
+          {permissionIds?.length || 0} quyền
+        </span>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'isActive',
+      key: 'isActive',
+      width: 145,
+      render: (isActive) => (
+        <span className={`adm-pill ${isActive ? 'emerald' : 'slate'}`}>
+          <span className="adm-pill-dot" />
+          {isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
+        </span>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      align: 'center',
+      width: 155,
+      render: (_, record) => (
+        <div className="inline-flex items-center gap-6">
+          <Tooltip title="Xem chi tiết">
+            <Button
+              className="adm-btn-icon"
+              icon={<LuEye size={15} />}
+              onClick={() => {
+                setSelectedRole(record);
+                setPreviewVisible(true);
+              }}
+            />
+          </Tooltip>
+          <Button
+            className="adm-btn-row"
+            icon={<LuPencil size={13} />}
+            onClick={() => {
+              setDataInit(record);
+              setOpenModal(true);
+            }}
+          >
+            Sửa
+          </Button>
+          <Tooltip title="Xóa">
+            <Button
+              className="adm-btn-icon is-danger"
+              icon={<LuTrash2 size={15} />}
+              onClick={() => openDeleteConfirm([record._id])}
+            />
+          </Tooltip>
+        </div>
+      ),
+    },
+  ];
+
   const groupedPermissions = groupPermissionsByModule();
   const moduleKeys = Object.keys(groupedPermissions).sort();
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
+    <div className="adm-page">
       <Modal
-        title="Xóa role"
+        className="adm-modal"
+        title="Xóa vai trò"
         open={openModalDelete}
         onCancel={() => setOpenModalDelete(false)}
         onOk={handleBulkDelete}
+        confirmLoading={submitting}
         okText="Xóa"
         cancelText="Hủy"
         okButtonProps={{ danger: true }}
-        style={{ top: 20, zIndex: 9999 }}
+        centered
       >
-        <div
-          style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}
-        >
-          <ExclamationCircleOutlined
-            style={{ color: '#ff4d4f', fontSize: 22, marginRight: 8 }}
-          />
-          <span style={{ fontSize: 16, fontWeight: 500 }}>
-            Xác nhận xóa role
-          </span>
-        </div>
-        <div style={{ paddingLeft: 30 }}>
-          <p style={{ margin: 0, color: '#666' }}>
-            Bạn có chắc chắn muốn xóa role đã chọn không?
-          </p>
-          <p style={{ color: '#ff4d4f', fontSize: '12px', marginTop: 8 }}>
-            Lưu ý: Không thể xóa role đang được sử dụng bởi user
-          </p>
-        </div>
+        <p className="text-[13.5px] text-[#475569] m-0">
+          Bạn có chắc chắn muốn xóa{' '}
+          <strong className="text-[#111827]">{deleteTargetIds.length}</strong>{' '}
+          vai trò đã chọn? Lưu ý không thể xóa vai trò đang có người dùng sử
+          dụng.
+        </p>
       </Modal>
 
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý vai trò
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Vai trò</h1>
+          <p className="adm-subtitle">
+            Thiết lập nhóm vai trò và phân quyền thao tác theo từng chức năng
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Quản lý các vai trò trong hệ thống. Tổng cộng:{' '}
-          <strong>{roles.length}</strong> vai trò
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={rolesFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={reloadTable}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={() => {
+              setDataInit(null);
+              setOpenModal(true);
+            }}
+          >
+            Tạo vai trò
+          </Button>
         </div>
       </div>
 
-      <Card>
-        <div className="flex flex-col lg:flex-row justify-between gap-4 mb-4">
-          <div className="w-full lg:w-1/3">
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              placeholder="Tìm kiếm role, mô tả..."
-              prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
+              className="adm-search"
+              placeholder="Tìm tên vai trò, mô tả..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
-              className="w-full rounded-lg"
             />
           </div>
-
-          <div className="w-full lg:w-2/3 grid grid-cols-2 md:grid-cols-4 lg:flex lg:justify-end gap-3">
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              className="shadow-none w-full lg:w-auto"
-              onClick={() => {
-                setDataInit(null);
-                setOpenModal(true);
-              }}
-            >
-              Tạo Role mới
-            </Button>
-
-            <Button
-              type="primary"
-              disabled={selectedRowKeys.length !== 1}
-              icon={<EditOutlined />}
-              className="shadow-none w-full lg:w-auto"
-              onClick={() => {
-                setDataInit(selectedRows[0]);
-                setOpenModal(true);
-              }}
-            >
-              Sửa ({selectedRowKeys.length})
-            </Button>
-
-            <Button
-              danger
-              className="shadow-none w-full lg:w-auto"
-              onClick={() => setOpenModalDelete(true)}
-              disabled={selectedRowKeys.length === 0}
-              icon={<DeleteOutlined />}
-            >
-              Xóa ({selectedRowKeys.length})
-            </Button>
-
-            <Button
-              icon={<ReloadOutlined />}
-              className="shadow-none w-full lg:w-auto"
-              onClick={reloadTable}
-              loading={loading}
-            >
-              Làm mới
-            </Button>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredRoles.length}</strong> / {roles.length}{' '}
+              vai trò
+            </span>
           </div>
         </div>
 
+        {selectedRowKeys.length > 0 && (
+          <div className="adm-bulk-bar">
+            <span>
+              Đã chọn <strong>{selectedRowKeys.length}</strong> vai trò
+            </span>
+            <div className="flex items-center gap-8">
+              <Button size="small" onClick={() => setSelectedRowKeys([])}>
+                Bỏ chọn
+              </Button>
+              <Button
+                size="small"
+                danger
+                type="primary"
+                icon={<LuTrash2 size={13} />}
+                onClick={() => openDeleteConfirm(selectedRowKeys)}
+              >
+                Xóa đã chọn
+              </Button>
+            </div>
+          </div>
+        )}
+
         <Table
-          loading={loading}
+          className="adm-table"
+          loading={rolesLoading || permissionsLoading || rolesFetching}
           rowKey={(record) => record._id}
-          rowSelection={rowSelection}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys),
+          }}
           dataSource={filteredRoles}
           columns={columns}
-          bordered
-          size="middle"
-          pagination={{
-            defaultPageSize: 10,
-          }}
+          pagination={{ defaultPageSize: 10 }}
           locale={{
             emptyText: (
               <Empty
-                description="Không tìm thấy role nào"
+                description="Không tìm thấy vai trò nào"
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
               />
             ),
           }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 820 }}
         />
-      </Card>
+      </div>
 
+      {/* Preview Modal */}
       <Modal
-        title={selectedRole?.name}
+        className="adm-modal"
+        title={selectedRole?.name || 'Chi tiết vai trò'}
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
+        centered
         footer={[
-          <Button key="back" onClick={() => setPreviewVisible(false)}>
+          <Button
+            key="back"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setPreviewVisible(false)}
+          >
             Đóng
           </Button>,
           <Button
             key="edit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             onClick={() => {
               setDataInit(selectedRole);
               setOpenModal(true);
@@ -462,66 +445,51 @@ const RoleManagement = () => {
             Chỉnh sửa
           </Button>,
         ]}
-        width={700}
+        width={640}
       >
         {selectedRole && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '16px',
-            }}
-          >
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Tên vai trò</Title>
-              <Text strong style={{ fontSize: '16px' }}>
-                {selectedRole.name}
-              </Text>
-            </div>
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Mô tả</Title>
-              <Paragraph>
-                {selectedRole.description || 'Không có mô tả.'}
-              </Paragraph>
+          <div className="flex flex-col gap-14">
+            <div>
+              <div className="text-[12.5px] font-medium text-[#64748b] mb-4">
+                Mô tả
+              </div>
+              <p className="text-[13.5px] text-[#334155] m-0">
+                {selectedRole.description || 'Chưa có mô tả.'}
+              </p>
             </div>
 
-            <div style={{ width: '100%' }}>
-              <Title level={5}>
-                Permissions ({selectedRole.permissions?.length || 0})
-              </Title>
-              <div>
-                {selectedRole.permissions &&
-                selectedRole.permissions.length > 0 ? (
-                  <Row gutter={[0, 40]}>
-                    {selectedRole.permissions.map((permission) => (
-                      <Col key={permission._id}>
-                        <Tag
-                          color="default"
-                          style={{ fontSize: '14px', padding: '8px 12px' }}
-                        >
-                          {permission.name}
-                        </Tag>
-                      </Col>
-                    ))}
-                  </Row>
-                ) : (
-                  <Tag color="red">Không có quyền</Tag>
-                )}
+            <div>
+              <div className="text-[12.5px] font-medium text-[#64748b] mb-8">
+                Danh sách quyền ({selectedRole.permissions?.length || 0})
               </div>
+              {selectedRole.permissions?.length > 0 ? (
+                <div className="flex items-center gap-6 flex-wrap">
+                  {selectedRole.permissions.map((permission) => (
+                    <span key={permission._id} className="adm-chip mono">
+                      {permission.name}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <span className="adm-pill slate">Chưa cấp quyền nào</span>
+              )}
             </div>
           </div>
         )}
       </Modal>
 
+      {/* Create / Edit Modal */}
       <Modal
-        title={dataInit ? 'Cập nhật quyền' : 'Tạo quyền mới'}
+        className="adm-modal"
+        title={dataInit ? 'Cập nhật vai trò' : 'Tạo vai trò mới'}
         open={openModal}
         onCancel={handleCancel}
+        centered
         footer={[
           <Button
             key="cancel"
-            className="h-40! min-w-100!"
+            className="adm-btn-default"
+            style={{ height: 36 }}
             onClick={handleCancel}
           >
             Hủy
@@ -529,18 +497,15 @@ const RoleManagement = () => {
           <Button
             key="submit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             loading={submitting}
-            className="h-40! min-w-100! font-medium!"
-            onClick={() => {
-              form.submit();
-            }}
+            onClick={() => form.submit()}
           >
-            {dataInit ? 'Cập nhật' : 'Tạo mới'}
+            {dataInit ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>,
         ]}
-        width={600}
-        OnClose
-        style={{ top: 20, overflowY: 'auto', maxHeight: '90vh' }}
+        width={660}
       >
         <Form
           form={form}
@@ -548,163 +513,70 @@ const RoleManagement = () => {
           onFinish={handleSubmit}
           autoComplete="off"
         >
-          <Row gutter={10}>
-            <Col span={24}>
+          <Row gutter={14}>
+            <Col xs={24} sm={12}>
               <Form.Item
-                label="Tên quyền"
+                label="Tên vai trò"
                 name="name"
                 rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng nhập tên role!',
-                  },
+                  { required: true, message: 'Vui lòng nhập tên vai trò' },
                 ]}
               >
-                <Input
-                  style={{ padding: '8px 12px' }}
-                  placeholder="Ví dụ: Quản trị viên"
-                />
+                <Input placeholder="VD: Quản lý cửa hàng" />
               </Form.Item>
             </Col>
-            <Col span={24}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 label="Mô tả"
                 name="description"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng nhập mô tả!',
-                  },
-                ]}
+                rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
               >
-                <Input
-                  style={{ padding: '8px 12px' }}
-                  placeholder="Mô tả vai trò"
-                />
+                <Input placeholder="Mô tả phạm vi công việc" />
               </Form.Item>
             </Col>
           </Row>
 
-          <Divider orientation="center">
-            <span style={{ fontWeight: 600, size: '16px' }}>Phân quyền</span>
+          <Divider orientation="left" style={{ fontSize: 13, color: '#64748b' }}>
+            Quyền hạn theo chức năng
           </Divider>
 
-          <>
-            <Flex vertical>
-              <Text strong className="text-base!">
-                Quyền hạn
-              </Text>
-              <Text className="text-xs! text-[#666]!">
-                Các quyền hạn được phép cho vai trò này
-              </Text>
-            </Flex>
-            {/* <Form.Item name="permissions" className="mb-0!">
-              <Checkbox.Group className="w-full!">
-                <Flex vertical gap={18} className="mt-18! w-full!">
-                  {moduleKeys.map((moduleKey, index) => (
-                    <Collapse
-                      key={index}
-                      items={[
-                        {
-                          key: moduleKey,
-                          label: (
-                            <Text strong>
-                              {moduleKey.charAt(0).toUpperCase() +
-                                moduleKey.slice(1)}
-                            </Text>
-                          ),
-                          children: (
-                            <Row gutter={[12, 12]}>
-                              {groupedPermissions[moduleKey].map(
-                                (permission) => (
-                                  <Col span={8} key={permission._id}>
-                                    <Checkbox
-                                      value={permission._id}
-                                      style={{
-                                        padding: '10px 12px',
-                                        border: '1px dashed #ccc',
-                                        borderRadius: 6,
-                                        width: '100%',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                      }}
-                                    >
-                                      {permission.name}
-                                    </Checkbox>
-                                  </Col>
-                                ),
-                              )}
-                            </Row>
-                          ),
-                        },
-                      ]}
-                    />
-                  ))}
-                </Flex>
-              </Checkbox.Group>
-            </Form.Item> */}
-
-            <Form.Item name="permissions" className="mb-0!">
-              <Checkbox.Group
-                style={{ width: '100%' }}
-                onChange={async (checkedValues) => {
-                  // const permissionsSet = new Set(
-                  //   form.getFieldValue('permissions'),
-                  // );
-                  // checkedValues.forEach((value) => {
-                  //   permissionsSet.add(value);
-                  // });
-                  // const permissionsArray = Array.from(permissionsSet);
-                  // form.setFieldValue('permissions', permissionsArray);
-                }}
-              >
-                <Flex vertical gap={18} className="mt-18! w-full!">
-                  {moduleKeys.map((moduleKey) => (
-                    <Collapse
-                      key={moduleKey}
-                      items={[
-                        {
-                          forceRender: true,
-                          key: moduleKey,
-                          label: (
-                            <Text strong>
-                              {moduleKey.charAt(0).toUpperCase() +
-                                moduleKey.slice(1)}
-                            </Text>
-                          ),
-                          children: (
-                            <Row gutter={[10, 10]}>
-                              {groupedPermissions[moduleKey].map(
-                                (permission) => (
-                                  <Col span={12} key={permission._id}>
-                                    <Checkbox
-                                      value={permission._id}
-                                      style={{
-                                        padding: '30px 12px',
-                                        border: '1px dashed #ccc',
-                                        borderRadius: 6,
-                                        width: '100%',
-                                        fontSize: '19px',
-                                        fontWeight: '600',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                      }}
-                                    >
-                                      {permission.name}
-                                    </Checkbox>
-                                  </Col>
-                                ),
-                              )}
-                            </Row>
-                          ),
-                        },
-                      ]}
-                    />
-                  ))}
-                </Flex>
-              </Checkbox.Group>
-            </Form.Item>
-          </>
+          <Form.Item name="permissions" className="mb-0!">
+            <Checkbox.Group style={{ width: '100%' }}>
+              <div className="flex flex-col gap-10 w-full">
+                {moduleKeys.map((moduleKey) => (
+                  <Collapse
+                    key={moduleKey}
+                    size="small"
+                    items={[
+                      {
+                        forceRender: true,
+                        key: moduleKey,
+                        label: (
+                          <span className="text-[13px] font-semibold text-[#111827] capitalize">
+                            {moduleKey} ({groupedPermissions[moduleKey].length})
+                          </span>
+                        ),
+                        children: (
+                          <Row gutter={[10, 10]}>
+                            {groupedPermissions[moduleKey].map((permission) => (
+                              <Col xs={24} sm={12} key={permission._id}>
+                                <Checkbox
+                                  value={permission._id}
+                                  className="w-full! px-10! py-8! rounded-lg border border-[#eaecf0] bg-[#fafbfc] hover:border-[#cbd5e1] text-[13px]!"
+                                >
+                                  {permission.name}
+                                </Checkbox>
+                              </Col>
+                            ))}
+                          </Row>
+                        ),
+                      },
+                    ]}
+                  />
+                ))}
+              </div>
+            </Checkbox.Group>
+          </Form.Item>
         </Form>
       </Modal>
     </div>

@@ -1,51 +1,37 @@
 import React, { useEffect, useState } from 'react';
-
 import {
   Table,
   Button,
-  Typography,
-  Card,
-  Row,
-  Col,
   Input,
   message,
   Tooltip,
-  Tag,
-  Flex,
   Modal,
-  Avatar,
   Empty,
   Form,
   Upload,
   Image,
-  Badge,
 } from 'antd';
 import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  AppstoreOutlined,
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  EyeOutlined,
-  TagsOutlined,
-} from '@ant-design/icons';
-import ModalBrand from '../../../components/admin/brand/modal_brand';
+  LuTrash2,
+  LuPencil,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuEye,
+  LuImage,
+} from 'react-icons/lu';
 import {
   callFetchBrands,
   callDeleteBrand,
-  callUploadSingleImage,
   callUpdateBrand,
   callCreateBrand,
 } from '@/services/apis';
 import useMessage from '@/hooks/useMessage';
-import TextArea from 'antd/es/input/TextArea';
 import Files from '@/services/files';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
-const { Title, Text, Paragraph } = Typography;
+const { TextArea } = Input;
 
 const BrandManagement = () => {
   const [form] = Form.useForm();
@@ -54,12 +40,12 @@ const BrandManagement = () => {
   const [dataInit, setDataInit] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
+  const [deleteTargetIds, setDeleteTargetIds] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [openModalDelete, setOpenModalDelete] = useState(false);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [selectedBrand, setSelectedBrand] = useState(null);
-  const { success, error, warning, contextHolder } = useMessage();
+  const { success, error, contextHolder } = useMessage();
   const [fileList, setFileList] = useState([]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
@@ -79,8 +65,6 @@ const BrandManagement = () => {
     staleTime: STALE_TIME.ADMIN,
   });
 
-  const loading = isPending || submitting;
-
   useEffect(() => {
     document.title = 'Quản lý thương hiệu';
   }, []);
@@ -95,32 +79,31 @@ const BrandManagement = () => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.admin.brands });
   };
 
+  const openDeleteConfirm = (ids) => {
+    setDeleteTargetIds(ids);
+    setOpenModalDelete(true);
+  };
+
   const handleBulkDelete = async () => {
+    if (deleteTargetIds.length === 0) return;
     try {
       setSubmitting(true);
-      await Promise.all(selectedRowKeys.map((id) => callDeleteBrand(id)));
-      success(`Đã xóa ${selectedRowKeys.length} thương hiệu thành công`);
-      setSelectedRowKeys([]);
-      setSelectedRows([]);
+      await Promise.all(deleteTargetIds.map((id) => callDeleteBrand(id)));
+      success(`Đã xóa ${deleteTargetIds.length} thương hiệu`);
+      setSelectedRowKeys((prev) =>
+        prev.filter((id) => !deleteTargetIds.includes(id)),
+      );
+      setDeleteTargetIds([]);
       setOpenModalDelete(false);
       await invalidateBrands();
     } catch (err) {
       console.error('Failed to delete brands:', err);
-      error('Xóa thất bại');
+      error('Xóa thương hiệu thất bại');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const reloadTable = async () => {
-    try {
-      await refetch();
-      message.success('Đã làm mới danh sách thương hiệu');
-    } catch (err) {
-      console.error('Failed to reload brands:', err);
-      error('Làm mới thất bại');
-    }
-  };
   useEffect(() => {
     if (dataInit?._id) {
       form.setFieldsValue({
@@ -131,6 +114,8 @@ const BrandManagement = () => {
       });
       if (dataInit?.logo && typeof dataInit?.logo === 'string') {
         setFileList([{ uid: '-1', url: dataInit.logo, status: 'done' }]);
+      } else {
+        setFileList([]);
       }
     } else {
       form.resetFields();
@@ -138,119 +123,23 @@ const BrandManagement = () => {
     }
   }, [dataInit, form]);
 
-  const filteredBrands = brands.filter(
-    (brand) =>
-      brand.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-      brand.description?.toLowerCase().includes(searchText.toLowerCase()),
-  );
+  const filteredBrands = brands.filter((brand) => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      brand.name?.toLowerCase().includes(q) ||
+      brand.description?.toLowerCase().includes(q)
+    );
+  });
 
-  const columns = [
-    {
-      title: 'Logo',
-      dataIndex: 'logo',
-      key: 'logo',
-      width: 110,
-      align: 'center',
-      render: (text, record) => (
-        <Image
-          src={record.logo}
-          alt={record.name}
-          width={80}
-          height={80}
-          style={{
-            cursor: 'pointer',
-            objectFit: 'contain',
-          }}
-          preview={false}
-          onClick={() => {
-            setSelectedBrand(record);
-            setPreviewVisible(true);
-          }}
-        />
-      ),
-    },
-    {
-      title: 'Tên thương hiệu',
-      dataIndex: 'name',
-      key: 'name',
-      render: (text) => <Text strong>{text}</Text>,
-      sorter: (a, b) => a.name.localeCompare(b.name),
-    },
-    {
-      title: 'Mô tả',
-      dataIndex: 'description',
-      key: 'description',
-      render: (text) =>
-        text ? (
-          text.length > 100 ? (
-            <Tooltip title={text}>{text.substring(0, 100)}...</Tooltip>
-          ) : (
-            text
-          )
-        ) : (
-          <Text type="secondary" italic>
-            No description
-          </Text>
-        ),
-    },
-    {
-      title: 'Trạng thái',
-      key: 'isActive',
-      align: 'center',
-      width: 120,
-      render: (record) => (
-        <Badge
-          status={record.isActive ? 'success' : 'default'}
-          text={record.isActive ? 'Còn hoạt động' : 'Ngưng hoạt động'}
-        />
-      ),
-    },
-    {
-      title: 'Hành động',
-      key: 'action',
-      align: 'center',
-      width: 100,
-      render: (_, record) => (
-        <Button
-          type="link"
-          icon={<EyeOutlined />}
-          size="small"
-          style={{ padding: 0 }}
-          onClick={() => {
-            setSelectedBrand(record);
-            setPreviewVisible(true);
-          }}
-        />
-      ),
-    },
-  ];
-
-  const rowSelection = {
-    selectedRowKeys,
-    onChange: (selectedKeys, selectedRows) => {
-      setSelectedRowKeys(selectedKeys);
-      setSelectedRows(selectedRows);
-    },
-  };
-  const uploadFile = async (file) => {
-    try {
-      const response = await Files.upload(file);
-      return response;
-    } catch (error) {
-      error('Có lỗi khi upload hình ảnh', error);
-      throw error;
-    }
-  };
   const handleSubmit = async (values) => {
     setSubmitting(true);
-
     try {
       let logoUrl = '';
       if (fileList.length > 0) {
         const file = fileList[0];
-
         if (file.originFileObj) {
-          logoUrl = await uploadFile(file.originFileObj);
+          logoUrl = await Files.upload(file.originFileObj);
         } else if (file.url) {
           logoUrl = file.url;
         }
@@ -270,7 +159,7 @@ const BrandManagement = () => {
           description: values.description,
           logo: logoUrl,
         });
-        success('Tạo thương hiệu mới thành công');
+        success('Thêm thương hiệu thành công');
       }
 
       handleCancel();
@@ -283,6 +172,14 @@ const BrandManagement = () => {
     }
   };
 
+  const getBase64 = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (err) => reject(err);
+    });
+
   const handlePreview = async (file) => {
     if (!file.url && !file.preview) {
       file.preview = await getBase64(file.originFileObj);
@@ -291,28 +188,13 @@ const BrandManagement = () => {
     setPreviewOpen(true);
   };
 
-  const getBase64 = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = (error) => reject(error);
-    });
-
-  const handleChange = ({ fileList: newFileList }) => {
-    setFileList(newFileList.slice(-1));
-  };
-
   const beforeUpload = (file) => {
-    const isImage = file.type.startsWith('image/');
-    if (!isImage) {
-      message.error('Chỉ có thể upload file hình ảnh!');
+    if (!file.type.startsWith('image/')) {
+      message.error('Chỉ hỗ trợ file hình ảnh');
       return Upload.LIST_IGNORE;
     }
-
-    const isLt2M = file.size / 1024 / 1024 < 2;
-    if (!isLt2M) {
-      message.error('Kích thước file phải nhỏ hơn 2MB!');
+    if (file.size / 1024 / 1024 >= 2) {
+      message.error('Kích thước ảnh phải nhỏ hơn 2MB');
       return Upload.LIST_IGNORE;
     }
     return false;
@@ -326,132 +208,212 @@ const BrandManagement = () => {
     setOpenModal(false);
     setDataInit(null);
   };
-  const uploadButton = (
-    <div>
-      <PlusOutlined />
-      <div style={{ marginTop: 8 }}>Upload</div>
-    </div>
-  );
+
+  const columns = [
+    {
+      title: 'Thương hiệu',
+      dataIndex: 'name',
+      key: 'name',
+      width: 240,
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
+      render: (text, record) => (
+        <div className="flex items-center gap-12">
+          <div
+            className="adm-thumb cursor-pointer"
+            onClick={() => {
+              setSelectedBrand(record);
+              setPreviewVisible(true);
+            }}
+          >
+            {record.logo ? (
+              <img src={record.logo} alt={text} />
+            ) : (
+              <LuImage size={16} className="text-[#cbd5e1]" />
+            )}
+          </div>
+          <span className="text-[13.5px] font-medium text-[#111827]">
+            {text}
+          </span>
+        </div>
+      ),
+    },
+    {
+      title: 'Mô tả',
+      dataIndex: 'description',
+      key: 'description',
+      render: (text) =>
+        text ? (
+          <Tooltip title={text.length > 90 ? text : undefined}>
+            <span className="text-[13px] text-[#475569] line-clamp-2">
+              {text}
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-[13px] text-[#94a3b8]">Chưa có mô tả</span>
+        ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'isActive',
+      width: 150,
+      render: (_, record) => (
+        <span className={`adm-pill ${record.isActive ? 'emerald' : 'slate'}`}>
+          <span className="adm-pill-dot" />
+          {record.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
+        </span>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      align: 'center',
+      width: 155,
+      render: (_, record) => (
+        <div className="inline-flex items-center gap-6">
+          <Tooltip title="Xem chi tiết">
+            <Button
+              className="adm-btn-icon"
+              icon={<LuEye size={15} />}
+              onClick={() => {
+                setSelectedBrand(record);
+                setPreviewVisible(true);
+              }}
+            />
+          </Tooltip>
+          <Button
+            className="adm-btn-row"
+            icon={<LuPencil size={13} />}
+            onClick={() => {
+              setDataInit(record);
+              setOpenModal(true);
+            }}
+          >
+            Sửa
+          </Button>
+          <Tooltip title="Xóa">
+            <Button
+              className="adm-btn-icon is-danger"
+              icon={<LuTrash2 size={15} />}
+              onClick={() => openDeleteConfirm([record._id])}
+            />
+          </Tooltip>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
+    <div className="adm-page">
       {contextHolder}
       <Modal
+        className="adm-modal"
         title="Xóa thương hiệu"
         open={openModalDelete}
         onCancel={() => setOpenModalDelete(false)}
         onOk={handleBulkDelete}
+        confirmLoading={submitting}
         okText="Xóa"
         cancelText="Hủy"
         okButtonProps={{ danger: true }}
-        style={{ top: 20, zIndex: 9999 }}
+        centered
       >
-        <div
-          style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}
-        >
-          <ExclamationCircleOutlined
-            style={{ color: '#ff4d4f', fontSize: 22, marginRight: 8 }}
-          />
-          <span style={{ fontSize: 16, fontWeight: 500 }}>
-            Xác nhận xóa thương hiệu
-          </span>
-        </div>
-        <div style={{ paddingLeft: 30 }}>
-          <p style={{ margin: 0, color: '#666' }}>
-            Bạn có chắc chắn muốn xóa thương hiệu đã chọn không? Hành động này
-            không thể hoàn tác.
-          </p>
-        </div>
+        <p className="text-[13.5px] text-[#475569] m-0">
+          Bạn có chắc chắn muốn xóa{' '}
+          <strong className="text-[#111827]">{deleteTargetIds.length}</strong>{' '}
+          thương hiệu đã chọn? Thao tác này không thể hoàn tác.
+        </p>
       </Modal>
 
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý thương hiệu
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Thương hiệu</h1>
+          <p className="adm-subtitle">
+            Quản lý danh sách hãng sản xuất và logo hiển thị
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Danh sách và thông tin các thương hiệu sản phẩm trong hệ thống
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={isFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={() => {
+              setDataInit(null);
+              setOpenModal(true);
+            }}
+          >
+            Thêm thương hiệu
+          </Button>
         </div>
       </div>
 
-      <Card>
-        <Row
-          justify="space-between"
-          align="middle"
-          gutter={[16, 16]}
-          style={{ marginBottom: 16 }}
-        >
-          <Col xs={24} md={10} lg={8}>
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              placeholder="Tìm kiếm thương hiệu, mô tả..."
-              prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
+              className="adm-search"
+              placeholder="Tìm tên thương hiệu, mô tả..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
-              style={{
-                borderRadius: 8,
-              }}
             />
-          </Col>
+          </div>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredBrands.length}</strong> / {brands.length}{' '}
+              thương hiệu
+            </span>
+          </div>
+        </div>
 
-          <Col xs={24} md={14} lg={16}>
-            <Flex
-              gap={8}
-              wrap="wrap"
-              className="justify-start md:justify-end mt-3 md:mt-0"
-            >
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => {
-                  setDataInit(null);
-                  setOpenModal(true);
-                }}
-              >
-                Thêm thương hiệu
+        {selectedRowKeys.length > 0 && (
+          <div className="adm-bulk-bar">
+            <span>
+              Đã chọn <strong>{selectedRowKeys.length}</strong> thương hiệu
+            </span>
+            <div className="flex items-center gap-8">
+              <Button size="small" onClick={() => setSelectedRowKeys([])}>
+                Bỏ chọn
               </Button>
-
               <Button
-                type="primary"
-                disabled={selectedRowKeys.length !== 1}
-                icon={<EditOutlined />}
-                onClick={() => {
-                  setDataInit(selectedRows[0]);
-                  setOpenModal(true);
-                }}
-              >
-                Sửa ({selectedRowKeys.length})
-              </Button>
-
-              <Button
+                size="small"
                 danger
-                onClick={() => setOpenModalDelete(true)}
-                disabled={selectedRowKeys.length === 0}
-                icon={<DeleteOutlined />}
+                type="primary"
+                icon={<LuTrash2 size={13} />}
+                onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
-                Xóa ({selectedRowKeys.length})
+                Xóa đã chọn
               </Button>
-
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={reloadTable}
-                loading={isFetching}
-              >
-                Làm mới
-              </Button>
-            </Flex>
-          </Col>
-        </Row>
+            </div>
+          </div>
+        )}
 
         <Table
-          loading={loading}
+          className="adm-table"
+          loading={isPending || isFetching}
           rowKey={(record) => record._id}
-          rowSelection={rowSelection}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys),
+          }}
           dataSource={filteredBrands}
           columns={columns}
-          bordered
-          size="middle"
           pagination={{
             defaultPageSize: 10,
+            showTotal: (t, range) =>
+              `${range[0]}–${range[1]} trong ${t} thương hiệu`,
           }}
           locale={{
             emptyText: (
@@ -461,21 +423,30 @@ const BrandManagement = () => {
               />
             ),
           }}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 760 }}
         />
-      </Card>
+      </div>
 
       <Modal
-        title={selectedBrand?.name}
+        className="adm-modal"
+        title={selectedBrand?.name || 'Chi tiết thương hiệu'}
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
+        centered
         footer={[
-          <Button key="back" onClick={() => setPreviewVisible(false)}>
+          <Button
+            key="back"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setPreviewVisible(false)}
+          >
             Đóng
           </Button>,
           <Button
             key="edit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             onClick={() => {
               setDataInit(selectedBrand);
               setOpenModal(true);
@@ -485,53 +456,58 @@ const BrandManagement = () => {
             Chỉnh sửa
           </Button>,
         ]}
-        width={600}
+        width={520}
       >
         {selectedBrand && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '16px',
-            }}
-          >
-            <Image
-              src={selectedBrand.logo}
-              alt={selectedBrand.name}
-              width={200}
-              height={150}
-              style={{ objectFit: 'contain', borderRadius: 8 }}
-            />
-            <Title level={4}>{selectedBrand.name}</Title>
-
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Mô tả</Title>
-              <Paragraph>
-                {selectedBrand.description || 'Không có mô tả.'}
-              </Paragraph>
+          <div className="flex flex-col items-center gap-14">
+            {selectedBrand.logo && (
+              <div className="p-16 bg-[#f8fafc] border border-[#eaecf0] rounded-xl flex items-center justify-center w-full">
+                <img
+                  src={selectedBrand.logo}
+                  alt={selectedBrand.name}
+                  className="max-h-[120px] object-contain"
+                />
+              </div>
+            )}
+            <div className="w-full">
+              <div className="text-[12.5px] font-medium text-[#64748b] mb-4">
+                Mô tả
+              </div>
+              <p className="text-[13.5px] text-[#334155] m-0 leading-relaxed">
+                {selectedBrand.description || 'Chưa có mô tả.'}
+              </p>
             </div>
           </div>
         )}
       </Modal>
+
       <Modal
-        title={dataInit ? 'Cập nhật thương hiệu' : 'Tạo thương hiệu mới'}
+        className="adm-modal"
+        title={dataInit ? 'Cập nhật thương hiệu' : 'Thêm thương hiệu mới'}
         open={openModal}
         onCancel={handleCancel}
+        centered
         footer={[
-          <Button key="cancel" onClick={handleCancel}>
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={handleCancel}
+          >
             Hủy
           </Button>,
           <Button
             key="submit"
             type="primary"
-            loading={loading}
+            className="adm-btn-primary"
+            style={{ height: 36 }}
+            loading={submitting}
             onClick={() => form.submit()}
           >
-            {dataInit ? 'Cập nhật' : 'Tạo mới'}
+            {dataInit ? 'Lưu thay đổi' : 'Thêm mới'}
           </Button>,
         ]}
-        width={600}
+        width={560}
         destroyOnClose
       >
         <Form
@@ -540,59 +516,52 @@ const BrandManagement = () => {
           onFinish={handleSubmit}
           autoComplete="off"
         >
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item
-                label="Tên thương hiệu"
-                name="name"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng nhập tên thương hiệu!',
-                  },
-                ]}
-              >
-                <Input placeholder="Nhập tên thương hiệu" />
-              </Form.Item>
-            </Col>
-          </Row>
+          <Form.Item
+            label="Tên thương hiệu"
+            name="name"
+            rules={[
+              { required: true, message: 'Vui lòng nhập tên thương hiệu' },
+            ]}
+          >
+            <Input placeholder="Nhập tên thương hiệu" />
+          </Form.Item>
 
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item label="Mô tả" name="description">
-                <TextArea rows={4} placeholder="Nhập mô tả thương hiệu" />
-              </Form.Item>
-            </Col>
-          </Row>
+          <Form.Item label="Mô tả" name="description">
+            <TextArea rows={3} placeholder="Nhập mô tả thương hiệu" />
+          </Form.Item>
 
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item label="Logo thương hiệu">
-                <Upload
-                  listType="picture-card"
-                  fileList={fileList}
-                  onPreview={handlePreview}
-                  onChange={handleChange}
-                  beforeUpload={beforeUpload}
-                  onRemove={() => setFileList([])}
-                  maxCount={1}
-                >
-                  {fileList.length >= 1 ? null : uploadButton}
-                </Upload>
-              </Form.Item>
-            </Col>
-          </Row>
+          <Form.Item label="Logo thương hiệu" className="mb-0!">
+            <Upload
+              listType="picture-card"
+              fileList={fileList}
+              onPreview={handlePreview}
+              onChange={({ fileList: next }) => setFileList(next.slice(-1))}
+              beforeUpload={beforeUpload}
+              onRemove={() => setFileList([])}
+              maxCount={1}
+            >
+              {fileList.length >= 1 ? null : (
+                <div className="flex flex-col items-center gap-4 text-[#64748b]">
+                  <LuPlus size={18} />
+                  <span className="text-[12px]">Tải logo</span>
+                </div>
+              )}
+            </Upload>
+          </Form.Item>
         </Form>
       </Modal>
 
-      <Image
-        preview={{
-          visible: previewOpen,
-          onVisibleChange: (visible) => setPreviewOpen(visible),
-          afterOpenChange: (visible) => !visible && setPreviewImage(''),
-        }}
-        src={previewImage}
-      />
+      {previewImage && (
+        <Image
+          wrapperStyle={{ display: 'none' }}
+          preview={{
+            visible: previewOpen,
+            onVisibleChange: (visible) => setPreviewOpen(visible),
+            afterOpenChange: (visible) => !visible && setPreviewImage(''),
+          }}
+          src={previewImage}
+        />
+      )}
     </div>
   );
 };

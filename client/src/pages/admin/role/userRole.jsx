@@ -25,18 +25,13 @@ import {
 } from 'antd';
 import { UserAvatar } from '@/components/app';
 import {
-  UserOutlined,
-  EditOutlined,
-  ReloadOutlined,
-  TeamOutlined,
-  SearchOutlined,
-  EyeOutlined,
-  MailOutlined,
-  SafetyOutlined,
-  SettingOutlined,
-  PlusOutlined,
-  UserAddOutlined,
-} from '@ant-design/icons';
+  LuRefreshCw,
+  LuSearch,
+  LuEye,
+  LuUserCog,
+  LuPlus,
+  LuShield,
+} from 'react-icons/lu';
 import {
   callFetchUsers,
   callFetchRoles,
@@ -157,94 +152,98 @@ const UserRoleManagement = () => {
       title: 'Người dùng',
       dataIndex: 'name',
       key: 'name',
+      width: 260,
       render: (text, record) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <UserAvatar name={text} src={record?.avatar} size={40} />
-          <div>
-            <div>
-              <Text strong style={{ color: '#1890ff' }}>
-                {text}
-              </Text>
+        <div className="flex items-center gap-12 min-w-0">
+          <UserAvatar name={text} src={record?.avatar} size={38} />
+          <div className="min-w-0">
+            <div className="text-[13.5px] font-medium text-[#111827] truncate">
+              {text}
             </div>
-            <div style={{ fontSize: '12px', color: '#666' }}>
-              <MailOutlined style={{ marginRight: 4 }} />
+            <div className="text-[12px] text-[#64748b] truncate mt-2">
               {record.email}
             </div>
           </div>
         </div>
       ),
-      sorter: (a, b) => a.name.localeCompare(b.name),
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
     },
     {
-      title: 'Vai trò hiện tại',
+      title: 'Vai trò',
       dataIndex: 'role',
       key: 'role',
-      align: 'center',
-      render: (role) => <Text>{role?.name || 'Chưa có vai trò'}</Text>,
+      width: 160,
+      render: (role) =>
+        role?.name ? (
+          <span className="adm-pill blue">{role.name}</span>
+        ) : (
+          <span className="text-[13px] text-[#94a3b8]">Chưa gán</span>
+        ),
     },
     {
-      title: 'Cửa hàng',
+      title: 'Chi nhánh',
       dataIndex: 'branch',
       key: 'branch',
-      align: 'center',
-      render: (branch) => <Text>{branch?.name || 'Chưa có cửa hàng'}</Text>,
+      width: 170,
+      render: (branch) => (
+        <span className="text-[13px] text-[#334155]">
+          {branch?.name || 'Chưa gán'}
+        </span>
+      ),
     },
     {
       title: 'Số quyền',
       dataIndex: 'role',
       key: 'permissions',
       align: 'center',
-      render: (permission) => {
-        const permissionCount = permission?.permissions?.length || 0;
-        return (
-          <Text>
-            {permissionCount > 0
-              ? `${permissionCount} quyền`
-              : 'Không có quyền'}
-          </Text>
-        );
-      },
-      sorter: (a, b) => a.role.permissions.length - b.role.permissions.length,
+      width: 110,
+      render: (role) => (
+        <span className="adm-chip tabular-nums">
+          {role?.permissions?.length || 0} quyền
+        </span>
+      ),
+      sorter: (a, b) =>
+        (a.role?.permissions?.length || 0) - (b.role?.permissions?.length || 0),
     },
     {
       title: 'Trạng thái',
       key: 'isActive',
-      align: 'center',
-      render: (record) => (
-        <Badge
-          color={record?.isActive ? 'green' : 'red'}
-          text={record?.isActive ? 'Hoạt động' : 'Khóa'}
-        />
+      width: 135,
+      render: (_, record) => (
+        <span className={`adm-pill ${record?.isActive ? 'emerald' : 'slate'}`}>
+          <span className="adm-pill-dot" />
+          {record?.isActive ? 'Hoạt động' : 'Tạm khóa'}
+        </span>
       ),
     },
     {
-      title: 'Hành động',
+      title: 'Thao tác',
       key: 'action',
       align: 'center',
+      width: 155,
       render: (_, record) => (
-        <Space>
+        <div className="inline-flex items-center gap-6">
+          <Tooltip title="Xem chi tiết">
+            <Button
+              className="adm-btn-icon"
+              icon={<LuEye size={15} />}
+              onClick={() => {
+                setPreviewUser(record);
+                setPreviewVisible(true);
+              }}
+            />
+          </Tooltip>
           <Button
-            type="link"
-            icon={<EyeOutlined />}
-            size="small"
-            style={{ padding: 0 }}
-            onClick={() => {
-              setPreviewUser(record);
-              setPreviewVisible(true);
-            }}
-          />
-          <Button
-            type="primary"
-            icon={<SettingOutlined />}
-            size="small"
+            className="adm-btn-row"
+            icon={<LuUserCog size={14} />}
             onClick={() => {
               setSelectedUser(record);
               setOpenModal(true);
             }}
           >
-            {record.role?.permissions?.length > 0 ? 'Sửa Role' : 'Cấp quyền'}
+            {record.role?.permissions?.length > 0 ? 'Đổi vai trò' : 'Cấp quyền'}
           </Button>
-        </Space>
+        </div>
       ),
     },
   ];
@@ -313,119 +312,130 @@ const UserRoleManagement = () => {
   };
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý vai trò người dùng
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Gán vai trò người dùng</h1>
+          <p className="adm-subtitle">
+            Phân công vai trò và chi nhánh phụ trách cho từng tài khoản
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Quản lý phân quyền cho từng người dùng.
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={loading ? 'animate-spin' : ''}
+              />
+            }
+            onClick={reloadTable}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={() => setOpenAddUserModal(true)}
+          >
+            Gán từ danh sách user
+          </Button>
         </div>
       </div>
 
-      <Card>
-        <div className="flex flex-col lg:flex-row justify-between gap-4 mb-4">
-          <div className="w-full lg:w-1/3">
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              placeholder="Tìm kiếm user, email..."
-              prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
+              placeholder="Tìm tên, email, vai trò..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
-              className="w-full rounded-lg"
+              className="adm-search"
             />
-          </div>
 
-          <div className="w-full lg:w-2/3 flex flex-col md:flex-row items-stretch md:items-center justify-start lg:justify-end gap-3">
             <Select
-              placeholder="Vai trò"
-              className="w-full md:w-[150px]"
-              value={filters.role}
-              onChange={(value) => setFilters({ ...filters, role: value })}
+              placeholder="Tất cả vai trò"
+              className="adm-select"
+              value={filters.role || undefined}
+              onChange={(value) => setFilters({ ...filters, role: value || '' })}
               allowClear
             >
-              <Option value="" key="all">
-                Tất cả
-              </Option>
               {roles.map((role) => (
                 <Option key={role._id} value={role._id}>
                   {role.name}
                 </Option>
               ))}
             </Select>
-            <div className="grid grid-cols-2 md:flex md:justify-end gap-3 w-full md:w-auto">
-              <Button
-                type="primary"
-                icon={<UserAddOutlined />}
-                className="shadow-none w-full md:w-auto"
-                onClick={() => setOpenAddUserModal(true)}
-              >
-                Thêm từ user
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                className="shadow-none w-full md:w-auto"
-                onClick={reloadTable}
-                loading={loading}
-              >
-                Làm mới
-              </Button>
-            </div>
+          </div>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredUsers.length}</strong> / {users.length}{' '}
+              tài khoản
+            </span>
           </div>
         </div>
 
         <Table
+          className="adm-table"
           loading={loading}
           rowKey={(record) => record._id}
           dataSource={filteredUsers}
           columns={columns}
-          bordered
-          size="middle"
-          pagination={{
-            defaultPageSize: 10,
-          }}
+          pagination={{ defaultPageSize: 10 }}
           locale={{
             emptyText: (
               <Empty
-                description="Không tìm thấy user nào"
+                description="Không tìm thấy người dùng nào"
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
               />
             ),
           }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 900 }}
         />
-      </Card>
+      </div>
 
       <Modal
+        className="adm-modal"
         title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="flex items-center gap-10">
             <UserAvatar
               name={previewUser?.name}
               src={previewUser?.avatar}
-              size={36}
+              size={34}
             />
             <span>{previewUser?.name}</span>
           </div>
         }
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
+        centered
         footer={[
-          <Button key="close" onClick={() => setPreviewVisible(false)}>
+          <Button
+            key="close"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setPreviewVisible(false)}
+          >
             Đóng
           </Button>,
           <Button
             key="edit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             onClick={() => {
               setSelectedUser(previewUser);
               setOpenModal(true);
               setPreviewVisible(false);
             }}
           >
-            Gán Vai trò
+            Đổi vai trò
           </Button>,
         ]}
-        width={600}
+        width={560}
       >
         {previewUser && (
           <div style={{ padding: '16px 0' }}>
@@ -468,28 +478,32 @@ const UserRoleManagement = () => {
 
       {/* Modal gán role cho user hiện có */}
       <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <SafetyOutlined style={{ color: '#1890ff' }} />
-            <span>Gán vai trò cho người dùng</span>
-          </div>
-        }
+        className="adm-modal"
+        title="Cập nhật vai trò người dùng"
         open={openModal}
         onCancel={handleCancel}
+        centered
         footer={[
-          <Button key="cancel" onClick={handleCancel}>
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={handleCancel}
+          >
             Hủy
           </Button>,
           <Button
             key="submit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             loading={submitting}
             onClick={() => form.submit()}
           >
-            Cập nhật vai trò
+            Lưu thay đổi
           </Button>,
         ]}
-        width={600}
+        width={560}
       >
         <Form
           form={form}
@@ -530,8 +544,7 @@ const UserRoleManagement = () => {
                       {selectedUser.name}
                     </Text>
                   </div>
-                  <div style={{ color: '#666', fontSize: '14px' }}>
-                    <MailOutlined style={{ marginRight: 4 }} />
+                  <div className="text-[#64748b] text-[13px]">
                     {selectedUser.email}
                   </div>
                 </div>
@@ -572,7 +585,7 @@ const UserRoleManagement = () => {
                         gap: '8px',
                       }}
                     >
-                      <SafetyOutlined style={{ color: '#1890ff' }} />
+                      <LuShield size={14} style={{ color: '#64748b' }} />
                       <Text strong>{role.name}</Text>
                     </div>
                     <div
@@ -603,28 +616,32 @@ const UserRoleManagement = () => {
 
       {/* Modal thêm user từ danh sách tất cả user */}
       <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <UserAddOutlined style={{ color: '#52c41a' }} />
-            <span>Thêm người dùng từ hệ thống</span>
-          </div>
-        }
+        className="adm-modal"
+        title="Gán vai trò cho người dùng"
         open={openAddUserModal}
         onCancel={handleCancelAddUser}
+        centered
         footer={[
-          <Button key="cancel" onClick={handleCancelAddUser}>
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={handleCancelAddUser}
+          >
             Hủy
           </Button>,
           <Button
             key="submit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             loading={submitting}
             onClick={() => addUserForm.submit()}
           >
-            Thêm và gán vai trò
+            Xác nhận gán
           </Button>,
         ]}
-        width={600}
+        width={560}
       >
         <Form
           form={addUserForm}
@@ -726,7 +743,7 @@ const UserRoleManagement = () => {
                         gap: '8px',
                       }}
                     >
-                      <SafetyOutlined style={{ color: '#52c41a' }} />
+                      <LuShield size={14} style={{ color: '#059669' }} />
                       <Text strong>{role.name}</Text>
                     </div>
                     <div

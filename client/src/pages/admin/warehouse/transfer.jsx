@@ -21,18 +21,13 @@ import {
   Spin,
 } from 'antd';
 import {
-  PlusOutlined,
-  DeleteOutlined,
-  EyeOutlined,
-  PrinterOutlined,
-  SearchOutlined,
-  SaveOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  ClockCircleOutlined,
-  CarOutlined,
-  SwapOutlined,
-} from '@ant-design/icons';
+  LuPlus,
+  LuTrash2,
+  LuEye,
+  LuPrinter,
+  LuCheck,
+  LuRefreshCw,
+} from 'react-icons/lu';
 import dayjs from 'dayjs';
 import ModalSearchProduct from '@/components/admin/warehouse/modalSearchProduct';
 import { useAppContext } from '@/contexts';
@@ -78,6 +73,7 @@ const WarehouseTransferManagement = () => {
     data: transfers = [],
     isLoading: transfersLoading,
     isFetching: transfersFetching,
+    refetch: refetchTransfers,
   } = useQuery({
     queryKey: queryKeys.admin.transfers,
     queryFn: async () => {
@@ -366,67 +362,74 @@ const WarehouseTransferManagement = () => {
       title: 'Từ kho',
       dataIndex: 'fromBranchId',
       key: 'fromBranchId',
-      render: (text) => <Text strong>{text.name}</Text>,
+      render: (text) => (
+        <span className="text-[13.5px] font-medium text-[#111827]">
+          {text?.name || '—'}
+        </span>
+      ),
     },
     {
       title: 'Đến kho',
       dataIndex: 'toBranchId',
       key: 'toBranchId',
-      render: (text) => <Text strong>{text.name}</Text>,
+      render: (text) => (
+        <span className="text-[13.5px] font-medium text-[#111827]">
+          {text?.name || '—'}
+        </span>
+      ),
     },
     {
-      title: 'Số lượng',
+      title: 'Số mặt hàng',
       dataIndex: 'totalItems',
       key: 'totalItems',
       align: 'center',
-      render: (text) => <Badge count={text} showZero color="#52c41a" />,
+      render: (text) => <span className="adm-chip tabular-nums">{text || 0}</span>,
     },
     {
       title: 'Tình trạng',
       dataIndex: 'status',
       key: 'status',
-      align: 'center',
-      render: (status) => (
-        <Tag
-          color={statusConfig[status].color}
-          className="flex! flex-row! gap-5!"
-        >
-          <div>{statusConfig[status].icon}</div>
-          <div>{statusConfig[status].text}</div>
-        </Tag>
-      ),
+      render: (status) => {
+        const cfg = statusConfig[status] || { tone: 'slate', text: status };
+        return (
+          <span className={`adm-pill ${cfg.tone}`}>
+            <span className="adm-pill-dot" />
+            {cfg.text}
+          </span>
+        );
+      },
     },
     {
       title: 'Ngày tạo',
       dataIndex: 'createdAt',
       key: 'createdAt',
-      align: 'center',
-      render: (text) => <Text>{dayjs(text).format('DD/MM/YYYY')}</Text>,
+      render: (text) => (
+        <span className="text-[13px] text-[#64748b] tabular-nums">
+          {dayjs(text).format('DD/MM/YYYY')}
+        </span>
+      ),
     },
     {
       title: 'Người tạo',
       dataIndex: 'createdBy',
       key: 'createdBy',
-      align: 'center',
-      render: (text) => <Text>{text.name}</Text>,
+      render: (text) => (
+        <span className="text-[13px] text-[#334155]">{text?.name || '—'}</span>
+      ),
     },
     {
       title: 'Thao tác',
       key: 'action',
+      align: 'center',
+      width: 110,
       render: (_, record) => (
-        <Space size="small">
-          <Button
-            type="primary"
-            ghost
-            size="small"
-            icon={<EyeOutlined />}
-            onClick={() => {
-              handleViewTransfer(record);
-            }}
-          >
-            Xem
-          </Button>
-        </Space>
+        <Button
+          className="adm-btn-row"
+          icon={<LuEye size={14} />}
+          onClick={() => handleViewTransfer(record)}
+        >
+          Chi tiết
+        </Button>
       ),
     },
   ];
@@ -441,33 +444,17 @@ const WarehouseTransferManagement = () => {
 
   const statusOptions = [
     { value: 'pending', label: 'Chờ xử lý' },
-    { value: 'in_transit', label: 'Đang được vận chuyển' },
+    { value: 'in_transit', label: 'Đang vận chuyển' },
     { value: 'received', label: 'Đã nhận hàng' },
     { value: 'approved', label: 'Phê duyệt' },
     { value: 'rejected', label: 'Từ chối' },
   ];
   const statusConfig = {
-    pending: {
-      color: 'orange',
-      text: 'Chờ duyệt',
-      icon: <ClockCircleOutlined />,
-    },
-    in_transit: {
-      color: 'blue',
-      text: 'Đang vận chuyển',
-      icon: <CarOutlined />,
-    },
-    approved: {
-      color: 'blue',
-      text: 'Đã duyệt',
-      icon: <CheckCircleOutlined />,
-    },
-    received: {
-      color: 'green',
-      text: 'Hoàn tất',
-      icon: <CheckCircleOutlined />,
-    },
-    rejected: { color: 'red', text: 'Từ chối', icon: <CloseCircleOutlined /> },
+    pending: { tone: 'amber', text: 'Chờ duyệt' },
+    in_transit: { tone: 'violet', text: 'Đang vận chuyển' },
+    approved: { tone: 'blue', text: 'Đã duyệt' },
+    received: { tone: 'emerald', text: 'Hoàn tất' },
+    rejected: { tone: 'rose', text: 'Từ chối' },
   };
   const availableOptions = statusOptions.filter((option) =>
     allowedNextStatuses[viewingTransfer?.status]?.includes(option.value),
@@ -486,32 +473,45 @@ const WarehouseTransferManagement = () => {
   }
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-12 lg:mb-16 gap-4">
-        <div>
-          <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-            Quản lý chuyển kho hàng hóa
-          </div>
-          <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-            Theo dõi và quản lý các phiếu luân chuyển hàng hóa giữa các chi
-            nhánh
-          </div>
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Chuyển kho</h1>
+          <p className="adm-subtitle">
+            Quản lý các phiếu luân chuyển hàng hóa giữa các chi nhánh
+          </p>
         </div>
 
-        <Button
-          type="primary"
-          disabled={
-            !hasPermission(permissions, Subjects.Transfer, Actions.Create)
-          }
-          icon={<PlusOutlined />}
-          onClick={handleAddTransfer}
-        >
-          Tạo phiếu chuyển
-        </Button>
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={transfersFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetchTransfers()}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            disabled={
+              !hasPermission(permissions, Subjects.Transfer, Actions.Create)
+            }
+            icon={<LuPlus size={16} />}
+            onClick={handleAddTransfer}
+          >
+            Tạo phiếu chuyển
+          </Button>
+        </div>
       </div>
 
-      <Card>
+      <div className="adm-panel">
         <Table
+          className="adm-table"
           columns={columns}
           dataSource={transfers}
           loading={transfersFetching}
@@ -519,19 +519,19 @@ const WarehouseTransferManagement = () => {
           pagination={{
             pageSize: 10,
             showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total, range) =>
-              `${range[0]}-${range[1]} của ${total} phiếu`,
+            showTotal: (t, range) => `${range[0]}–${range[1]} trong ${t} phiếu`,
           }}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 860 }}
         />
-      </Card>
+      </div>
 
       <Modal
+        className="adm-modal"
         title={
           editingTransfer ? 'Sửa phiếu chuyển kho' : 'Tạo phiếu chuyển kho'
         }
         open={isModalVisible}
+        centered
         onCancel={() => (
           setIsModalVisible(false),
           form.resetFields(),
@@ -542,9 +542,17 @@ const WarehouseTransferManagement = () => {
         )}
         footer={
           <>
-            <Button onClick={() => setIsModalVisible(false)}>Hủy</Button>
+            <Button
+              className="adm-btn-default"
+              style={{ height: 36 }}
+              onClick={() => setIsModalVisible(false)}
+            >
+              Hủy
+            </Button>
             <Button
               type="primary"
+              className="adm-btn-primary"
+              style={{ height: 36 }}
               htmlType="submit"
               loading={submitting}
               onClick={() => form.submit()}
@@ -553,7 +561,7 @@ const WarehouseTransferManagement = () => {
             </Button>
           </>
         }
-        width={800}
+        width={780}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Row gutter={16}>
@@ -676,9 +684,9 @@ const WarehouseTransferManagement = () => {
               <Form.Item>
                 <Button
                   type="primary"
-                  icon={<PlusOutlined />}
+                  className="adm-btn-primary w-full"
+                  icon={<LuPlus size={15} />}
                   onClick={handleAddItem}
-                  style={{ width: '100%' }}
                 >
                   Thêm
                 </Button>
@@ -724,9 +732,8 @@ const WarehouseTransferManagement = () => {
                   width: 100,
                   render: (_, __, index) => (
                     <Button
-                      danger
-                      size="small"
-                      icon={<DeleteOutlined />}
+                      className="adm-btn-icon is-danger"
+                      icon={<LuTrash2 size={14} />}
                       onClick={() => removeItem(index)}
                     />
                   ),
@@ -748,11 +755,18 @@ const WarehouseTransferManagement = () => {
       </Modal>
 
       <Modal
+        className="adm-modal"
         title="Chi tiết phiếu chuyển kho"
         open={isViewModalVisible}
+        centered
         onCancel={() => setIsViewModalVisible(false)}
         footer={[
-          <Button key="close" onClick={() => setIsViewModalVisible(false)}>
+          <Button
+            key="close"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setIsViewModalVisible(false)}
+          >
             Đóng
           </Button>,
           viewingTransfer?.status === 'approved' ||
@@ -760,14 +774,16 @@ const WarehouseTransferManagement = () => {
             <Button
               key="print"
               type="primary"
-              icon={<PrinterOutlined />}
+              className="adm-btn-primary"
+              style={{ height: 36 }}
+              icon={<LuPrinter size={15} />}
               onClick={() => handlePrint(viewingTransfer)}
             >
               In phiếu
             </Button>
           ) : null,
         ]}
-        width={800}
+        width={780}
       >
         {viewingTransfer && (
           <div>
@@ -848,7 +864,9 @@ const WarehouseTransferManagement = () => {
                 <Col span={6}>
                   <Button
                     type="primary"
-                    icon={<SaveOutlined />}
+                    className="adm-btn-primary"
+                    style={{ height: 34 }}
+                    icon={<LuCheck size={14} />}
                     loading={statusLoading}
                     onClick={handleUpdateStatus}
                     disabled={

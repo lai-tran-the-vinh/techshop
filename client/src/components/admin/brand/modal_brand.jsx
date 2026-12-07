@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Form, Input, message, Upload } from 'antd';
-import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
+import { LuPlus, LuRefreshCw } from 'react-icons/lu';
 import {
   callCreateBrand,
   callUpdateBrand,
@@ -116,10 +116,16 @@ const ModalBrand = (props) => {
 
   return (
     <Modal
-      title={dataInit?._id ? 'Cập nhật thương hiệu' : 'Tạo thương hiệu'}
+      className="adm-modal"
+      title={dataInit?._id ? 'Cập nhật thương hiệu' : 'Thêm thương hiệu mới'}
       open={visible}
+      centered
       onCancel={() => handleReset()}
       onOk={form.submit}
+      okText={dataInit?._id ? 'Lưu thay đổi' : 'Thêm mới'}
+      cancelText="Hủy"
+      okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
+      cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
     >
       <Form
         form={form}
@@ -142,13 +148,20 @@ const ModalBrand = (props) => {
             fileList={logoImage}
             customRequest={({ onSuccess }) => onSuccess('ok')}
           >
-            <div>{loadingUpload ? <LoadingOutlined /> : <PlusOutlined />}</div>
+            <div className="flex flex-col items-center gap-4 text-[#64748b]">
+              {loadingUpload ? (
+                <LuRefreshCw size={18} className="animate-spin" />
+              ) : (
+                <LuPlus size={18} />
+              )}
+              <span className="text-[12px]">Tải logo</span>
+            </div>
           </Upload>
         </Form.Item>
 
         <Form.Item
           name="name"
-          label="Brand Name"
+          label="Tên thương hiệu"
           rules={[
             {
               required: true,
@@ -156,11 +169,11 @@ const ModalBrand = (props) => {
             },
           ]}
         >
-          <Input />
+          <Input placeholder="Nhập tên thương hiệu" />
         </Form.Item>
         <Form.Item
           name="description"
-          label="Description"
+          label="Mô tả"
           rules={[
             {
               required: true,
@@ -168,7 +181,7 @@ const ModalBrand = (props) => {
             },
           ]}
         >
-          <Input.TextArea type="textarea" />
+          <Input.TextArea rows={3} placeholder="Nhập mô tả thương hiệu" />
         </Form.Item>
       </Form>
     </Modal>

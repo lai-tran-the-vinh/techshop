@@ -42,15 +42,8 @@ function CommonInformation({
 
   return (
     <>
-      <div className="flex gap-4 items-center mb-6 relative">
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-800 font-semibold tracking-wide uppercase letter-spacing-0.5 relative whitespace-nowrap">
-            Thông tin kết nối
-          </span>
-        </div>
-        <div className="flex-1 relative">
-          <div className="border-t border-gray-300"></div>
-        </div>
+      <div className="text-[14px] font-semibold text-[#111827] mb-12">
+        Thông tin cơ bản
       </div>
 
       <Row gutter={[16, 0]}>

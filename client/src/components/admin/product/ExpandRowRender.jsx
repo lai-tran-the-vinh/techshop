@@ -1,6 +1,6 @@
-import { CameraOutlined, WifiOutlined } from '@ant-design/icons';
-import { Avatar, Card, Descriptions, Space, Tag, Typography } from 'antd';
-const { Text } = Typography;
+import { Descriptions } from 'antd';
+import { formatCurrency } from '@/helpers';
+import { LuImage } from 'react-icons/lu';
 export const ExpandedRowRender = ({ record }) => {
   const groupNameMapping = {
     specifications: 'Thông số kỹ thuật',
@@ -152,10 +152,10 @@ export const ExpandedRowRender = ({ record }) => {
 
     if (extraFields.length > 0) {
       return (
-        <Descriptions title="Thông tin khác" size="default" bordered column={1}>
+        <Descriptions title="Thông tin khác" size="small" bordered column={2}>
           {extraFields.map((item) => (
             <Descriptions.Item key={item.key} label={item.label}>
-              <Text>{item.value}</Text>
+              <span>{item.value}</span>
             </Descriptions.Item>
           ))}
         </Descriptions>
@@ -168,120 +168,89 @@ export const ExpandedRowRender = ({ record }) => {
   const fieldGroups = createFieldGroups();
 
   return (
-    <Card
-      size="small"
-      style={{
-        margin: '10px 0',
-        borderRadius: 12,
-      }}
-    >
-      {/* Render các nhóm từ category config */}
+    <div className="bg-[#f8fafc] rounded-lg p-14 flex flex-col gap-14">
+      {record.variants?.length > 0 && (
+        <div>
+          <div className="text-[13px] font-semibold text-[#111827] mb-10">
+            Danh sách phiên bản ({record.variants.length})
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            {record.variants.map((variant, index) => {
+              const thumb = variant.color?.[0]?.images?.[0];
+              return (
+                <div
+                  key={variant._id || index}
+                  className="bg-white border border-[#eaecf0] rounded-lg p-12 flex items-start gap-12"
+                >
+                  <div className="adm-thumb" style={{ width: 64, height: 64 }}>
+                    {thumb ? (
+                      <img src={thumb} alt={variant.name} />
+                    ) : (
+                      <LuImage size={18} className="text-[#cbd5e1]" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-8">
+                      <span className="text-[13.5px] font-semibold text-[#111827] truncate">
+                        {variant.name}
+                      </span>
+                      <span className="text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
+                        {formatCurrency(variant.price || 0)}₫
+                      </span>
+                    </div>
+                    {(variant.memory?.ram || variant.memory?.storage) && (
+                      <div className="text-[12px] text-[#64748b]">
+                        {[
+                          variant.memory?.ram && `RAM ${variant.memory.ram}`,
+                          variant.memory?.storage &&
+                            `Bộ nhớ ${variant.memory.storage}`,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                    )}
+                    {variant.color?.length > 0 && (
+                      <div className="flex items-center gap-6 flex-wrap mt-2">
+                        {variant.color.map((color, cIdx) => (
+                          <span key={color.id || cIdx} className="adm-chip">
+                            {color.colorHex && (
+                              <span
+                                className="w-10 h-10 rounded-full border border-black/15 shrink-0"
+                                style={{ backgroundColor: color.colorHex }}
+                              />
+                            )}
+                            {color.colorName}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {Object.entries(fieldGroups).map(([groupName, groupConfig]) =>
         renderFieldGroup(groupName, groupConfig),
       )}
 
-      {/* Render các field chưa được sử dụng */}
       {renderExtraFields()}
 
-      {/* Cổng kết nối - nếu có */}
       {record.connectivity?.ports && record.connectivity.ports.length > 0 && (
         <Descriptions title="Cổng kết nối" size="small" bordered column={1}>
           <Descriptions.Item label="Cổng kết nối" span={1}>
-            <Space wrap>
+            <div className="flex items-center gap-6 flex-wrap">
               {record.connectivity.ports.map((port, index) => (
-                <Tag key={index} color="geekblue">
+                <span key={index} className="adm-chip">
                   {port}
-                </Tag>
+                </span>
               ))}
-            </Space>
+            </div>
           </Descriptions.Item>
         </Descriptions>
       )}
-
-      {/* Các phiên bản */}
-      {record.variants?.length > 0 && (
-        <Descriptions title="Các phiên bản" size="small" bordered column={1}>
-          {record.variants.map((variant, index) => (
-            <Descriptions.Item
-              key={index}
-              label={
-                <Avatar
-                  shape="square"
-                  size={160}
-                  src={variant.color[0]?.images[0] || ''}
-                  alt={`Variant ${index + 1}`}
-                  style={{
-                    borderRadius: 12,
-                    border: `2px solid #E2E8F0`,
-                  }}
-                />
-              }
-              labelStyle={{
-                width: 100,
-                padding: 20,
-                textAlign: 'center',
-              }}
-            >
-              <Space size="large" align="start">
-                <div>
-                  <Space direction="vertical" size="small">
-                    <Text strong style={{ fontSize: 16, color: '#0F172A' }}>
-                      {variant.name}
-                    </Text>
-                    <Tag
-                      style={{
-                        fontSize: 14,
-                        padding: '4px 12px',
-                        backgroundColor: '#EF4444',
-                        color: '#FEFEFE',
-                        border: 'none',
-                        borderRadius: 6,
-                        fontWeight: 600,
-                      }}
-                    >
-                      {`${variant.price?.toLocaleString()} VND`}
-                    </Tag>
-
-                    {variant.color && (
-                      <Space>
-                        <Text>Màu:</Text>
-                        <Text
-                          style={{
-                            border: 'none',
-                            borderRadius: 6,
-                          }}
-                        >
-                          {variant.color.map((color) => (
-                            <Tag
-                              key={color.id}
-                              style={{
-                                borderRadius: 6,
-                              }}
-                            >
-                              {color.colorName}
-                            </Tag>
-                          ))}
-                        </Text>
-                      </Space>
-                    )}
-
-                    {variant.memory && (
-                      <Space direction="vertical" size={1}>
-                        <Text style={{ color: '#475569' }}>
-                          RAM: {variant.memory?.ram}
-                        </Text>
-                        <Text style={{ color: '#475569' }}>
-                          Storage: {variant.memory.storage}
-                        </Text>
-                      </Space>
-                    )}
-                  </Space>
-                </div>
-              </Space>
-            </Descriptions.Item>
-          ))}
-        </Descriptions>
-      )}
-    </Card>
+    </div>
   );
 };

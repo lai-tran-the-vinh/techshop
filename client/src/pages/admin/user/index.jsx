@@ -32,19 +32,17 @@ import {
 } from 'antd';
 import { UserAvatar } from '@/components/app';
 import {
-  UserOutlined,
-  EditOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  EyeOutlined,
-  MailOutlined,
-  PlusOutlined,
-  DeleteOutlined,
-  HomeOutlined,
-  UserAddOutlined,
-  PhoneOutlined,
-  LoadingOutlined,
-} from '@ant-design/icons';
+  LuUser,
+  LuPencil,
+  LuRefreshCw,
+  LuSearch,
+  LuEye,
+  LuMail,
+  LuPlus,
+  LuTrash2,
+  LuMapPin,
+  LuPhone,
+} from 'react-icons/lu';
 import { callFetchUsers } from '@/services/apis';
 
 import { useAppContext } from '@/contexts';
@@ -305,28 +303,23 @@ const UserManagement = () => {
     [selectedUser, message, handleCancel, queryClient],
   );
 
-  // Table columns configuration
   const columns = useMemo(
     () => [
       {
         title: 'Người dùng',
         dataIndex: 'name',
         key: 'name',
+        width: 280,
         render: (text, record) => (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <UserAvatar name={text} src={record.avatar} size={40} />
-            <div>
-              <div>
-                <Text strong style={{ color: '#1890ff' }}>
-                  {text}
-                </Text>
+          <div className="flex items-center gap-12 min-w-0">
+            <UserAvatar name={text} src={record.avatar} size={38} />
+            <div className="min-w-0">
+              <div className="text-[13.5px] font-medium text-[#111827] truncate">
+                {text}
               </div>
-              <div style={{ fontSize: '12px', color: '#666' }}>
-                <MailOutlined style={{ marginRight: 4 }} />
+              <div className="text-[12px] text-[#64748b] truncate mt-2">
                 {record.email}
-                {record.age && (
-                  <span style={{ marginLeft: 8 }}>• {record.age} tuổi</span>
-                )}
+                {record.age ? ` · ${record.age} tuổi` : ''}
               </div>
             </div>
           </div>
@@ -337,25 +330,27 @@ const UserManagement = () => {
         title: 'Số điện thoại',
         dataIndex: 'phone',
         key: 'phone',
-        render: (phone) => phone || '-',
+        width: 140,
+        render: (phone) => (
+          <span className="text-[13px] text-[#334155] tabular-nums">
+            {phone || '—'}
+          </span>
+        ),
         sorter: (a, b) => (a.phone || '').localeCompare(b.phone || ''),
       },
-
       {
         title: 'Trạng thái',
         key: 'isActive',
-        align: 'center',
+        width: 150,
         render: (_, record) => (
-          <Tooltip title={record.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}>
-            <Badge
-              status={record.isActive ? 'success' : 'default'}
-              text={record.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-            />
-          </Tooltip>
+          <span className={`adm-pill ${record.isActive ? 'emerald' : 'slate'}`}>
+            <span className="adm-pill-dot" />
+            {record.isActive ? 'Hoạt động' : 'Tạm khóa'}
+          </span>
         ),
         filters: [
           { text: 'Hoạt động', value: true },
-          { text: 'Ngưng hoạt động', value: false },
+          { text: 'Tạm khóa', value: false },
         ],
         onFilter: (value, record) => record.isActive === value,
       },
@@ -363,46 +358,43 @@ const UserManagement = () => {
         title: 'Ngày tạo',
         dataIndex: 'createdAt',
         key: 'createdAt',
-        align: 'center',
-        render: (date) => {
-          if (!date) return '-';
-          return new Date(date).toLocaleDateString('vi-VN');
-        },
+        width: 130,
+        render: (date) => (
+          <span className="text-[13px] text-[#64748b] tabular-nums">
+            {date ? new Date(date).toLocaleDateString('vi-VN') : '—'}
+          </span>
+        ),
         sorter: (a, b) =>
           new Date(a.createdAt || 0) - new Date(b.createdAt || 0),
       },
       {
-        title: 'Hành động',
+        title: 'Thao tác',
         key: 'action',
         align: 'center',
-        width: 150,
+        width: 130,
         render: (_, record) => (
-          <Space>
+          <div className="inline-flex items-center gap-6">
             <Tooltip title="Xem chi tiết">
               <Button
-                type="link"
-                icon={<EyeOutlined />}
-                size="small"
+                className="adm-btn-icon"
+                icon={<LuEye size={15} />}
                 onClick={() => {
                   setPreviewUser(record);
                   setPreviewVisible(true);
                 }}
               />
             </Tooltip>
-            <Tooltip title="Chỉnh sửa">
-              <Button
-                type="link"
-                icon={<EditOutlined />}
-                size="small"
-                onClick={() => {
-                  setSelectedUser(record);
-                  setOpenModal(true);
-                }}
-              >
-                Sửa
-              </Button>
-            </Tooltip>
-          </Space>
+            <Button
+              className="adm-btn-row"
+              icon={<LuPencil size={13} />}
+              onClick={() => {
+                setSelectedUser(record);
+                setOpenModal(true);
+              }}
+            >
+              Sửa
+            </Button>
+          </div>
         ),
       },
     ],
@@ -411,89 +403,91 @@ const UserManagement = () => {
 
   if (initialLoading) {
     return (
-      <div className="w-full h-[calc(100vh-60px)] flex justify-center items-center bg-white">
+      <div className="w-full h-[calc(100vh-120px)] flex justify-center items-center">
         <Spin size="large" />
       </div>
     );
   }
 
   return (
-    <div className="p-16 md:p-24">
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý người dùng
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Người dùng</h1>
+          <p className="adm-subtitle">
+            Quản lý tài khoản khách hàng và nhân viên trong hệ thống
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Quản lý thông tin và phân quyền người dùng trong hệ thống.
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={usersFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={reloadTable}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={handleCreateUser}
+          >
+            Thêm người dùng
+          </Button>
         </div>
       </div>
 
-      <Card className="shadow-none!">
-        <div className="flex flex-col lg:flex-row gap-10 items-stretch lg:items-center mb-16">
-          <div className="w-full lg:flex-1">
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              placeholder="Tìm kiếm tên, email..."
-              prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
+              placeholder="Tìm tên, email, số điện thoại..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
-              className="h-40 w-full"
+              className="adm-search"
             />
+
+            <Select
+              placeholder="Tất cả trạng thái"
+              className="adm-select"
+              value={filters.status || undefined}
+              onChange={(value) =>
+                setFilters((prev) => ({ ...prev, status: value || '' }))
+              }
+              allowClear
+            >
+              <Option value="active">Hoạt động</Option>
+              <Option value="inactive">Tạm khóa</Option>
+            </Select>
           </div>
 
-          <div className="grid grid-cols-2 lg:flex gap-10 w-full lg:w-auto">
-            <div className="col-span-1 w-full lg:w-[180px]">
-              <Select
-                placeholder="Trạng thái"
-                className="w-full h-40"
-                value={filters.status || undefined}
-                onChange={(value) =>
-                  setFilters((prev) => ({ ...prev, status: value || '' }))
-                }
-                allowClear
-              >
-                <Option value="">Tất cả</Option>
-                <Option value="active">Hoạt động</Option>
-                <Option value="inactive">Ngưng hoạt động</Option>
-              </Select>
-            </div>
-            <div className="col-span-1 w-full lg:w-auto">
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={reloadTable}
-                loading={usersFetching}
-                className="w-full h-40! shadow-none!"
-              >
-                Làm mới
-              </Button>
-            </div>
-            <div className="col-span-2 lg:col-span-1 w-full lg:w-auto">
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={handleCreateUser}
-                className="w-full h-40! shadow-none!"
-              >
-                Thêm người dùng
-              </Button>
-            </div>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredUsers.length}</strong> / {users.length}{' '}
+              người dùng
+            </span>
           </div>
         </div>
 
         <Table
-          scroll={{ x: 1000 }}
+          className="adm-table"
+          scroll={{ x: 860 }}
           loading={usersFetching}
           rowKey={(record) => record._id}
           dataSource={filteredUsers}
           columns={columns}
-          bordered
-          size="middle"
           pagination={{
             defaultPageSize: 10,
             showSizeChanger: true,
-            showQuickJumper: true,
             showTotal: (total, range) =>
-              `${range[0]}-${range[1]} của ${total} người dùng`,
+              `${range[0]}–${range[1]} trong ${total} người dùng`,
           }}
           locale={{
             emptyText: (
@@ -504,29 +498,38 @@ const UserManagement = () => {
             ),
           }}
         />
-      </Card>
+      </div>
 
       {/* User Detail Preview Modal */}
       <Modal
+        className="adm-modal"
         title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="flex items-center gap-10">
             <UserAvatar
               name={previewUser?.name}
               src={previewUser?.avatar}
-              size={36}
+              size={34}
             />
             <span>Chi tiết người dùng</span>
           </div>
         }
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
+        centered
         footer={[
-          <Button key="close" onClick={() => setPreviewVisible(false)}>
+          <Button
+            key="close"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setPreviewVisible(false)}
+          >
             Đóng
           </Button>,
           <Button
             key="edit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             onClick={() => {
               setSelectedUser(previewUser);
               setOpenModal(true);
@@ -536,7 +539,7 @@ const UserManagement = () => {
             Chỉnh sửa
           </Button>,
         ]}
-        width={600}
+        width={580}
       >
         {previewUser && (
           <div style={{ padding: '16px 0' }}>
@@ -608,30 +611,32 @@ const UserManagement = () => {
 
       {/* Create/Edit User Modal */}
       <Modal
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <UserAddOutlined style={{ color: '#1890ff' }} />
-            <span>
-              {selectedUser ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}
-            </span>
-          </div>
-        }
+        className="adm-modal"
+        title={selectedUser ? 'Chỉnh sửa người dùng' : 'Thêm người dùng mới'}
         open={openModal}
         onCancel={handleCancel}
+        centered
         footer={[
-          <Button key="cancel" onClick={handleCancel}>
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={handleCancel}
+          >
             Hủy
           </Button>,
           <Button
             key="submit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             loading={submitLoading}
             onClick={() => form.submit()}
           >
-            {selectedUser ? 'Cập nhật người dùng' : 'Thêm người dùng'}
+            {selectedUser ? 'Lưu thay đổi' : 'Thêm người dùng'}
           </Button>,
         ]}
-        width={800}
+        width={760}
         destroyOnClose
       >
         <Form
@@ -665,9 +670,8 @@ const UserManagement = () => {
                 ]}
               >
                 <Input
-                  size="large"
                   placeholder="Nhập tên người dùng"
-                  prefix={<UserOutlined style={{ color: '#94A3B8' }} />}
+                  prefix={<LuUser size={14} style={{ color: '#94a3b8' }} />}
                 />
               </Form.Item>
             </Col>
@@ -681,9 +685,8 @@ const UserManagement = () => {
                 ]}
               >
                 <Input
-                  size="large"
                   placeholder="Nhập email"
-                  prefix={<MailOutlined style={{ color: '#94A3B8' }} />}
+                  prefix={<LuMail size={14} style={{ color: '#94a3b8' }} />}
                 />
               </Form.Item>
             </Col>
@@ -707,9 +710,8 @@ const UserManagement = () => {
             <Col span={12}>
               <Form.Item name="phone" label="Số điện thoại">
                 <Input
-                  size="large"
                   placeholder="Nhập số điện thoại"
-                  prefix={<PhoneOutlined style={{ color: '#94A3B8' }} />}
+                  prefix={<LuPhone size={14} style={{ color: '#94a3b8' }} />}
                 />
               </Form.Item>
             </Col>
@@ -781,11 +783,9 @@ const UserManagement = () => {
                       </Col>
                       <Col span={2} style={{ textAlign: 'right' }}>
                         <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
+                          className="adm-btn-icon is-danger"
+                          icon={<LuTrash2 size={14} />}
                           onClick={() => remove(name)}
-                          size="small"
                         />
                       </Col>
                     </Row>
@@ -850,7 +850,10 @@ const UserManagement = () => {
                                 }));
                               }}
                               prefix={
-                                <HomeOutlined style={{ color: '#8c8c8c' }} />
+                                <LuMapPin
+                                  size={14}
+                                  style={{ color: '#94a3b8' }}
+                                />
                               }
                               style={{
                                 borderRadius: 8,
@@ -1048,13 +1051,10 @@ const UserManagement = () => {
                     type="dashed"
                     onClick={() => add({ addressDetail: '', default: false })}
                     block
-                    icon={<PlusOutlined />}
+                    icon={<LuPlus size={14} />}
                     style={{
                       borderRadius: 8,
-                      height: 40,
-                      borderStyle: 'dashed',
-                      borderColor: '#1890ff',
-                      color: '#1890ff',
+                      height: 38,
                     }}
                   >
                     Thêm địa chỉ mới

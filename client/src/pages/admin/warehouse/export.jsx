@@ -23,20 +23,17 @@ import {
   Spin,
 } from 'antd';
 import {
-  PlusOutlined,
-  DeleteOutlined,
-  ProductOutlined,
-  ShopOutlined,
-  UserOutlined,
-  CalendarOutlined,
-  EyeOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  WarningOutlined,
-  ExportOutlined,
-  InboxOutlined,
-  BgColorsOutlined,
-} from '@ant-design/icons';
+  LuPlus,
+  LuTrash2,
+  LuPackage,
+  LuEye,
+  LuRefreshCw,
+  LuSearch,
+  LuTriangleAlert,
+  LuPackageMinus,
+  LuInbox,
+  LuHistory,
+} from 'react-icons/lu';
 import {
   callExportInventory,
   callFetchBranches,
@@ -496,19 +493,16 @@ const WarehouseOutbound = () => {
       key: 'product',
       width: 250,
       render: (_, record) => (
-        <Space>
-          <Avatar
-            icon={<ProductOutlined />}
-            style={{ backgroundColor: '#1890ff' }}
-          />
-          <div>
-            <Text strong>{record.productName}</Text>
-            <br />
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {record.productCode}
-            </Text>
+        <div>
+          <div className="text-[13.5px] font-medium text-[#111827]">
+            {record.productName}
           </div>
-        </Space>
+          {record.productCode && (
+            <div className="text-[12px] text-[#64748b]">
+              {record.productCode}
+            </div>
+          )}
+        </div>
       ),
     },
     {
@@ -516,24 +510,14 @@ const WarehouseOutbound = () => {
       key: 'variant',
       width: 200,
       render: (_, record) => (
-        <div>
-          <Tag color="blue">{record.variantName}</Tag>
-          <br />
-          <Tag
-            color="orange"
-            icon={<BgColorsOutlined />}
-            style={{ marginTop: '4px' }}
-          >
-            {record.variantColor}
-          </Tag>
-          <br />
-          <Text type="secondary" style={{ fontSize: '11px' }}>
-            SKU: {record.variantSku}
-          </Text>
-          <br />
-          <Text type="success" style={{ fontSize: '10px' }}>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-6 flex-wrap">
+            <span className="adm-chip">{record.variantName}</span>
+            <span className="adm-chip">{record.variantColor}</span>
+          </div>
+          <span className="text-[12px] text-[#64748b]">
             Tồn kho: {record.availableStock}
-          </Text>
+          </span>
         </div>
       ),
     },
@@ -551,9 +535,9 @@ const WarehouseOutbound = () => {
             style={{ width: '100%' }}
           />
           {record.quantity > record.availableStock && (
-            <Text type="danger" style={{ fontSize: '10px' }}>
-              <WarningOutlined /> Vượt tồn kho
-            </Text>
+            <div className="text-[11px] text-[#dc2626] inline-flex items-center gap-4 mt-2">
+              <LuTriangleAlert size={11} /> Vượt tồn kho
+            </div>
           )}
         </div>
       ),
@@ -580,24 +564,30 @@ const WarehouseOutbound = () => {
       title: 'Thành tiền',
       key: 'total',
       width: 150,
+      align: 'right',
       render: (_, record) => (
-        <Text strong style={{ color: '#fa8c16' }}>
-          {record.total.toLocaleString('vi-VN')} ₫
-        </Text>
+        <span className="text-[13.5px] font-semibold text-[#111827] tabular-nums">
+          {record.total.toLocaleString('vi-VN')}₫
+        </span>
       ),
     },
     {
-      title: 'Thao tác',
+      title: '',
       key: 'actions',
-      width: 80,
+      width: 60,
+      align: 'center',
       render: (_, record) => (
         <Popconfirm
-          title="Bạn có chắc chắn muốn xóa sản phẩm này?"
+          title="Xóa sản phẩm khỏi danh sách?"
           onConfirm={() => handleRemoveItem(record.id)}
-          okText="Có"
-          cancelText="Không"
+          okText="Xóa"
+          cancelText="Hủy"
+          okButtonProps={{ danger: true }}
         >
-          <Button type="text" danger icon={<DeleteOutlined />} />
+          <Button
+            className="adm-btn-icon is-danger"
+            icon={<LuTrash2 size={15} />}
+          />
         </Popconfirm>
       ),
     },
@@ -621,46 +611,43 @@ const WarehouseOutbound = () => {
     {
       title: 'Sản phẩm',
       key: 'product',
-      width: 200,
+      width: 220,
       render: (_, record) => (
-        <Space>
-          <ProductOutlined style={{ color: '#1890ff' }} />
-          <Text ellipsis>{record.productId?.name}</Text>
-        </Space>
+        <span className="text-[13.5px] font-medium text-[#111827]">
+          {record.productId?.name || '—'}
+        </span>
       ),
     },
     {
       title: 'Chi nhánh',
       key: 'branch',
-      width: 200,
+      width: 180,
       render: (_, record) => (
-        <Space>
-          <ShopOutlined style={{ color: '#52c41a' }} />
-          <Text ellipsis>{record.branchId?.name}</Text>
-        </Space>
+        <span className="text-[13px] text-[#334155]">
+          {record.branchId?.name || '—'}
+        </span>
       ),
     },
     {
       title: 'Số lượng xuất',
       key: 'totalItems',
-      width: 100,
+      width: 120,
       align: 'center',
       render: (_, record) => {
         const total =
           record.variants?.reduce((sum, v) => sum + v.quantity, 0) || 0;
-        return <Badge count={total} style={{ backgroundColor: '#f5222d' }} />;
+        return <span className="adm-pill rose">-{total}</span>;
       },
     },
     {
       title: 'Ngày xuất',
       dataIndex: 'createdAt',
       key: 'date',
-      width: 150,
+      width: 140,
       render: (date) => (
-        <Space>
-          <CalendarOutlined />
-          <Text ellipsis>{new Date(date).toLocaleDateString('vi-VN')}</Text>
-        </Space>
+        <span className="text-[13px] text-[#64748b] tabular-nums">
+          {new Date(date).toLocaleDateString('vi-VN')}
+        </span>
       ),
     },
     {
@@ -668,27 +655,25 @@ const WarehouseOutbound = () => {
       key: 'createdBy',
       width: 150,
       render: (_, record) => (
-        <Space>
-          <UserOutlined />
-          <Text ellipsis>{record.createdBy?.name}</Text>
-        </Space>
+        <span className="text-[13px] text-[#334155]">
+          {record.createdBy?.name || '—'}
+        </span>
       ),
     },
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 100,
+      width: 108,
+      align: 'center',
       render: (_, record) => (
-        <Space>
-          <Tooltip title="Xem chi tiết">
-            <Button
-              type="text"
-              icon={<EyeOutlined />}
-              onClick={() => fetchOutboundDetail(record._id)}
-              loading={detailLoading}
-            />
-          </Tooltip>
-        </Space>
+        <Button
+          className="adm-btn-row"
+          icon={<LuEye size={14} />}
+          onClick={() => fetchOutboundDetail(record._id)}
+          loading={detailLoading}
+        >
+          Chi tiết
+        </Button>
       ),
     },
   ];
@@ -708,217 +693,199 @@ const WarehouseOutbound = () => {
   }
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý xuất kho
-        </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Tạo phiếu xuất kho và quản lý lịch sử xuất hàng
+    <div className="adm-page">
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Xuất kho</h1>
+          <p className="adm-subtitle">
+            Tạo phiếu xuất hàng từ chi nhánh và theo dõi lịch sử xuất kho
+          </p>
         </div>
       </div>
 
-      <Row gutter={[10, 10]}>
-        {/* Form tạo phiếu xuất kho */}
+      <Row gutter={[14, 14]}>
         <Col xs={24} lg={14}>
-          <Card
-            title={
-              <Space className="py-10! ">
-                <ExportOutlined />
-                <Text strong>Tạo phiếu xuất kho</Text>
-              </Space>
-            }
-            className="h-full!"
-          >
-            <Form form={form} layout="vertical">
-              <Row gutter={[10, 10]}>
-                <Col span={24}>
-                  <Form.Item
-                    label="Chi nhánh"
-                    name="branchId"
-                    rules={[
-                      { required: true, message: 'Vui lòng chọn chi nhánh' },
-                    ]}
-                  >
-                    <Select
-                      placeholder="Chọn chi nhánh"
-                      onChange={handleBranchChange}
+          <div className="adm-panel h-full">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">
+                <LuPackageMinus size={16} style={{ color: '#64748b' }} />
+                Tạo phiếu xuất kho
+              </h2>
+            </div>
+            <div className="p-18">
+              <Form form={form} layout="vertical">
+                <Row gutter={[12, 0]}>
+                  <Col span={24}>
+                    <Form.Item
+                      label="Chi nhánh"
+                      name="branchId"
+                      rules={[
+                        { required: true, message: 'Vui lòng chọn chi nhánh' },
+                      ]}
                     >
-                      {branches.map((branch) => (
-                        <Option key={branch._id} value={branch._id}>
-                          <Space>
-                            <ShopOutlined />
+                      <Select
+                        placeholder="Chọn chi nhánh"
+                        onChange={handleBranchChange}
+                      >
+                        {branches.map((branch) => (
+                          <Option key={branch._id} value={branch._id}>
                             {branch.name}
-                          </Space>
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
-
-                <Col span={12}>
-                  <Form.Item
-                    label="Sản phẩm"
-                    name="productId"
-                    rules={[
-                      { required: true, message: 'Vui lòng chọn sản phẩm' },
-                    ]}
-                  >
-                    <Select
-                      placeholder="Chọn sản phẩm"
-                      onChange={handleProductChange}
-                      showSearch
-                      optionFilterProp="children"
-                      disabled={!selectedBranch}
-                      filterOption={(input, option) =>
-                        option.children
-                          .toLowerCase()
-                          .indexOf(input.toLowerCase()) >= 0
-                      }
-                    >
-                      {getFilteredInventories().map((inventory) => (
-                        <Option
-                          key={inventory.product._id}
-                          value={inventory.product._id}
-                        >
-                          <Space>
-                            <ProductOutlined />
-                            {inventory.product.name}
-                          </Space>
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
-
-                <Col span={12}>
-                  <Form.Item
-                    label="Biến thể"
-                    name="variantId"
-                    rules={[
-                      { required: true, message: 'Vui lòng chọn biến thể' },
-                    ]}
-                  >
-                    <Select
-                      placeholder="Chọn biến thể"
-                      disabled={!selectedInventory}
-                      onChange={handleVariantChange}
-                    >
-                      {selectedInventory?.variants
-                        ?.filter((v, index, self) => {
-                          // Lọc để chỉ hiển thị unique variants (không trùng lặp)
-                          return (
-                            v.stock > 0 &&
-                            index ===
-                              self.findIndex(
-                                (variant) =>
-                                  variant.variantId._id === v.variantId._id,
-                              )
-                          );
-                        })
-                        .map((variant) => (
-                          <Option
-                            key={variant.variantId._id}
-                            value={variant.variantId._id}
-                          >
-                            <Tooltip title={variant.variantId.name}>
-                              <span>{variant.variantId.name}</span>
-                            </Tooltip>
                           </Option>
                         ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
+                      </Select>
+                    </Form.Item>
+                  </Col>
 
-                <Col span={12}>
-                  <Form.Item
-                    label="Màu sắc"
-                    name="variantColor"
-                    rules={[
-                      { required: true, message: 'Vui lòng chọn màu sắc' },
-                    ]}
-                  >
-                    <Select
-                      placeholder="Chọn màu sắc"
-                      disabled={!selectedVariant}
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      label="Sản phẩm"
+                      name="productId"
+                      rules={[
+                        { required: true, message: 'Vui lòng chọn sản phẩm' },
+                      ]}
                     >
-                      {getAvailableColors().map((colorInfo, index) => (
-                        <Option key={index} value={colorInfo.color}>
-                          <Space>
-                            <BgColorsOutlined />
-                            <span>{colorInfo.color}</span>
-                            <Text type="secondary" style={{ fontSize: '12px' }}>
-                              (Tồn: {colorInfo.stock})
-                            </Text>
-                          </Space>
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
+                      <Select
+                        placeholder="Chọn sản phẩm"
+                        onChange={handleProductChange}
+                        showSearch
+                        optionFilterProp="label"
+                        disabled={!selectedBranch}
+                      >
+                        {getFilteredInventories().map((inventory) => (
+                          <Option
+                            key={inventory.product._id}
+                            value={inventory.product._id}
+                            label={inventory.product.name}
+                          >
+                            {inventory.product.name}
+                          </Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                  </Col>
 
-                <Col span={12}>
-                  <Form.Item
-                    label="Số lượng xuất"
-                    name="quantity"
-                    rules={[
-                      { required: true, message: 'Vui lòng nhập số lượng' },
-                      {
-                        type: 'number',
-                        min: 1,
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      label="Phiên bản"
+                      name="variantId"
+                      rules={[
+                        { required: true, message: 'Vui lòng chọn phiên bản' },
+                      ]}
+                    >
+                      <Select
+                        placeholder="Chọn phiên bản"
+                        disabled={!selectedInventory}
+                        onChange={handleVariantChange}
+                      >
+                        {selectedInventory?.variants
+                          ?.filter((v, index, self) => {
+                            return (
+                              v.stock > 0 &&
+                              index ===
+                                self.findIndex(
+                                  (variant) =>
+                                    variant.variantId._id === v.variantId._id,
+                                )
+                            );
+                          })
+                          .map((variant) => (
+                            <Option
+                              key={variant.variantId._id}
+                              value={variant.variantId._id}
+                            >
+                              {variant.variantId.name}
+                            </Option>
+                          ))}
+                      </Select>
+                    </Form.Item>
+                  </Col>
 
-                        message: 'Số lượng phải lớn hơn 0',
-                      },
-                    ]}
-                  >
-                    <InputNumber
-                      min={1}
-                      max={
-                        selectedVariant && form.getFieldValue('variantColor')
-                          ? getVariantColorInfo(
-                              selectedVariant.variantId._id,
-                              form.getFieldValue('variantColor'),
-                            )?.stock
-                          : undefined
-                      }
-                      placeholder="Nhập số lượng"
-                      style={{ width: '100%' }}
-                      onKeyPress={(event) => {
-                        if (!/[0-9]/.test(event.key)) {
-                          event.preventDefault(); // chặn nhập nếu không phải số
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      label="Màu sắc"
+                      name="variantColor"
+                      rules={[
+                        { required: true, message: 'Vui lòng chọn màu sắc' },
+                      ]}
+                    >
+                      <Select
+                        placeholder="Chọn màu sắc"
+                        disabled={!selectedVariant}
+                      >
+                        {getAvailableColors().map((colorInfo, index) => (
+                          <Option key={index} value={colorInfo.color}>
+                            <div className="flex items-center justify-between">
+                              <span>{colorInfo.color}</span>
+                              <span className="text-[12px] text-[#94a3b8]">
+                                Tồn: {colorInfo.stock}
+                              </span>
+                            </div>
+                          </Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                  </Col>
+
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      label="Số lượng xuất"
+                      name="quantity"
+                      rules={[
+                        { required: true, message: 'Vui lòng nhập số lượng' },
+                        {
+                          type: 'number',
+                          min: 1,
+                          message: 'Số lượng phải lớn hơn 0',
+                        },
+                      ]}
+                    >
+                      <InputNumber
+                        min={1}
+                        max={
+                          selectedVariant && form.getFieldValue('variantColor')
+                            ? getVariantColorInfo(
+                                selectedVariant.variantId._id,
+                                form.getFieldValue('variantColor'),
+                              )?.stock
+                            : undefined
                         }
-                      }}
-                    />
-                  </Form.Item>
-                </Col>
+                        placeholder="Nhập số lượng"
+                        style={{ width: '100%' }}
+                        onKeyPress={(event) => {
+                          if (!/[0-9]/.test(event.key)) {
+                            event.preventDefault();
+                          }
+                        }}
+                      />
+                    </Form.Item>
+                  </Col>
 
-                <Col span={24}>
-                  <Form.Item>
-                    <Button
-                      type="primary"
-                      disabled={
-                        !hasPermission(
-                          permissions,
-                          Subjects.StockMovement,
-                          Actions.Create,
-                        )
-                      }
-                      icon={<PlusOutlined />}
-                      onClick={handleAddItem}
-                      block
-                    >
-                      Thêm vào danh sách
-                    </Button>
-                  </Form.Item>
-                </Col>
-              </Row>
-            </Form>
-          </Card>
+                  <Col span={24}>
+                    <Form.Item className="mb-0!">
+                      <Button
+                        type="primary"
+                        className="adm-btn-primary w-full"
+                        disabled={
+                          !hasPermission(
+                            permissions,
+                            Subjects.StockMovement,
+                            Actions.Create,
+                          )
+                        }
+                        icon={<LuPlus size={15} />}
+                        onClick={handleAddItem}
+                      >
+                        Thêm vào danh sách
+                      </Button>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </Form>
+            </div>
+          </div>
         </Col>
 
-        {/* Tóm tắt và danh sách sản phẩm */}
-        <Col xs={24} lg={10}>
+        <Col xs={24} lg={10} className="flex flex-col gap-14">
           <InboundSummary
             inboundItems={outboundItems}
             totalQuantity={totalQuantity}
@@ -926,213 +893,147 @@ const WarehouseOutbound = () => {
             handleSubmitInbound={handleSubmitOutbound}
           />
 
-          <Card
-            title={
-              <Space className="py-10!">
-                <Text strong className="text-[16px]!">
-                  Danh sách sản phẩm
-                </Text>
-                <Text type="secondary" className="text-[16px]!">
-                  ({outboundItems.length})
-                </Text>
-              </Space>
-            }
-            style={{ marginTop: '16px' }}
-          >
-            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+          <div className="adm-panel flex-1">
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">
+                <LuPackage size={15} style={{ color: '#64748b' }} />
+                Danh sách chờ xuất ({outboundItems.length})
+              </h2>
+            </div>
+            <div className="p-14" style={{ maxHeight: 330, overflowY: 'auto' }}>
               {outboundItems.length === 0 ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    padding: '40px 20px',
-                    color: '#999',
-                  }}
-                >
-                  <InboxOutlined
-                    style={{ fontSize: '48px', marginBottom: '16px' }}
-                  />
-                  <Text type="secondary">Chưa có sản phẩm nào được thêm</Text>
+                <div className="py-32 text-center text-[#94a3b8] flex flex-col items-center gap-8">
+                  <LuInbox size={28} />
+                  <span className="text-[13px]">
+                    Chưa có sản phẩm nào trong phiếu
+                  </span>
                 </div>
               ) : (
                 outboundItems.map((item) => (
                   <div
                     key={item.id}
-                    style={{
-                      padding: '16px',
-                      border: '1px solid #f0f0f0',
-                      borderRadius: '8px',
-                      marginBottom: '8px',
-                      backgroundColor: '#fafafa',
-                    }}
+                    className="p-12 border border-[#f1f5f9] rounded-lg mb-8 bg-[#fafbfc] flex items-start justify-between gap-10"
                   >
-                    <Row justify="space-between" align="top">
-                      <Col span={16}>
-                        <Text
-                          strong
-                          style={{ fontSize: '14px', color: '#2c3e50' }}
-                        >
-                          {item.productName}
-                        </Text>
-                        <br />
-                        <Space style={{ marginTop: '4px' }}>
-                          <Tag color="blue" size="small">
-                            {item.variantName}
-                          </Tag>
-                          <Tag
-                            color="orange"
-                            size="small"
-                            icon={<BgColorsOutlined />}
-                          >
-                            {item.variantColor}
-                          </Tag>
-                        </Space>
-                        <br />
-                        <Text
-                          type="secondary"
-                          style={{ fontSize: '12px', marginTop: '4px' }}
-                        >
-                          SKU: {item.variantSku || 'N/A'} | Số lượng:{' '}
-                          {item.quantity}
-                        </Text>
-                        <br />
-                        <Text type="success" style={{ fontSize: '11px' }}>
-                          Tồn kho: {item.availableStock}
-                        </Text>
-                      </Col>
-                      <Col span={8} style={{ textAlign: 'right' }}>
-                        <Text
-                          strong
-                          style={{ fontSize: '14px', color: '#fa8c16' }}
-                        >
-                          {item.total.toLocaleString('vi-VN')}₫
-                        </Text>
-                        <br />
-                        <Button
-                          type="text"
-                          size="small"
-                          danger
-                          icon={<DeleteOutlined />}
-                          onClick={() => handleRemoveItem(item.id)}
-                          style={{ marginTop: '8px' }}
-                        />
-                      </Col>
-                    </Row>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-medium text-[#111827] truncate">
+                        {item.productName}
+                      </div>
+                      <div className="flex items-center gap-6 flex-wrap mt-4">
+                        <span className="adm-chip">{item.variantName}</span>
+                        <span className="adm-chip">{item.variantColor}</span>
+                      </div>
+                      <div className="text-[12px] text-[#64748b] mt-4">
+                        SL: {item.quantity} · Tồn: {item.availableStock}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 flex flex-col items-end gap-4">
+                      <span className="text-[13px] font-semibold text-[#111827] tabular-nums">
+                        {item.total.toLocaleString('vi-VN')}₫
+                      </span>
+                      <Button
+                        className="adm-btn-icon is-danger"
+                        icon={<LuTrash2 size={14} />}
+                        onClick={() => handleRemoveItem(item.id)}
+                      />
+                    </div>
                   </div>
                 ))
               )}
             </div>
-          </Card>
+          </div>
         </Col>
       </Row>
 
-      {/* Bảng chi tiết sản phẩm xuất kho */}
       {outboundItems.length > 0 && (
-        <Card
-          title={
-            <Space className="py-10!">
-              <Text strong className="text-[16px]!">
-                Chi tiết sản phẩm xuất kho
-              </Text>
-            </Space>
-          }
-          style={{ marginTop: '24px' }}
-        >
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">Chi tiết sản phẩm xuất kho</h2>
+          </div>
           <Table
+            className="adm-table"
             columns={itemColumns}
             dataSource={outboundItems}
-            bordered
             rowKey="id"
             pagination={false}
-            scroll={{ x: 1200 }}
-            size="middle"
+            scroll={{ x: 960 }}
           />
-        </Card>
+        </div>
       )}
 
-      {/* Lịch sử xuất kho */}
       {hasPermission(permissions, Subjects.StockMovement, Actions.Read) && (
-        <Card
-          title={
-            <Space className="py-10!">
-              <Text strong className="text-[16px]!">
-                Lịch sử xuất kho
-              </Text>
-            </Space>
-          }
-          style={{ marginTop: '24px' }}
-        >
-          {/* Bộ lọc */}
-          <Row gutter={[10, 10]} style={{ marginBottom: '16px' }}>
-            <Col span={24}>
-              <Row gutter={[10, 10]}>
-                <Col xs={{ span: 24, order: 1 }} md={{ span: 8, order: 1 }}>
-                  <Input
-                    placeholder="Tìm kiếm theo tên sản phẩm, chi nhánh, người tạo..."
-                    prefix={<SearchOutlined />}
-                    value={filters.searchText}
-                    onChange={(e) =>
-                      setFilters({ ...filters, searchText: e.target.value })
-                    }
-                    allowClear
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">
+              <LuHistory size={16} style={{ color: '#64748b' }} />
+              Lịch sử xuất kho
+            </h2>
+          </div>
+
+          <div className="adm-toolbar">
+            <div className="adm-toolbar-left">
+              <Input
+                className="adm-search"
+                placeholder="Tìm sản phẩm, chi nhánh, người tạo..."
+                prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+                value={filters.searchText}
+                onChange={(e) =>
+                  setFilters({ ...filters, searchText: e.target.value })
+                }
+                allowClear
+              />
+
+              <Select
+                className="adm-select"
+                placeholder="Tất cả chi nhánh"
+                value={filters.branch || undefined}
+                onChange={(value) =>
+                  setFilters({ ...filters, branch: value || '' })
+                }
+                allowClear
+              >
+                {branches.map((branch) => (
+                  <Option key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </Option>
+                ))}
+              </Select>
+
+              <RangePicker
+                className="adm-range"
+                placeholder={['Từ ngày', 'Đến ngày']}
+                value={filters.dateRange}
+                onChange={(dates) =>
+                  setFilters({ ...filters, dateRange: dates })
+                }
+                format="DD/MM/YYYY"
+              />
+            </div>
+
+            <div className="adm-toolbar-right">
+              <Button
+                className="adm-btn-default"
+                icon={
+                  <LuRefreshCw
+                    size={14}
+                    className={historyFetching ? 'animate-spin' : ''}
                   />
-                </Col>
+                }
+                onClick={() => {
+                  setFilters({
+                    branch: '',
+                    searchText: '',
+                    dateRange: null,
+                  });
+                  refetchHistory();
+                }}
+              >
+                Làm mới
+              </Button>
+            </div>
+          </div>
 
-                <Col xs={{ span: 16, order: 2 }} md={{ span: 5, order: 2 }}>
-                  <Select
-                    placeholder="Chọn chi nhánh"
-                    style={{ width: '100%' }}
-                    value={filters.branch}
-                    onChange={(value) =>
-                      setFilters({ ...filters, branch: value })
-                    }
-                    allowClear
-                  >
-                    {branches.map((branch) => (
-                      <Option key={branch._id} value={branch._id}>
-                        {branch.name}
-                      </Option>
-                    ))}
-                  </Select>
-                </Col>
-
-                <Col xs={{ span: 24, order: 4 }} md={{ span: 8, order: 3 }}>
-                  <RangePicker
-                    style={{ width: '100%' }}
-                    placeholder={['Từ ngày', 'Đến ngày']}
-                    value={filters.dateRange}
-                    onChange={(dates) =>
-                      setFilters({ ...filters, dateRange: dates })
-                    }
-                    format="DD/MM/YYYY"
-                  />
-                </Col>
-
-                <Col xs={{ span: 8, order: 3 }} md={{ span: 3, order: 4 }}>
-                  <Button
-                    icon={<ReloadOutlined />}
-                    loading={historyFetching}
-                    onClick={() => {
-                      setFilters({
-                        branch: '',
-                        searchText: '',
-                        dateRange: null,
-                      });
-                      refetchHistory();
-                    }}
-                    title="Làm mới bộ lọc"
-                    style={{ width: '100%' }}
-                  >
-                    Làm mới
-                  </Button>
-                </Col>
-              </Row>
-            </Col>
-          </Row>
-
-          {/* Bảng lịch sử */}
           <Table
+            className="adm-table"
             columns={historyColumns}
             dataSource={filteredOutbound}
             loading={historyFetching}
@@ -1140,14 +1041,11 @@ const WarehouseOutbound = () => {
             pagination={{
               pageSize: 10,
               showSizeChanger: true,
-              showQuickJumper: true,
-              showTotal: (total, range) =>
-                `${range[0]}-${range[1]} của ${total} bản ghi`,
+              showTotal: (t, range) => `${range[0]}–${range[1]} trong ${t} phiếu`,
             }}
-            scroll={{ x: 1000 }}
-            size="middle"
+            scroll={{ x: 900 }}
           />
-        </Card>
+        </div>
       )}
 
       {/* Modal và Drawer */}

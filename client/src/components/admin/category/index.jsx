@@ -3,7 +3,7 @@
 import { useAppContext } from '@/contexts';
 import { callCreateCategory, callUpdateCategory } from '@/services/apis';
 import Files from '@/services/files';
-import { PlusOutlined } from '@ant-design/icons';
+import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import {
   Button,
   Checkbox,
@@ -155,11 +155,17 @@ const ModalCategory = (props) => {
 
   return (
     <Modal
-      title={dataInit?._id ? 'Cập nhật danh mục' : 'Tạo danh mục'}
+      className="adm-modal"
+      title={dataInit?._id ? 'Cập nhật danh mục' : 'Thêm danh mục mới'}
       open={visible}
-      width={900}
+      centered
+      width={880}
       onCancel={handleReset}
       onOk={form.submit}
+      okText={dataInit?._id ? 'Lưu thay đổi' : 'Thêm mới'}
+      cancelText="Hủy"
+      okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
+      cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
     >
       <Form
         form={form}
@@ -205,7 +211,10 @@ const ModalCategory = (props) => {
                 fileList={logoImage}
                 customRequest={({ onSuccess }) => onSuccess('ok')}
               >
-                <div>{<PlusOutlined />}</div>
+                <div className="flex flex-col items-center gap-4 text-[#64748b]">
+                  <LuPlus size={18} />
+                  <span className="text-[12px]">Tải logo</span>
+                </div>
               </Upload>
             </Form.Item>
           </Col>
@@ -295,15 +304,13 @@ const ModalCategory = (props) => {
               </Col>
               <Col xs={12} sm={4} md={3}>
                 <Button
-                  danger
-                  block
+                  className="adm-btn-icon is-danger"
+                  icon={<LuTrash2 size={15} />}
                   onClick={() => {
                     const updated = extraFields.filter((_, i) => i !== index);
                     setExtraFields(updated);
                   }}
-                >
-                  Xoá
-                </Button>
+                />
               </Col>
             </Row>
           </div>
@@ -311,6 +318,7 @@ const ModalCategory = (props) => {
 
         <Button
           type="dashed"
+          icon={<LuPlus size={14} />}
           onClick={() =>
             setExtraFields([
               ...extraFields,

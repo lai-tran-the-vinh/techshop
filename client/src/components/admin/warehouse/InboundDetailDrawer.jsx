@@ -10,7 +10,7 @@ import {
   Badge,
   Tag,
 } from 'antd';
-import { PrinterOutlined, CloseOutlined } from '@ant-design/icons';
+import { LuPrinter } from 'react-icons/lu';
 
 const { Text, Title } = Typography;
 
@@ -456,7 +456,9 @@ const InboundDetailDrawer = ({
       extra={
         <Space>
           <Button
-            icon={<PrinterOutlined />}
+            className="adm-btn-default"
+            style={{ height: 34 }}
+            icon={<LuPrinter size={15} />}
             onClick={handlePrint}
             disabled={!selectedInboundDetail}
           >

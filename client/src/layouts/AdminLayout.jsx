@@ -1,28 +1,8 @@
 import { useAppContext } from '@contexts';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Layout,
-  Typography,
-  Menu,
-  Avatar,
-  Button,
-  Tooltip,
-  FloatButton,
-  Drawer,
-} from 'antd';
-import {
-  ShoppingOutlined,
-  UserOutlined,
-  MenuUnfoldOutlined,
-  MenuFoldOutlined,
-  LogoutOutlined,
-  ToolOutlined,
-  SafetyOutlined,
-  SlidersOutlined,
-  BranchesOutlined,
-  MenuOutlined,
-} from '@ant-design/icons';
+import { Layout, Typography, Menu, Button, Tooltip, Drawer } from 'antd';
 import '@styles/admin-layout.css';
+import '@styles/admin-common.css';
 import { useEffect, useMemo, useState } from 'react';
 import { callLogout } from '@/services/apis';
 import { clearUserQueries } from '@/lib/queryClient';
@@ -31,82 +11,127 @@ import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
 import { UserAvatar } from '@/components/app';
 import {
-  BsArrowRightCircleFill,
-  BsBagFill,
-  BsFillBoxSeamFill,
-  BsFillCheckCircleFill,
-  BsFillGridFill,
-  BsFillHouseFill,
-  BsFillHouseLockFill,
-  BsFillImageFill,
-  BsFillLockFill,
-  BsFillPeopleFill,
-  BsFillTagsFill,
-  BsPieChartFill,
-  BsPinMapFill,
-  BsTools,
-} from 'react-icons/bs';
+  LuLayoutDashboard,
+  LuPackage,
+  LuWarehouse,
+  LuShoppingBag,
+  LuStore,
+  LuLayoutGrid,
+  LuTag,
+  LuImage,
+  LuUsers,
+  LuShield,
+  LuBadgeCheck,
+  LuMenu,
+  LuExternalLink,
+  LuLogOut,
+} from 'react-icons/lu';
+
+const ROUTE_TO_MENU = [
+  { prefix: '/admin/dashboard', key: 'dashboard' },
+  { prefix: '/admin/product/add', key: 'addproduct', parent: 'product' },
+  { prefix: '/admin/product', key: 'allproducts', parent: 'product' },
+  { prefix: '/admin/warehouse/import', key: 'importinventory', parent: 'inventory' },
+  { prefix: '/admin/warehouse/export', key: 'exportinventory', parent: 'inventory' },
+  { prefix: '/admin/warehouse/transfer', key: 'transferinventory', parent: 'inventory' },
+  { prefix: '/admin/warehouse', key: 'allinventory', parent: 'inventory' },
+  { prefix: '/admin/order', key: 'order' },
+  { prefix: '/admin/branch', key: 'branch' },
+  { prefix: '/admin/category', key: 'category' },
+  { prefix: '/admin/brand', key: 'brand' },
+  { prefix: '/admin/banner', key: 'banner' },
+  { prefix: '/admin/user', key: 'user' },
+  { prefix: '/admin/authorization/roleuser', key: 'user-role', parent: 'permissions' },
+  { prefix: '/admin/authorization/role', key: 'role', parent: 'permissions' },
+  { prefix: '/admin/authorization/permission', key: 'permission', parent: 'permissions' },
+  { prefix: '/admin/policy/warranty', key: 'warranty', parent: 'policy' },
+  { prefix: '/admin/policy/promotion', key: 'promotion', parent: 'policy' },
+];
 
 function AdminLayout() {
-  const { Title, Text } = Typography;
-  const { Header, Footer, Sider, Content } = Layout;
+  const { Text } = Typography;
+  const { Header, Sider, Content } = Layout;
 
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [isLast, setIsLast] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
   const { user, message, permissions } = useAppContext();
 
-  const navItems = useMemo(
-    () => [
+  const activeRoute = useMemo(() => {
+    const path = location.pathname;
+    const match = ROUTE_TO_MENU.find((item) => path.startsWith(item.prefix));
+    return match || { key: 'dashboard', parent: null };
+  }, [location.pathname]);
+
+  const [openKeys, setOpenKeys] = useState(() =>
+    activeRoute.parent ? [activeRoute.parent] : [],
+  );
+
+  useEffect(() => {
+    if (activeRoute.parent && !collapsed) {
+      setOpenKeys((prev) =>
+        prev.includes(activeRoute.parent)
+          ? prev
+          : [...prev, activeRoute.parent],
+      );
+    }
+  }, [activeRoute.parent, collapsed]);
+
+  const navItems = useMemo(() => {
+    const items = [
       {
         key: 'dashboard',
         label: 'Tổng quan',
-        icon: <BsPieChartFill className="text-primary! text-xl!" />,
+        icon: <LuLayoutDashboard size={17} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/dashboard');
           setDrawerVisible(false);
         },
       },
+    ];
 
-      hasPermission(permissions, Subjects.Product, Actions.Read) &&
-        ({ type: 'divider' },
-        {
-          key: 'product',
-          label: 'Sản phẩm',
-          icon: <BsFillBoxSeamFill className="text-primary! text-xl!" />,
-          children: [
-            {
-              key: 'allproducts',
-              label: 'Danh sách sản phẩm',
-              onClick: () => {
-                navigate('/admin/product');
-                setDrawerVisible(false);
-              },
+    if (hasPermission(permissions, Subjects.Product, Actions.Read)) {
+      items.push({
+        key: 'product',
+        label: 'Sản phẩm',
+        icon: <LuPackage size={17} className="adm-nav-icon" />,
+        children: [
+          {
+            key: 'allproducts',
+            label: 'Danh sách sản phẩm',
+            onClick: () => {
+              navigate('/admin/product');
+              setDrawerVisible(false);
             },
-            hasPermission(permissions, Subjects.Product, Actions.Create) && {
-              key: 'addproduct',
-              label: 'Thêm sản phẩm',
-              onClick: () => {
-                navigate('/admin/product/add');
-                setDrawerVisible(false);
-              },
+          },
+          hasPermission(permissions, Subjects.Product, Actions.Create) && {
+            key: 'addproduct',
+            label: 'Thêm sản phẩm',
+            onClick: () => {
+              navigate('/admin/product/add');
+              setDrawerVisible(false);
             },
-          ],
-        }),
-      (hasPermission(permissions, Subjects.Inventory, Actions.Read) ||
-        hasPermission(permissions, Subjects.Transfer, Actions.Read) ||
-        hasPermission(permissions, Subjects.StockMovement, Actions.Read)) && {
+          },
+        ].filter(Boolean),
+      });
+    }
+
+    if (
+      hasPermission(permissions, Subjects.Inventory, Actions.Read) ||
+      hasPermission(permissions, Subjects.Transfer, Actions.Read) ||
+      hasPermission(permissions, Subjects.StockMovement, Actions.Read)
+    ) {
+      items.push({
         key: 'inventory',
         label: 'Kho hàng',
-        icon: <BsFillHouseLockFill className="text-primary! text-xl!" />,
+        icon: <LuWarehouse size={17} className="adm-nav-icon" />,
         children: [
           hasPermission(permissions, Subjects.Inventory, Actions.Read) && {
             key: 'allinventory',
-            label: 'Danh sách kho hàng',
+            label: 'Tồn kho',
             onClick: () => {
               navigate('/admin/warehouse');
               setDrawerVisible(false);
@@ -147,146 +172,147 @@ function AdminLayout() {
               setDrawerVisible(false);
             },
           },
-        ],
-      },
-      hasPermission(permissions, Subjects.Order, Actions.Read) && {
+        ].filter(Boolean),
+      });
+    }
+
+    if (hasPermission(permissions, Subjects.Order, Actions.Read)) {
+      items.push({
         key: 'order',
         label: 'Đơn hàng',
-        icon: <BsBagFill className="text-primary! text-xl!" />,
+        icon: <LuShoppingBag size={17} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/order');
           setDrawerVisible(false);
         },
-      },
+      });
+    }
 
-      hasPermission(permissions, Subjects.Branch, Actions.Read) &&
-        ({
-          type: 'divider',
+    if (hasPermission(permissions, Subjects.Branch, Actions.Read)) {
+      items.push({
+        key: 'branch',
+        label: 'Chi nhánh',
+        icon: <LuStore size={17} className="adm-nav-icon" />,
+        onClick: () => {
+          navigate('/admin/branch/management');
+          setDrawerVisible(false);
         },
-        {
-          key: 'branch',
-          label: 'Chi nhánh',
-          icon: <BsPinMapFill className="text-primary! text-xl!" />,
-          onClick: () => {
-            navigate('/admin/branch/management');
-            setDrawerVisible(false);
-          },
-        }),
-      hasPermission(permissions, Subjects.Category, Actions.Read) && {
+      });
+    }
+
+    if (hasPermission(permissions, Subjects.Category, Actions.Read)) {
+      items.push({
         key: 'category',
         label: 'Danh mục',
-        icon: <BsFillGridFill className="text-primary! text-xl!" />,
+        icon: <LuLayoutGrid size={17} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/category/management');
           setDrawerVisible(false);
         },
-      },
-      hasPermission(permissions, Subjects.Brand, Actions.Read) && {
+      });
+    }
+
+    if (hasPermission(permissions, Subjects.Brand, Actions.Read)) {
+      items.push({
         key: 'brand',
         label: 'Thương hiệu',
-        icon: <BsFillTagsFill className="text-primary! text-xl!" />,
+        icon: <LuTag size={17} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/brand/management');
           setDrawerVisible(false);
         },
-      },
-      (hasPermission(permissions, Subjects.Banner, Actions.Read) ||
-        hasPermission(permissions, Subjects.Banner, Actions.Create) ||
-        hasPermission(permissions, Subjects.Banner, Actions.Update) ||
-        hasPermission(permissions, Subjects.Banner, Actions.Delete)) && {
+      });
+    }
+
+    if (
+      hasPermission(permissions, Subjects.Banner, Actions.Read) ||
+      hasPermission(permissions, Subjects.Banner, Actions.Create) ||
+      hasPermission(permissions, Subjects.Banner, Actions.Update) ||
+      hasPermission(permissions, Subjects.Banner, Actions.Delete)
+    ) {
+      items.push({
         key: 'banner',
         label: 'Banner',
-        icon: <BsFillImageFill className="text-primary! text-xl!" />,
+        icon: <LuImage size={17} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/banner/management');
           setDrawerVisible(false);
         },
-      },
+      });
+    }
 
-      hasPermission(permissions, Subjects.User, Actions.Read) &&
-        ({
-          type: 'divider',
-        },
-        {
-          key: 'user',
-          label: 'Người dùng',
-          icon: <BsFillPeopleFill className="text-primary! text-xl!" />,
-          onClick: () => {
-            navigate('/admin/user/management');
-            setDrawerVisible(false);
-          },
-        }),
-      {
-        key: 'permissions',
-        label: 'Phân quyền',
-        icon: <BsFillLockFill className="text-primary! text-xl!" />,
+    if (hasPermission(permissions, Subjects.Benefit, Actions.Read)) {
+      items.push({
+        key: 'policy',
+        label: 'Chính sách',
+        icon: <LuBadgeCheck size={17} className="adm-nav-icon" />,
         children: [
           {
-            key: 'role',
-            label: 'Vai trò',
+            key: 'warranty',
+            label: 'Chính sách bảo hành',
             onClick: () => {
-              navigate('/admin/authorization/role/management');
+              navigate('/admin/policy/warranty/management');
               setDrawerVisible(false);
             },
           },
           {
-            key: 'permission',
-            label: 'Phân quyền hạn',
+            key: 'promotion',
+            label: 'Khuyến mãi',
             onClick: () => {
-              navigate('/admin/authorization/permission/management');
-              setDrawerVisible(false);
-            },
-          },
-          {
-            key: 'user-role',
-            label: 'Vai trò người dùng',
-            onClick: () => {
-              navigate('/admin/authorization/roleuser/management');
+              navigate('/admin/policy/promotion/management');
               setDrawerVisible(false);
             },
           },
         ],
-      },
+      });
+    }
 
-      hasPermission(permissions, Subjects.Benefit, Actions.Read) &&
-        ({
-          type: 'divider',
-        },
-        {
-          key: 'policy',
-          label: 'Chính sách ',
-          icon: <BsFillCheckCircleFill className="text-primary! text-xl!" />,
-          children: [
-            {
-              key: 'warranty',
-              label: 'Chính sách bảo hành',
-              onClick: () => {
-                navigate('/admin/policy/warranty/management');
-                setDrawerVisible(false);
-              },
-            },
-            {
-              key: 'promotion',
-              label: 'Khuyến mãi',
-              onClick: () => {
-                navigate('/admin/policy/promotion/management');
-                setDrawerVisible(false);
-              },
-            },
-          ],
-        }),
-      hasPermission(permissions, Subjects.Banner, Actions.Read) && {
-        key: 'banner',
-        label: 'Banner',
-        icon: <BsFillImageFill className="text-primary! text-xl!" />,
+    if (hasPermission(permissions, Subjects.User, Actions.Read)) {
+      items.push({
+        key: 'user',
+        label: 'Người dùng',
+        icon: <LuUsers size={17} className="adm-nav-icon" />,
         onClick: () => {
-          navigate('/admin/banner/management');
+          navigate('/admin/user/management');
           setDrawerVisible(false);
         },
-      },
-    ],
-    [navigate],
-  );
+      });
+    }
+
+    items.push({
+      key: 'permissions',
+      label: 'Phân quyền',
+      icon: <LuShield size={17} className="adm-nav-icon" />,
+      children: [
+        {
+          key: 'role',
+          label: 'Vai trò',
+          onClick: () => {
+            navigate('/admin/authorization/role/management');
+            setDrawerVisible(false);
+          },
+        },
+        {
+          key: 'permission',
+          label: 'Quyền hạn',
+          onClick: () => {
+            navigate('/admin/authorization/permission/management');
+            setDrawerVisible(false);
+          },
+        },
+        {
+          key: 'user-role',
+          label: 'Gán vai trò',
+          onClick: () => {
+            navigate('/admin/authorization/roleuser/management');
+            setDrawerVisible(false);
+          },
+        },
+      ],
+    });
+
+    return items;
+  }, [navigate, permissions]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -300,7 +326,7 @@ function AdminLayout() {
       }
     };
 
-    handleResize(); // Call on mount
+    handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -322,68 +348,79 @@ function AdminLayout() {
     }
   };
 
+  const isCollapsedDesktop = collapsed && !isMobile;
+
   const SidebarContent = () => (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-white">
       <div
-        className={`
-        text-center flex justify-center items-center
-        ${collapsed && !isMobile ? 'my-4 mx-2' : 'my-[16px] mx-6'}
-      `}
+        className={`flex items-center border-b border-[#f1f5f9] ${
+          isCollapsedDesktop ? 'justify-center py-14 px-8' : 'gap-12 py-14 px-16'
+        }`}
       >
-        {collapsed && !isMobile ? (
+        {isCollapsedDesktop ? (
           <Tooltip title={user?.name || 'Quản trị viên'} placement="right">
             <span>
-              <UserAvatar name={user?.name} src={user?.avatar} size={44} />
+              <UserAvatar name={user?.name} src={user?.avatar} size={38} />
             </span>
           </Tooltip>
         ) : (
-          <div className="w-full space-y-2">
-            <div className="flex justify-center">
-              <UserAvatar name={user?.name} src={user?.avatar} size={48} />
-            </div>
-            <div className="text-center">
-              <div className="text-slate-900 font-semibold text-base block">
-                {user?.name}
+          <>
+            <UserAvatar name={user?.name} src={user?.avatar} size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[#111827] font-semibold text-[13.5px] leading-snug truncate">
+                {user?.name || 'Quản trị viên'}
               </div>
-              <div className="text-slate-500 text-xs">{user?.email}</div>
+              <div className="text-[#64748b] text-[12px] truncate">
+                {user?.email}
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
-      <div
-        className={`
-        flex-1 overflow-y-auto
-        ${collapsed && !isMobile ? 'px-2' : 'px-4'}
-      `}
-      >
+
+      <div className="flex-1 overflow-y-auto py-8">
         <Menu
           mode="inline"
           items={navItems}
-          className="border-none! bg-transparent text-sm"
+          selectedKeys={[activeRoute.key]}
+          openKeys={isCollapsedDesktop ? undefined : openKeys}
+          onOpenChange={(keys) => setOpenKeys(keys)}
+          className="adm-sider-menu border-none! bg-transparent"
           theme="light"
         />
       </div>
-      <div className="mt-auto px-4 pb-8 pt-8 border-t border-gray-200">
-        <Button
-          type="default"
-          className="w-full! border-none! flex! items-center! shadow-none! bg-transparent! mb-8! py-4! h-auto!"
-          onClick={() => navigate('/')}
-          style={{
-            justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
-          }}
+
+      <div className="mt-auto px-10 py-10 border-t border-[#f1f5f9] flex flex-col gap-4">
+        <Tooltip
+          title={isCollapsedDesktop ? 'Về trang chủ' : ''}
+          placement="right"
         >
-          {collapsed && !isMobile ? null : 'Về trang chủ'}
-        </Button>
-        <Button
-          type="default"
-          className="w-full! border-none! flex! items-center! text-primary! shadow-none! bg-transparent! py-4! h-auto!"
-          onClick={handleLogout}
-          style={{
-            justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
-          }}
-        >
-          {collapsed && !isMobile ? null : 'Đăng xuất'}
-        </Button>
+          <Button
+            type="default"
+            className="adm-sider-footer-btn"
+            onClick={() => navigate('/')}
+            style={{
+              justifyContent: isCollapsedDesktop ? 'center' : 'flex-start',
+            }}
+          >
+            <LuExternalLink size={16} />
+            {!isCollapsedDesktop && <span>Về trang chủ</span>}
+          </Button>
+        </Tooltip>
+
+        <Tooltip title={isCollapsedDesktop ? 'Đăng xuất' : ''} placement="right">
+          <Button
+            type="default"
+            className="adm-sider-footer-btn is-logout"
+            onClick={handleLogout}
+            style={{
+              justifyContent: isCollapsedDesktop ? 'center' : 'flex-start',
+            }}
+          >
+            <LuLogOut size={16} />
+            {!isCollapsedDesktop && <span>Đăng xuất</span>}
+          </Button>
+        </Tooltip>
       </div>
     </div>
   );
@@ -393,41 +430,31 @@ function AdminLayout() {
       <Header
         className="font-inter! bg-gradient-primary-to-secondary!"
         style={{
-          padding: isMobile ? '0 16px' : '0 24px',
+          padding: isMobile ? '0 14px' : '0 20px',
           width: '100%',
           position: 'fixed',
           top: 0,
           left: 0,
           right: 0,
           zIndex: 1000,
-          backgroundColor: '#fff',
-          borderBottom: '1px solid #e8e8e8',
-          height: isMobile ? 56 : 64,
+          height: isMobile ? 56 : 60,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center gap-12">
           <Button
             type="default"
-            className="shadow-none! border-none! bg-transparent! text-white! mr-10!"
-            // icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            icon={<MenuOutlined />}
+            className="shadow-none! border-none! bg-transparent! text-white! flex! items-center! justify-center!"
+            icon={<LuMenu size={20} />}
             onClick={handleMenuToggle}
-            style={{
-              fontSize: isMobile ? '16px' : '20px',
-              width: isMobile ? 40 : 50,
-              height: isMobile ? 40 : 50,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={{ width: 38, height: 38 }}
           />
 
           <Link to="/admin/dashboard">
-            <div className="flex items-end space-x-3 cursor-pointer">
-              <Text className="font-bold! text-2xl! lg:text-3xl! m-0! text-white!">
+            <div className="flex items-center cursor-pointer">
+              <Text className="font-bold! text-[21px]! lg:text-[23px]! m-0! text-white! tracking-tight">
                 TechShop
               </Text>
             </div>
@@ -435,59 +462,49 @@ function AdminLayout() {
         </div>
       </Header>
 
-      <Layout style={{ marginTop: 64 }}>
+      <Layout style={{ marginTop: isMobile ? 56 : 60 }}>
         {!isMobile && (
           <Sider
             trigger={null}
             collapsible
             collapsed={collapsed}
-            width={280}
-            collapsedWidth={80}
+            width={256}
+            collapsedWidth={76}
             style={{
               overflow: 'hidden',
-              height: 'calc(100vh - 64px)',
+              height: 'calc(100vh - 60px)',
               position: 'fixed',
               left: 0,
-              top: 64,
-              background: 'rgb(255, 255, 255)',
-              borderRight: `1px solid #e5e7eb`,
-              transition: 'all 0.3s ease',
-
-              zIndex: 1000,
+              top: 60,
+              background: '#ffffff',
+              borderRight: '1px solid #eaecf0',
+              transition: 'all 0.2s ease',
+              zIndex: 999,
             }}
           >
-            <div
-              style={{
-                height: '100%',
-                overflow: 'auto',
-              }}
-            >
-              <SidebarContent />
-            </div>
+            <SidebarContent />
           </Sider>
         )}
 
         {isMobile && (
           <Drawer
             title={
-              <div className="flex items-end space-x-2">
-                <Text className="font-bold! text-2xl! m-0! text-white!">
-                  TechShop
-                </Text>
-              </div>
+              <Text className="font-bold! text-[20px]! m-0! text-white!">
+                TechShop
+              </Text>
             }
             placement="left"
             onClose={() => setDrawerVisible(false)}
             open={drawerVisible}
-            width={280}
-            closeIcon={<span className="text-white text-lg font-bold">✕</span>}
+            width={260}
+            closeIcon={<span className="text-white text-base font-semibold">✕</span>}
             classNames={{
               header:
-                'bg-gradient-primary-to-secondary! border-none! h-[56px]! min-h-[56px]! max-h-[56px]! py-0! px-4!',
+                'bg-gradient-primary-to-secondary! border-none! h-[56px]! min-h-[56px]! max-h-[56px]! py-0! px-16!',
             }}
             styles={{
               body: {
-                padding: 0, // Loại bỏ padding mặc định
+                padding: 0,
                 height: '100%',
                 overflow: 'auto',
               },
@@ -499,21 +516,18 @@ function AdminLayout() {
 
         <Layout
           style={{
-            marginLeft: isMobile ? 0 : collapsed ? 80 : 280,
+            marginLeft: isMobile ? 0 : collapsed ? 76 : 256,
             transition: 'margin-left 0.2s',
-            minHeight: 'calc(100vh - 64px)',
+            minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
+            background: '#f8f9fb',
           }}
         >
           <Content
             style={{
-              padding: isMobile ? '16px' : '24px',
-              background: '#ffffff',
-              // borderRadius: 10,
-              // boxShadow: '0 4px 24px rgba(0, 0, 0, 0.06)',
-              minHeight: 'calc(100vh - 64px - 48px)', // Tính toán chính xác
-              // border: `1px solid #E2E8F0`,
+              padding: isMobile ? '14px' : '22px 24px',
+              background: '#f8f9fb',
+              minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
               overflowX: 'hidden',
-              overflowY: 'auto',
             }}
           >
             <Outlet />

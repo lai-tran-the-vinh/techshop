@@ -12,7 +12,7 @@ import {
   Upload,
   message as antMessage,
 } from 'antd';
-import { InboxOutlined, DeleteOutlined } from '@ant-design/icons';
+import { LuUpload, LuArrowLeft } from 'react-icons/lu';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import Files from '@services/files';
@@ -227,12 +227,12 @@ function EditProduct() {
   };
 
   const uploadButton = (
-    <div className="flex flex-col items-center justify-center p-6">
-      <InboxOutlined className="text-4xl text-gray-400 mb-3" />
-      <div className="text-gray-600 text-base mb-1">
-        Kéo thả hoặc nhấp để chọn hình ảnh
+    <div className="flex flex-col items-center justify-center py-16">
+      <LuUpload size={26} className="text-[#94a3b8] mb-8" />
+      <div className="text-[#334155] text-[13.5px] font-medium">
+        Kéo thả hoặc nhấn để chọn ảnh
       </div>
-      <div className="text-gray-400 text-sm">
+      <div className="text-[#94a3b8] text-[12px] mt-4">
         PNG, JPG tối đa 5MB (tối đa 5 ảnh)
       </div>
     </div>
@@ -459,11 +459,36 @@ function EditProduct() {
   }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight">
-          Cập nhật sản phẩm
-        </h1>
+    <div className="adm-page adm-page-narrow">
+      <div className="adm-header">
+        <div className="adm-title-row">
+          <Button
+            className="adm-btn-back"
+            icon={<LuArrowLeft size={16} />}
+            onClick={() => navigate(-1)}
+          />
+          <div>
+            <h1 className="adm-title">Cập nhật sản phẩm</h1>
+            <p className="adm-subtitle">{product?.name}</p>
+          </div>
+        </div>
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            disabled={submitting}
+            onClick={() => navigate(-1)}
+          >
+            Hủy bỏ
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            loading={submitting}
+            onClick={() => form.submit()}
+          >
+            {submitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </Button>
+        </div>
       </div>
 
       <Form
@@ -471,44 +496,39 @@ function EditProduct() {
         layout="vertical"
         autoComplete="off"
         onFinish={onSubmit}
+        className="flex flex-col gap-16"
       >
-        <CommonInformation
-          brands={brands}
-          categories={categories}
-          onCategoryChange={onCategoryChange}
-          form={form}
-          product={product}
-        />
+        <div className="adm-panel-padded">
+          <CommonInformation
+            brands={brands}
+            categories={categories}
+            onCategoryChange={onCategoryChange}
+            form={form}
+            product={product}
+          />
+        </div>
 
-        {fieldsToShow.specifications && (
-          <>{renderExtraFields('specifications')}</>
+        {(fieldsToShow.specifications ||
+          fieldsToShow.camera ||
+          fieldsToShow.connectivity) && (
+          <div className="adm-panel-padded">
+            {fieldsToShow.specifications && renderExtraFields('specifications')}
+            {fieldsToShow.camera && (
+              <>
+                {renderExtraFields('camera.front')}
+                {renderExtraFields('camera.rear')}
+              </>
+            )}
+            {fieldsToShow.connectivity && renderExtraFields('connectivity')}
+          </div>
         )}
 
-        {fieldsToShow.camera && (
-          <>
-            {renderExtraFields('camera.front')}
-            {renderExtraFields('camera.rear')}
-          </>
-        )}
-
-        {fieldsToShow.connectivity && <>{renderExtraFields('connectivity')}</>}
-
-        <div className="mb-8">
-          <div className="flex gap-4 items-center mb-6 relative">
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-primary font-semibold tracking-wide uppercase letter-spacing-0.5 relative">
-                Hình ảnh quảng bá
-              </span>
-            </div>
-            <div className="flex-1 relative">
-              <div className="border-t border-gray-300 opacity-60"></div>
-            </div>
+        <div className="adm-panel-padded">
+          <div className="text-[14px] font-semibold text-[#111827] mb-12">
+            Hình ảnh sản phẩm
           </div>
 
-          <Form.Item
-            name="galleryImages"
-            extra="Chọn những hình ảnh để quảng bá sản phẩm"
-          >
+          <Form.Item name="galleryImages" className="mb-0!">
             <Dragger
               fileList={galleryImages}
               onChange={handleGalleryImageChange}
@@ -541,35 +561,31 @@ function EditProduct() {
           </Form.Item>
         </div>
 
-        <Variants
-          form={form}
-          product={product}
-          setProduct={setProduct}
-          setImagesToDelete={setImagesToDelete}
-        />
+        <div className="adm-panel-padded">
+          <Variants
+            form={form}
+            product={product}
+            setProduct={setProduct}
+            setImagesToDelete={setImagesToDelete}
+          />
+        </div>
 
-        <div className="px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-end">
-            <div className="flex gap-3">
-              <Button
-                size="large"
-                disabled={submitting}
-                onClick={() => navigate(-1)}
-                className="min-w-[120px] border-gray-300 text-gray-700 hover:border-gray-400 hover:text-gray-800"
-              >
-                Hủy bỏ
-              </Button>
-              <Button
-                type="primary"
-                size="large"
-                loading={submitting}
-                htmlType="submit"
-                className="min-w-[120px] bg-blue-600 hover:bg-blue-700"
-              >
-                {submitting ? 'Đang xử lý...' : 'Cập nhật sản phẩm'}
-              </Button>
-            </div>
-          </div>
+        <div className="flex justify-end gap-10 pb-8">
+          <Button
+            className="adm-btn-default"
+            disabled={submitting}
+            onClick={() => navigate(-1)}
+          >
+            Hủy bỏ
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            loading={submitting}
+            htmlType="submit"
+          >
+            {submitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </Button>
         </div>
       </Form>
     </div>

@@ -3,48 +3,42 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
   Button,
-  Typography,
-  Card,
   Row,
   Col,
   Input,
-  message,
   Tooltip,
-  Tag,
-  Flex,
   Modal,
   Empty,
   Form,
-  Space,
-  Popconfirm,
   Select,
   Switch,
-  Badge,
 } from 'antd';
 import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SafetyOutlined,
-  SearchOutlined,
-  ExclamationCircleOutlined,
-  EyeOutlined,
-  FilterOutlined,
-  ClearOutlined,
-} from '@ant-design/icons';
+  LuTrash2,
+  LuPencil,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuEye,
+  LuX,
+} from 'react-icons/lu';
 import {
   callFetchPermission,
   callDeletePermission,
   callUpdatePermission,
   callCreatePermission,
 } from '@/services/apis';
-
 import { useAppContext } from '@/contexts';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
-const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
+
+const ACTION_TONE = {
+  create: 'emerald',
+  update: 'blue',
+  delete: 'rose',
+  read: 'violet',
+};
 
 const PermissionsManagement = () => {
   const queryClient = useQueryClient();
@@ -53,7 +47,7 @@ const PermissionsManagement = () => {
   const [dataInit, setDataInit] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
+  const [deleteTargetIds, setDeleteTargetIds] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [openModalDelete, setOpenModalDelete] = useState(false);
   const [previewVisible, setPreviewVisible] = useState(false);
@@ -83,24 +77,30 @@ const PermissionsManagement = () => {
     staleTime: STALE_TIME.ADMIN,
   });
 
-  const loading = isLoading || isFetching;
+  const openDeleteConfirm = (ids) => {
+    setDeleteTargetIds(ids);
+    setOpenModalDelete(true);
+  };
 
   const handleBulkDelete = async () => {
+    if (deleteTargetIds.length === 0) return;
     try {
-      await Promise.all(selectedRowKeys.map((id) => callDeletePermission(id)));
-      message.success(`Đã xóa ${selectedRowKeys.length} permission thành công`);
-      setSelectedRowKeys([]);
-      setSelectedRows([]);
+      setSubmitting(true);
+      await Promise.all(deleteTargetIds.map((id) => callDeletePermission(id)));
+      message.success(`Đã xóa ${deleteTargetIds.length} quyền hạn`);
+      setSelectedRowKeys((prev) =>
+        prev.filter((id) => !deleteTargetIds.includes(id)),
+      );
+      setDeleteTargetIds([]);
       setOpenModalDelete(false);
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.permissions });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
     } catch (error) {
       console.error('Failed to delete permissions:', error);
+      message.error('Xóa quyền thất bại');
+    } finally {
+      setSubmitting(false);
     }
-  };
-
-  const reloadTable = () => {
-    refetch();
   };
 
   const clearAllFilters = () => {
@@ -112,9 +112,12 @@ const PermissionsManagement = () => {
     });
   };
 
-  const hasActiveFilters = () => {
-    return searchText || filters.module || filters.action || filters.status;
-  };
+  const hasActiveFilters = Boolean(
+    searchText ||
+      filters.module ||
+      filters.action ||
+      filters.status !== undefined,
+  );
 
   useEffect(() => {
     if (dataInit?._id) {
@@ -129,16 +132,15 @@ const PermissionsManagement = () => {
     } else {
       form.resetFields();
     }
-  }, [dataInit]);
+  }, [dataInit, form]);
 
   const filteredPermissions = permissions.filter((permission) => {
-    const matchesSearch = searchText
-      ? permission.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-        permission.description
-          ?.toLowerCase()
-          .includes(searchText.toLowerCase()) ||
-        permission.module?.toLowerCase().includes(searchText.toLowerCase()) ||
-        permission.action?.toLowerCase().includes(searchText.toLowerCase())
+    const q = searchText.trim().toLowerCase();
+    const matchesSearch = q
+      ? permission.name?.toLowerCase().includes(q) ||
+        permission.description?.toLowerCase().includes(q) ||
+        permission.module?.toLowerCase().includes(q) ||
+        permission.action?.toLowerCase().includes(q)
       : true;
 
     const matchesModule = filters.module
@@ -157,143 +159,6 @@ const PermissionsManagement = () => {
     return matchesSearch && matchesModule && matchesAction && matchesStatus;
   });
 
-  const columns = [
-    {
-      title: 'Tên Permission',
-      dataIndex: 'name',
-      key: 'name',
-      render: (text) => (
-        <code
-          style={{
-            backgroundColor: '#f6f8fa',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            fontSize: '13px',
-            fontWeight: 500,
-          }}
-        >
-          {text}
-        </code>
-      ),
-      sorter: (a, b) => a.name.localeCompare(b.name),
-    },
-    {
-      title: 'Thao tác',
-      dataIndex: 'action',
-      key: 'action',
-      render: (text) => (
-        <Tag
-          color={
-            text === 'create'
-              ? 'green'
-              : text === 'update'
-                ? 'blue'
-                : text === 'delete'
-                  ? 'red'
-                  : text === 'read'
-                    ? 'purple'
-                    : 'default'
-          }
-        >
-          {text}
-        </Tag>
-      ),
-      sorter: (a, b) => a.action.localeCompare(b.action),
-    },
-    {
-      title: 'Mô-đun',
-      dataIndex: 'module',
-      key: 'module',
-      render: (text) => (
-        <code
-          style={{
-            backgroundColor: '#f6f8fa',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            fontSize: '13px',
-            fontWeight: 500,
-          }}
-        >
-          {text}
-        </code>
-      ),
-      sorter: (a, b) => a.module.localeCompare(b.module),
-    },
-    {
-      title: 'Mô tả',
-      dataIndex: 'description',
-      key: 'description',
-      render: (text) => (
-        <div
-          style={{
-            maxWidth: 400,
-            overflow: 'auto',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {text ? (
-            text.length > 100 ? (
-              <Tooltip title={text}>{text.substring(0, 100)}...</Tooltip>
-            ) : (
-              text
-            )
-          ) : (
-            <Text type="secondary" italic>
-              No description
-            </Text>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: 'Ngày tạo',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      render: (date) =>
-        date
-          ? new Date(date).toLocaleDateString('vi-VN')
-          : new Date().toLocaleDateString('vi-VN'),
-    },
-    {
-      title: 'Trạng thái',
-      key: 'isActive',
-      align: 'center',
-      render: (isActive) => (
-        <Tooltip title={isActive ? 'Hoạt động' : 'Ngưng hoạt động'}>
-          <Badge
-            status={isActive ? 'success' : 'default'}
-            text={isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-          />
-        </Tooltip>
-      ),
-    },
-    {
-      title: 'Hành động',
-      key: 'action',
-      align: 'center',
-      render: (_, record) => (
-        <Button
-          type="link"
-          icon={<EyeOutlined />}
-          size="small"
-          style={{ padding: 0 }}
-          onClick={() => {
-            setSelectedPermission(record);
-            setPreviewVisible(true);
-          }}
-        />
-      ),
-    },
-  ];
-
-  const rowSelection = {
-    selectedRowKeys,
-    onChange: (selectedKeys, selectedRows) => {
-      setSelectedRowKeys(selectedKeys);
-      setSelectedRows(selectedRows);
-    },
-  };
-
   const handleSubmit = async (values) => {
     setSubmitting(true);
     try {
@@ -306,7 +171,7 @@ const PermissionsManagement = () => {
           description: values.description,
           isActive: values.isActive,
         });
-        message.success('Cập nhật permission thành công');
+        message.success('Cập nhật quyền hạn thành công');
       } else {
         await callCreatePermission({
           name: values.name,
@@ -315,7 +180,7 @@ const PermissionsManagement = () => {
           module: values.module,
           isActive: values.isActive ?? true,
         });
-        message.success('Tạo permission thành công');
+        message.success('Tạo quyền hạn mới thành công');
       }
 
       handleCancel();
@@ -323,7 +188,7 @@ const PermissionsManagement = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.roles });
     } catch (error) {
       console.error('Failed to save permission:', error);
-      message.error('Lưu quyền thất bại');
+      message.error('Lưu quyền hạn thất bại');
     } finally {
       setSubmitting(false);
     }
@@ -350,14 +215,14 @@ const PermissionsManagement = () => {
     { label: 'Thương hiệu', value: 'brand' },
     { label: 'Chuyển kho', value: 'transfer' },
     { label: 'Quyền lợi', value: 'benefit' },
-    { label: 'Chuyển động hàng hóa', value: 'stockmovement' },
+    { label: 'Xuất nhập kho', value: 'stockmovement' },
   ];
 
   const actionOptions = [
-    { label: 'Xem', value: 'read' },
-    { label: 'Tạo', value: 'create' },
-    { label: 'Cập Nhật', value: 'update' },
-    { label: 'Xóa', value: 'delete' },
+    { label: 'Xem (read)', value: 'read' },
+    { label: 'Tạo (create)', value: 'create' },
+    { label: 'Cập nhật (update)', value: 'update' },
+    { label: 'Xóa (delete)', value: 'delete' },
   ];
 
   const statusOptions = [
@@ -365,233 +230,304 @@ const PermissionsManagement = () => {
     { label: 'Ngưng hoạt động', value: false },
   ];
 
+  const columns = [
+    {
+      title: 'Tên quyền',
+      dataIndex: 'name',
+      key: 'name',
+      width: 220,
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
+      render: (text) => <span className="adm-chip mono">{text}</span>,
+    },
+    {
+      title: 'Thao tác',
+      dataIndex: 'action',
+      key: 'action',
+      width: 110,
+      sorter: (a, b) => (a.action || '').localeCompare(b.action || ''),
+      render: (text) => (
+        <span className={`adm-pill ${ACTION_TONE[text] || 'slate'}`}>
+          {text}
+        </span>
+      ),
+    },
+    {
+      title: 'Phân hệ',
+      dataIndex: 'module',
+      key: 'module',
+      width: 140,
+      sorter: (a, b) => (a.module || '').localeCompare(b.module || ''),
+      render: (text) => <span className="adm-chip mono">{text}</span>,
+    },
+    {
+      title: 'Mô tả',
+      dataIndex: 'description',
+      key: 'description',
+      render: (text) =>
+        text ? (
+          <Tooltip title={text.length > 90 ? text : undefined}>
+            <span className="text-[13px] text-[#475569] line-clamp-2">
+              {text}
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-[13px] text-[#94a3b8]">Chưa có mô tả</span>
+        ),
+    },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'isActive',
+      key: 'isActive',
+      width: 140,
+      render: (isActive) => (
+        <span className={`adm-pill ${isActive ? 'emerald' : 'slate'}`}>
+          <span className="adm-pill-dot" />
+          {isActive ? 'Hoạt động' : 'Tạm ngưng'}
+        </span>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      align: 'center',
+      width: 155,
+      render: (_, record) => (
+        <div className="inline-flex items-center gap-6">
+          <Tooltip title="Xem chi tiết">
+            <Button
+              className="adm-btn-icon"
+              icon={<LuEye size={15} />}
+              onClick={() => {
+                setSelectedPermission(record);
+                setPreviewVisible(true);
+              }}
+            />
+          </Tooltip>
+          <Button
+            className="adm-btn-row"
+            icon={<LuPencil size={13} />}
+            onClick={() => {
+              setDataInit(record);
+              setOpenModal(true);
+            }}
+          >
+            Sửa
+          </Button>
+          <Tooltip title="Xóa">
+            <Button
+              className="adm-btn-icon is-danger"
+              icon={<LuTrash2 size={15} />}
+              onClick={() => openDeleteConfirm([record._id])}
+            />
+          </Tooltip>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
+    <div className="adm-page">
       <Modal
-        title="Xóa quyền"
+        className="adm-modal"
+        title="Xóa quyền hạn"
         open={openModalDelete}
         onCancel={() => setOpenModalDelete(false)}
         onOk={handleBulkDelete}
+        confirmLoading={submitting}
         okText="Xóa"
         cancelText="Hủy"
         okButtonProps={{ danger: true }}
-        style={{ top: 20, zIndex: 9999 }}
+        centered
       >
-        <div
-          style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}
-        >
-          <ExclamationCircleOutlined
-            style={{ color: '#ff4d4f', fontSize: 22, marginRight: 8 }}
-          />
-          <span style={{ fontSize: 16, fontWeight: 500 }}>
-            Xác nhận xóa quyền
-          </span>
-        </div>
-        <div style={{ paddingLeft: 30 }}>
-          <p style={{ margin: 0, color: '#666' }}>
-            Bạn có chắc chắn muốn xóa quyền đã chọn không?
-          </p>
-        </div>
+        <p className="text-[13.5px] text-[#475569] m-0">
+          Bạn có chắc chắn muốn xóa{' '}
+          <strong className="text-[#111827]">{deleteTargetIds.length}</strong>{' '}
+          quyền đã chọn?
+        </p>
       </Modal>
 
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý quyền hạn
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Quyền hạn hệ thống</h1>
+          <p className="adm-subtitle">
+            Danh mục các quyền thao tác theo từng phân hệ chức năng
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Quản lý các quyền hạn trong hệ thống.
-          {hasActiveFilters() ? (
-            <>
-              {' '}
-              Hiển thị: <strong>{filteredPermissions.length}</strong> /{' '}
-              <strong>{permissions.length}</strong> quyền
-            </>
-          ) : (
-            <>
-              {' '}
-              Tổng cộng: <strong>{permissions.length}</strong> quyền
-            </>
-          )}
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={isFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={() => {
+              setDataInit(null);
+              setOpenModal(true);
+            }}
+          >
+            Tạo quyền mới
+          </Button>
         </div>
       </div>
 
-      <Card>
-        <Row
-          justify="space-between"
-          align="middle"
-          gutter={[16, 16]}
-          style={{ marginBottom: 16 }}
-        >
-          <Col xs={24} md={10} lg={8}>
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              placeholder="Tìm kiếm quyền, mô tả..."
-              prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
+              className="adm-search"
+              placeholder="Tìm tên quyền, phân hệ, mô tả..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
-              style={{
-                borderRadius: 8,
-                border: `1px solid #CBD5E1`,
-              }}
             />
-          </Col>
-          <Col xs={24} md={14} lg={16}>
-            <Flex
-              gap={8}
-              wrap="wrap"
-              className="justify-start md:justify-end mt-3 md:mt-0"
+
+            <Select
+              showSearch
+              placeholder="Phân hệ"
+              className="adm-select"
+              value={filters.module}
+              onChange={(value) => setFilters({ ...filters, module: value })}
+              allowClear
             >
-              <Select
-                showSearch
-                placeholder="Mô đun"
-                value={filters.module}
-                onChange={(value) => setFilters({ ...filters, module: value })}
-                allowClear
-                style={{ width: 130 }}
-                suffixIcon={<FilterOutlined />}
-              >
-                {moduleOptions.map((option) => (
-                  <Select.Option key={option.value} value={option.value}>
-                    {option.label}
-                  </Select.Option>
-                ))}
-              </Select>
-              <Select
-                placeholder="Thao tác"
-                value={filters.action}
-                onChange={(value) => setFilters({ ...filters, action: value })}
-                allowClear
-                style={{ width: 130 }}
-                suffixIcon={<FilterOutlined />}
-              >
-                {actionOptions.map((option) => (
-                  <Select.Option key={option.value} value={option.value}>
-                    {option.label}
-                  </Select.Option>
-                ))}
-              </Select>
-              <Select
-                placeholder="Trạng thái"
-                value={filters.status}
-                onChange={(value) => setFilters({ ...filters, status: value })}
-                allowClear
-                style={{ width: 130 }}
-                suffixIcon={<FilterOutlined />}
-              >
-                {statusOptions.map((option) => (
-                  <Select.Option
-                    key={String(option.value)}
-                    value={option.value}
-                  >
-                    {option.label}
-                  </Select.Option>
-                ))}
-              </Select>
-              {hasActiveFilters() && (
-                <Button
-                  icon={<ClearOutlined />}
-                  onClick={clearAllFilters}
-                  className="shadow-none"
+              {moduleOptions.map((option) => (
+                <Select.Option key={option.value} value={option.value}>
+                  {option.label}
+                </Select.Option>
+              ))}
+            </Select>
+
+            <Select
+              placeholder="Thao tác"
+              className="adm-select"
+              style={{ minWidth: 135 }}
+              value={filters.action}
+              onChange={(value) => setFilters({ ...filters, action: value })}
+              allowClear
+            >
+              {actionOptions.map((option) => (
+                <Select.Option key={option.value} value={option.value}>
+                  {option.label}
+                </Select.Option>
+              ))}
+            </Select>
+
+            <Select
+              placeholder="Trạng thái"
+              className="adm-select"
+              style={{ minWidth: 135 }}
+              value={filters.status}
+              onChange={(value) => setFilters({ ...filters, status: value })}
+              allowClear
+            >
+              {statusOptions.map((option) => (
+                <Select.Option
+                  key={String(option.value)}
+                  value={option.value}
                 >
-                  Xóa bộ lọc
-                </Button>
-              )}
-            </Flex>
-          </Col>
-        </Row>
+                  {option.label}
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
 
-        <Row justify="end" align="middle" style={{ marginBottom: 16 }}>
-          <Col xs={24}>
-            <Flex
-              gap={8}
-              wrap="wrap"
-              className="justify-start md:justify-end mt-3 md:mt-0"
-            >
+          <div className="adm-toolbar-right">
+            {hasActiveFilters && (
               <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                className="shadow-none"
-                onClick={() => {
-                  setDataInit(null);
-                  setOpenModal(true);
-                }}
+                type="text"
+                className="adm-btn-clear"
+                icon={<LuX size={14} />}
+                onClick={clearAllFilters}
               >
-                Tạo quyền mới
+                Xóa lọc
+              </Button>
+            )}
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredPermissions.length}</strong> /{' '}
+              {permissions.length} quyền
+            </span>
+          </div>
+        </div>
+
+        {selectedRowKeys.length > 0 && (
+          <div className="adm-bulk-bar">
+            <span>
+              Đã chọn <strong>{selectedRowKeys.length}</strong> quyền
+            </span>
+            <div className="flex items-center gap-8">
+              <Button size="small" onClick={() => setSelectedRowKeys([])}>
+                Bỏ chọn
               </Button>
               <Button
-                type="primary"
-                disabled={selectedRowKeys.length !== 1}
-                icon={<EditOutlined />}
-                className="shadow-none"
-                onClick={() => {
-                  setDataInit(selectedRows[0]);
-                  setOpenModal(true);
-                }}
-              >
-                Sửa ({selectedRowKeys.length})
-              </Button>
-
-              <Button
+                size="small"
                 danger
-                className="shadow-none"
-                onClick={() => setOpenModalDelete(true)}
-                disabled={selectedRowKeys.length === 0}
-                icon={<DeleteOutlined />}
+                type="primary"
+                icon={<LuTrash2 size={13} />}
+                onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
-                Xóa ({selectedRowKeys.length})
+                Xóa đã chọn
               </Button>
-
-              <Button
-                icon={<ReloadOutlined />}
-                className="shadow-none"
-                onClick={reloadTable}
-                loading={loading}
-              >
-                Làm mới
-              </Button>
-            </Flex>
-          </Col>
-        </Row>
+            </div>
+          </div>
+        )}
 
         <Table
-          loading={loading}
+          className="adm-table"
+          loading={isLoading || isFetching}
           rowKey={(record) => record._id}
-          rowSelection={rowSelection}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys),
+          }}
           dataSource={filteredPermissions}
           columns={columns}
-          bordered
-          size="middle"
           pagination={{
             defaultPageSize: 10,
             showSizeChanger: true,
           }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 900 }}
           locale={{
             emptyText: (
               <Empty
-                description={
-                  hasActiveFilters()
-                    ? 'Không tìm thấy permission nào phù hợp với bộ lọc'
-                    : 'Không tìm thấy permission nào'
-                }
+                description="Không tìm thấy quyền hạn nào"
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
               />
             ),
           }}
         />
-      </Card>
+      </div>
 
+      {/* Preview Modal */}
       <Modal
-        title={selectedPermission?.name}
+        className="adm-modal"
+        title={selectedPermission?.name || 'Chi tiết quyền hạn'}
         open={previewVisible}
         onCancel={() => setPreviewVisible(false)}
+        centered
         footer={[
-          <Button key="back" onClick={() => setPreviewVisible(false)}>
+          <Button
+            key="back"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={() => setPreviewVisible(false)}
+          >
             Đóng
           </Button>,
           <Button
             key="edit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             onClick={() => {
               setDataInit(selectedPermission);
               setOpenModal(true);
@@ -601,108 +537,73 @@ const PermissionsManagement = () => {
             Chỉnh sửa
           </Button>,
         ]}
-        width={600}
+        width={520}
       >
         {selectedPermission && (
-          <div>
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Tên Quyền</Title>
-              <code
-                style={{
-                  backgroundColor: '#f6f8fa',
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  display: 'block',
-                  marginBottom: 16,
-                }}
-              >
-                {selectedPermission.name}
-              </code>
+          <div className="flex flex-col gap-12 text-[13.5px]">
+            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
+              <span className="text-[#64748b]">Tên quyền</span>
+              <span className="adm-chip mono">{selectedPermission.name}</span>
             </div>
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Thao tác</Title>
-              <Tag
-                color={
-                  selectedPermission.action === 'create'
-                    ? 'green'
-                    : selectedPermission.action === 'update'
-                      ? 'blue'
-                      : selectedPermission.action === 'delete'
-                        ? 'red'
-                        : selectedPermission.action === 'read'
-                          ? 'purple'
-                          : 'default'
-                }
-                style={{ fontSize: '14px', padding: '4px 12px' }}
+            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
+              <span className="text-[#64748b]">Thao tác</span>
+              <span
+                className={`adm-pill ${ACTION_TONE[selectedPermission.action] || 'slate'}`}
               >
                 {selectedPermission.action}
-              </Tag>
+              </span>
             </div>
-            <div style={{ width: '100%', marginTop: 16 }}>
-              <Title level={5}>Module</Title>
-              <code
-                style={{
-                  backgroundColor: '#f6f8fa',
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  display: 'block',
-                  marginBottom: 16,
-                }}
+            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
+              <span className="text-[#64748b]">Phân hệ</span>
+              <span className="adm-chip mono">{selectedPermission.module}</span>
+            </div>
+            <div className="flex items-center justify-between py-6 border-b border-[#f1f5f9]">
+              <span className="text-[#64748b]">Trạng thái</span>
+              <span
+                className={`adm-pill ${selectedPermission.isActive ? 'emerald' : 'slate'}`}
               >
-                {selectedPermission.module}
-              </code>
+                <span className="adm-pill-dot" />
+                {selectedPermission.isActive ? 'Hoạt động' : 'Tạm ngưng'}
+              </span>
             </div>
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Trạng thái</Title>
-              <Tag
-                color={selectedPermission.isActive ? 'green' : 'red'}
-                style={{ fontSize: '14px', padding: '4px 12px' }}
-              >
-                {selectedPermission.isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-              </Tag>
-            </div>
-            <div style={{ width: '100%', marginTop: 16 }}>
-              <Title level={5}>Mô tả</Title>
-              <Paragraph>
-                {selectedPermission.description || 'Không có mô tả.'}
-              </Paragraph>
-            </div>
-            <div style={{ width: '100%' }}>
-              <Title level={5}>Ngày tạo</Title>
-              <Text>
-                {selectedPermission.createdAt
-                  ? new Date(selectedPermission.createdAt).toLocaleDateString(
-                      'vi-VN',
-                    )
-                  : new Date().toLocaleDateString('vi-VN')}
-              </Text>
+            <div>
+              <div className="text-[12.5px] text-[#64748b] mb-4">Mô tả</div>
+              <p className="m-0 text-[#334155]">
+                {selectedPermission.description || 'Chưa có mô tả.'}
+              </p>
             </div>
           </div>
         )}
       </Modal>
 
+      {/* Create / Edit Modal */}
       <Modal
-        title={dataInit ? 'Cập nhật quyền' : 'Tạo quyền mới'}
+        className="adm-modal"
+        title={dataInit ? 'Cập nhật quyền hạn' : 'Tạo quyền hạn mới'}
         open={openModal}
         onCancel={handleCancel}
+        centered
         footer={[
-          <Button key="cancel" onClick={handleCancel}>
+          <Button
+            key="cancel"
+            className="adm-btn-default"
+            style={{ height: 36 }}
+            onClick={handleCancel}
+          >
             Hủy
           </Button>,
           <Button
             key="submit"
             type="primary"
+            className="adm-btn-primary"
+            style={{ height: 36 }}
             loading={submitting}
             onClick={() => form.submit()}
           >
-            {dataInit ? 'Cập nhật' : 'Tạo mới'}
+            {dataInit ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>,
         ]}
-        width={600}
+        width={580}
       >
         <Form
           form={form}
@@ -711,35 +612,22 @@ const PermissionsManagement = () => {
           autoComplete="off"
           initialValues={{ isActive: true }}
         >
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item
-                label="Tên Quyền"
-                name="name"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng nhập tên quyền!',
-                  },
-                ]}
-              >
-                <Input placeholder="Nhập tên quyền" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
+          <Form.Item
+            label="Tên quyền"
+            name="name"
+            rules={[{ required: true, message: 'Vui lòng nhập tên quyền' }]}
+          >
+            <Input placeholder="VD: product.create" />
+          </Form.Item>
+
+          <Row gutter={14}>
             <Col span={8}>
               <Form.Item
                 label="Thao tác"
                 name="action"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng chọn thao tác!',
-                  },
-                ]}
+                rules={[{ required: true, message: 'Vui lòng chọn thao tác' }]}
               >
-                <Select placeholder="Chọn thao tác">
+                <Select placeholder="Chọn">
                   {actionOptions.map((option) => (
                     <Select.Option key={option.value} value={option.value}>
                       {option.label}
@@ -750,16 +638,11 @@ const PermissionsManagement = () => {
             </Col>
             <Col span={8}>
               <Form.Item
-                label="Mô-đun"
+                label="Phân hệ"
                 name="module"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng chọn mô-đun!',
-                  },
-                ]}
+                rules={[{ required: true, message: 'Vui lòng chọn phân hệ' }]}
               >
-                <Select showSearch placeholder="Chọn mô-đun">
+                <Select showSearch placeholder="Chọn">
                   {moduleOptions.map((option) => (
                     <Select.Option key={option.value} value={option.value}>
                       {option.label}
@@ -774,34 +657,19 @@ const PermissionsManagement = () => {
                 name="isActive"
                 valuePropName="checked"
               >
-                <Switch
-                  checkedChildren="Hoạt động"
-                  unCheckedChildren="Ngưng hoạt động"
-                  defaultChecked={true}
-                />
+                <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
               </Form.Item>
             </Col>
           </Row>
 
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item
-                label="Mô tả"
-                name="description"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Vui lòng nhập mô tả!',
-                  },
-                ]}
-              >
-                <TextArea
-                  rows={4}
-                  placeholder="Mô tả chức năng của permission"
-                />
-              </Form.Item>
-            </Col>
-          </Row>
+          <Form.Item
+            label="Mô tả"
+            name="description"
+            rules={[{ required: true, message: 'Vui lòng nhập mô tả' }]}
+            className="mb-0!"
+          >
+            <TextArea rows={3} placeholder="Mô tả chi tiết quyền hạn" />
+          </Form.Item>
         </Form>
       </Modal>
     </div>

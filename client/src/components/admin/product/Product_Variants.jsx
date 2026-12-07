@@ -13,11 +13,7 @@ import {
   Select,
   ColorPicker,
 } from 'antd';
-import {
-  PlusOutlined,
-  DeleteOutlined,
-  UploadOutlined,
-} from '@ant-design/icons';
+import { LuPlus, LuTrash2, LuUpload } from 'react-icons/lu';
 import Dragger from 'antd/es/upload/Dragger';
 import { useAppContext } from '@/contexts';
 
@@ -263,12 +259,9 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
   };
 
   return (
-    <div className="flex flex-col gap-6 mt-8">
-      <div className="flex gap-4 items-center mb-6 relative">
-        <span className="text-sm text-gray-800 font-semibold whitespace-nowrap">
-          Thông tin biến thể
-        </span>
-        <div className="flex-1 border-t border-gray-300 opacity-60 mx-4"></div>
+    <div className="flex flex-col gap-12">
+      <div className="text-[14px] font-semibold text-[#111827]">
+        Phiên bản & màu sắc
       </div>
 
       <Form.List name="variants">
@@ -287,7 +280,7 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
                       <Button
                         type="text"
                         danger
-                        icon={<DeleteOutlined />}
+                        icon={<LuTrash2 size={14} />}
                         onClick={() => remove(name)}
                       >
                         Xóa biến thể
@@ -411,7 +404,7 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
                                         type="text"
                                         danger
                                         size="small"
-                                        icon={<DeleteOutlined />}
+                                        icon={<LuTrash2 size={13} />}
                                         onClick={() => removeColor(colorName)}
                                       >
                                         Xóa màu
@@ -498,11 +491,11 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
                                     >
                                       <div
                                         className="flex flex-col items-center justify-center"
-                                        style={{ height: '100px' }}
+                                        style={{ height: '90px' }}
                                       >
-                                        <UploadOutlined className="text-3xl text-gray-400 mb-2" />
-                                        <span className="text-gray-600 text-sm">
-                                          Ảnh cho màu này
+                                        <LuUpload size={22} className="text-[#94a3b8] mb-6" />
+                                        <span className="text-[#475569] text-[13px]">
+                                          Chọn ảnh cho màu này
                                         </span>
                                       </div>
                                     </Dragger>
@@ -521,7 +514,7 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
                                 images: [],
                               })
                             }
-                            icon={<PlusOutlined />}
+                            icon={<LuPlus size={14} />}
                             className="mb-4! mt-8!"
                           >
                             Thêm màu
@@ -554,7 +547,7 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
                     },
                   })
                 }
-                icon={<PlusOutlined />}
+                icon={<LuPlus size={15} />}
                 block
               >
                 Thêm biến thể mới

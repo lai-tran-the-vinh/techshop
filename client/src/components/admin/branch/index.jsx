@@ -115,13 +115,19 @@ const ModalBranch = (props) => {
 
   return (
     <Modal
-      title={dataInit?._id ? 'Cập nhật chi nhánh' : 'Tạo chi nhánh mới'}
-      open={visible} // Sửa 'visible' thành 'open' cho antd v5+
+      className="adm-modal"
+      title={dataInit?._id ? 'Cập nhật chi nhánh' : 'Thêm chi nhánh mới'}
+      open={visible}
+      centered
       onCancel={handleReset}
       onOk={form.submit}
+      okText={dataInit?._id ? 'Lưu thay đổi' : 'Thêm mới'}
+      cancelText="Hủy"
+      okButtonProps={{ className: 'adm-btn-primary', style: { height: 36 } }}
+      cancelButtonProps={{ className: 'adm-btn-default', style: { height: 36 } }}
       destroyOnClose={true}
-      maskClosable={false} // Chống bấm ra ngoài
-      width={600} // Thêm độ rộng cho form
+      maskClosable={false}
+      width={620}
     >
       <Form
         form={form}

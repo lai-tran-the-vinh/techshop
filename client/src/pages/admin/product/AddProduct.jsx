@@ -23,7 +23,7 @@ import {
   message as antMessage,
   notification,
 } from 'antd';
-import { InboxOutlined, DeleteOutlined } from '@ant-design/icons';
+import { LuUpload, LuArrowLeft } from 'react-icons/lu';
 
 const { Dragger } = Upload;
 
@@ -329,51 +329,72 @@ function AddProduct() {
   };
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
-      <div className="mb-16">
-        <div className="text-2xl md:text-[30px] font-semibold text-[#111827]! m-0! leading-tight">
-          Thêm sản phẩm mới
+    <div className="adm-page adm-page-narrow">
+      <div className="adm-header">
+        <div className="adm-title-row">
+          <Button
+            className="adm-btn-back"
+            icon={<LuArrowLeft size={16} />}
+            onClick={() => navigate(-1)}
+          />
+          <div>
+            <h1 className="adm-title">Thêm sản phẩm mới</h1>
+            <p className="adm-subtitle">
+              Nhập thông tin cơ bản, thông số kỹ thuật và các phiên bản sản phẩm
+            </p>
+          </div>
         </div>
-        <div className="text-xs md:text-sm text-[#6b7280]! mt-1!">
-          Điền thông tin chi tiết để thêm sản phẩm mới vào hệ thống
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            disabled={loading}
+            onClick={() => navigate(-1)}
+          >
+            Hủy bỏ
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            loading={loading}
+            onClick={onSubmit}
+          >
+            {loading ? 'Đang lưu...' : 'Thêm sản phẩm'}
+          </Button>
         </div>
       </div>
 
-      <Form form={form} layout="vertical" autoComplete="off">
-        <CommonInformation
-          brands={brands}
-          categories={categories}
-          product={product}
-          onCategoryChange={onCategoryChange}
-          form={form}
-        />
+      <Form form={form} layout="vertical" autoComplete="off" className="flex flex-col gap-16">
+        <div className="adm-panel-padded">
+          <CommonInformation
+            brands={brands}
+            categories={categories}
+            product={product}
+            onCategoryChange={onCategoryChange}
+            form={form}
+          />
+        </div>
 
-        {fieldsToShow.specifications && (
-          <>{renderExtraFields('specifications')}</>
+        {(fieldsToShow.specifications ||
+          fieldsToShow.camera ||
+          fieldsToShow.connectivity) && (
+          <div className="adm-panel-padded">
+            {fieldsToShow.specifications && renderExtraFields('specifications')}
+            {fieldsToShow.camera && (
+              <>
+                {renderExtraFields('camera.front')}
+                {renderExtraFields('camera.rear')}
+              </>
+            )}
+            {fieldsToShow.connectivity && renderExtraFields('connectivity')}
+          </div>
         )}
 
-        {fieldsToShow.camera && (
-          <>
-            {renderExtraFields('camera.front')}
-            {renderExtraFields('camera.rear')}
-          </>
-        )}
-
-        {fieldsToShow.connectivity && <>{renderExtraFields('connectivity')}</>}
-
-        <div className="mb-8">
-          <div className="flex gap-4 items-center mb-6 relative">
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-800 font-semibold tracking-wide uppercase letter-spacing-0.5 relative whitespace-nowrap">
-                Hình ảnh quảng bá
-              </span>
-            </div>
-            <div className="flex-1 relative">
-              <div className="border-t border-gray-300 opacity-60"></div>
-            </div>
+        <div className="adm-panel-padded">
+          <div className="text-[14px] font-semibold text-[#111827] mb-12">
+            Hình ảnh sản phẩm
           </div>
 
-          <Form.Item name="galleryImages">
+          <Form.Item name="galleryImages" className="mb-0!">
             <Dragger
               fileList={galleryImages}
               onChange={handleGalleryImageChange}
@@ -395,10 +416,13 @@ function AddProduct() {
                 showDownloadIcon: false,
               }}
             >
-              <div className="flex flex-col items-center justify-center p-6">
-                <InboxOutlined className="text-4xl text-gray-400 mb-3" />
-                <div className="text-gray-600 text-base mb-1">
-                  Kéo thả hoặc nhấp để chọn hình ảnh
+              <div className="flex flex-col items-center justify-center py-20">
+                <LuUpload size={26} className="text-[#94a3b8] mb-8" />
+                <div className="text-[#334155] text-[13.5px] font-medium">
+                  Kéo thả hoặc nhấn để chọn ảnh
+                </div>
+                <div className="text-[#94a3b8] text-[12px] mt-4">
+                  PNG, JPG tối đa 5MB (tối đa 5 ảnh)
                 </div>
               </div>
             </Dragger>
@@ -416,33 +440,31 @@ function AddProduct() {
           </Form.Item>
         </div>
 
-        <Variants
-          form={form}
-          product={product}
-          setProduct={setProduct}
-          setImagesToDelete={setImagesToDelete}
-        />
+        <div className="adm-panel-padded">
+          <Variants
+            form={form}
+            product={product}
+            setProduct={setProduct}
+            setImagesToDelete={setImagesToDelete}
+          />
+        </div>
 
-        <div className="px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-end">
-            <div className="flex gap-3 w-full sm:w-auto">
-              <Button
-                disabled={loading}
-                onClick={() => navigate(-1)}
-                className="flex-1 sm:flex-none min-w-[120px] border-gray-300 text-gray-700 hover:border-gray-400 hover:text-gray-800"
-              >
-                Hủy bỏ
-              </Button>
-              <Button
-                type="primary"
-                loading={loading}
-                onClick={onSubmit}
-                className="flex-1 sm:flex-none min-w-[120px] bg-blue-600 hover:bg-blue-700"
-              >
-                {loading ? 'Đang xử lý...' : 'Thêm sản phẩm'}
-              </Button>
-            </div>
-          </div>
+        <div className="flex justify-end gap-10 pb-8">
+          <Button
+            className="adm-btn-default"
+            disabled={loading}
+            onClick={() => navigate(-1)}
+          >
+            Hủy bỏ
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            loading={loading}
+            onClick={onSubmit}
+          >
+            {loading ? 'Đang lưu...' : 'Thêm sản phẩm'}
+          </Button>
         </div>
       </Form>
     </div>

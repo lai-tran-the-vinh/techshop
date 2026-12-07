@@ -1,37 +1,17 @@
 import React, { useEffect, useState } from 'react';
-
+import { Table, Button, Input, message, Tooltip, Modal, Empty } from 'antd';
 import {
-  Table,
-  Button,
-  Typography,
-  Card,
-  Row,
-  Col,
-  Input,
-  message,
-  Tooltip,
-  Tag,
-  Flex,
-  Modal,
-  Image,
-  Badge,
-} from 'antd';
-import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  AppstoreOutlined,
-  SearchOutlined,
-  ExclamationCircleOutlined,
-} from '@ant-design/icons';
+  LuTrash2,
+  LuPencil,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuImage,
+} from 'react-icons/lu';
 import { callDeleteCategory, callFetchCategories } from '@/services/apis';
 import ModalCategory from '@/components/admin/category';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
-
-const { Title, Text } = Typography;
-const { Search } = Input;
 
 const CategoryManagement = () => {
   const queryClient = useQueryClient();
@@ -39,7 +19,7 @@ const CategoryManagement = () => {
   const [dataInit, setDataInit] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [selectedRows, setSelectedRows] = useState([]);
+  const [deleteTargetIds, setDeleteTargetIds] = useState([]);
   const [searchText, setSearchText] = useState('');
   const [openModalDelete, setOpenModalDelete] = useState(false);
 
@@ -50,7 +30,9 @@ const CategoryManagement = () => {
   const {
     data: categories = [],
     isPending,
+    isFetching,
     isError,
+    refetch,
   } = useQuery({
     queryKey: queryKeys.admin.categories,
     queryFn: async () => {
@@ -66,8 +48,6 @@ const CategoryManagement = () => {
     }
   }, [isError]);
 
-  const loading = isPending || deleting;
-
   const reloadTable = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories }),
@@ -76,45 +56,61 @@ const CategoryManagement = () => {
     ]);
   };
 
+  const openDeleteConfirm = (ids) => {
+    setDeleteTargetIds(ids);
+    setOpenModalDelete(true);
+  };
+
   const handleBulkDelete = async () => {
+    if (deleteTargetIds.length === 0) return;
     try {
       setDeleting(true);
-      await Promise.all(selectedRowKeys.map((id) => callDeleteCategory(id)));
-      message.success(`Đã xóa ${selectedRowKeys.length} danh mục thành công`);
-      setSelectedRowKeys([]);
-      setSelectedRows([]);
+      await Promise.all(deleteTargetIds.map((id) => callDeleteCategory(id)));
+      message.success(`Đã xóa ${deleteTargetIds.length} danh mục`);
+      setSelectedRowKeys((prev) =>
+        prev.filter((id) => !deleteTargetIds.includes(id)),
+      );
+      setDeleteTargetIds([]);
       setOpenModalDelete(false);
       await reloadTable();
     } catch (error) {
       console.error('Failed to delete categories:', error);
-      message.error('Xóa thất bại');
+      message.error('Xóa danh mục thất bại');
     } finally {
       setDeleting(false);
     }
   };
 
-  const filteredCategories = categories.filter(
-    (category) =>
-      category.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-      category.description?.toLowerCase().includes(searchText.toLowerCase()),
-  );
+  const filteredCategories = categories.filter((category) => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      category.name?.toLowerCase().includes(q) ||
+      category.description?.toLowerCase().includes(q)
+    );
+  });
 
   const columns = [
     {
-      title: 'Logo',
-      dataIndex: 'logo',
-      render: (text) => (
-        <Image src={text} alt="Category Logo" style={{ width: 80 }} />
-      ),
-      key: 'logo',
-      width: 90,
-    },
-    {
-      title: 'Tên danh mục',
+      title: 'Danh mục',
       dataIndex: 'name',
       key: 'name',
-      render: (text) => <Text strong>{text}</Text>,
-      sorter: (a, b) => a.name.localeCompare(b.name),
+      width: 240,
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
+      render: (text, record) => (
+        <div className="flex items-center gap-12">
+          <div className="adm-thumb">
+            {record.logo ? (
+              <img src={record.logo} alt={text} />
+            ) : (
+              <LuImage size={16} className="text-[#cbd5e1]" />
+            )}
+          </div>
+          <span className="text-[13.5px] font-medium text-[#111827]">
+            {text}
+          </span>
+        </div>
+      ),
     },
     {
       title: 'Mô tả',
@@ -122,168 +118,192 @@ const CategoryManagement = () => {
       key: 'description',
       render: (text) =>
         text ? (
-          text.length > 100 ? (
-            <Tooltip title={text}>{text.substring(0, 100)}...</Tooltip>
-          ) : (
-            text
-          )
+          <Tooltip title={text.length > 90 ? text : undefined}>
+            <span className="text-[13px] text-[#475569] line-clamp-2">
+              {text}
+            </span>
+          </Tooltip>
         ) : (
-          <Text type="secondary" italic>
-            No description
-          </Text>
+          <span className="text-[13px] text-[#94a3b8]">Chưa có mô tả</span>
         ),
     },
     {
       title: 'Trạng thái',
       dataIndex: 'isActive',
       key: 'isActive',
+      width: 150,
       render: (isActive) => (
-        <Tooltip title={isActive ? 'Hoạt động' : 'Ngưng hoạt động'}>
-          <Badge
-            status={isActive ? 'success' : 'default'}
-            text={isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
-          />
-        </Tooltip>
+        <span className={`adm-pill ${isActive ? 'emerald' : 'slate'}`}>
+          <span className="adm-pill-dot" />
+          {isActive ? 'Hoạt động' : 'Ngưng hoạt động'}
+        </span>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: 120,
+      align: 'center',
+      render: (_, record) => (
+        <div className="inline-flex items-center gap-6">
+          <Button
+            className="adm-btn-row"
+            icon={<LuPencil size={13} />}
+            onClick={() => {
+              setDataInit(record);
+              setOpenModal(true);
+            }}
+          >
+            Sửa
+          </Button>
+          <Tooltip title="Xóa">
+            <Button
+              className="adm-btn-icon is-danger"
+              icon={<LuTrash2 size={15} />}
+              onClick={() => openDeleteConfirm([record._id])}
+            />
+          </Tooltip>
+        </div>
       ),
     },
   ];
 
   const rowSelection = {
     selectedRowKeys,
-    onChange: (selectedKeys, selectedRows) => {
-      setSelectedRowKeys(selectedKeys);
-      setSelectedRows(selectedRows);
-    },
+    onChange: (selectedKeys) => setSelectedRowKeys(selectedKeys),
   };
 
   return (
-    <div className="min-h-screen px-8 py-6 sm:px-12 sm:py-8 lg:px-16 lg:py-10 max-w-7xl mx-auto">
+    <div className="adm-page">
       <Modal
+        className="adm-modal"
         title="Xóa danh mục"
         open={openModalDelete}
         onCancel={() => setOpenModalDelete(false)}
         onOk={handleBulkDelete}
+        confirmLoading={deleting}
         okText="Xóa"
         cancelText="Hủy"
         okButtonProps={{ danger: true }}
-        style={{ top: 20, zIndex: 9999 }}
+        centered
       >
-        <div
-          style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}
-        >
-          <ExclamationCircleOutlined
-            style={{ color: '#ff4d4f', fontSize: 22, marginRight: 8 }}
-          />
-          <span style={{ fontSize: 16, fontWeight: 500 }}>
-            Xác nhận xóa danh mục
-          </span>
-        </div>
-        <div style={{ paddingLeft: 30 }}>
-          <p style={{ margin: 0, color: '#666' }}>
-            Bạn có chắc chắn muốn xóa danh mục đã chọn không? Hành động này
-            không thể hoàn tác.
-          </p>
-        </div>
+        <p className="text-[13.5px] text-[#475569] m-0">
+          Bạn có chắc chắn muốn xóa{' '}
+          <strong className="text-[#111827]">{deleteTargetIds.length}</strong>{' '}
+          danh mục đã chọn? Thao tác này không thể hoàn tác.
+        </p>
       </Modal>
 
-      <div className="mb-12 lg:mb-16">
-        <div className="text-[28px] md:text-[32px] font-semibold text-[#111827]! m-0! leading-tight">
-          Quản lý danh mục
+      <div className="adm-header">
+        <div className="adm-header-left">
+          <h1 className="adm-title">Danh mục sản phẩm</h1>
+          <p className="adm-subtitle">
+            Phân loại nhóm hàng và cấu hình trường thông số kỹ thuật
+          </p>
         </div>
-        <div className="text-[14px] md:text-[16px] text-[#6b7280]! mt-2!">
-          Danh sách và hệ thống phân loại nhóm hàng hóa, sản phẩm
+        <div className="adm-header-actions">
+          <Button
+            className="adm-btn-default"
+            icon={
+              <LuRefreshCw
+                size={15}
+                className={isFetching ? 'animate-spin' : ''}
+              />
+            }
+            onClick={() => refetch()}
+          >
+            Làm mới
+          </Button>
+          <Button
+            type="primary"
+            className="adm-btn-primary"
+            icon={<LuPlus size={16} />}
+            onClick={() => {
+              setDataInit(null);
+              setOpenModal(true);
+            }}
+          >
+            Thêm danh mục
+          </Button>
         </div>
       </div>
 
-      <Card>
-        <Row
-          justify="space-between"
-          align="middle"
-          gutter={[16, 16]}
-          style={{ marginBottom: 16 }}
-        >
-          <Col xs={24} md={10} lg={8}>
+      <div className="adm-panel">
+        <div className="adm-toolbar">
+          <div className="adm-toolbar-left">
             <Input
-              placeholder="Tìm kiếm danh mục..."
-              prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
+              className="adm-search"
+              placeholder="Tìm tên danh mục, mô tả..."
+              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
-              style={{
-                borderRadius: 8,
-                border: `1px solid #CBD5E1`,
-              }}
             />
-          </Col>
+          </div>
+          <div className="adm-toolbar-right">
+            <span className="adm-result-count">
+              Hiển thị <strong>{filteredCategories.length}</strong> /{' '}
+              {categories.length} danh mục
+            </span>
+          </div>
+        </div>
 
-          <Col xs={24} md={14} lg={16}>
-            <Flex
-              gap={8}
-              wrap="wrap"
-              className="justify-start md:justify-end mt-3 md:mt-0"
-            >
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => {
-                  setOpenModal(true);
-                }}
-              >
-                Thêm danh mục
+        {selectedRowKeys.length > 0 && (
+          <div className="adm-bulk-bar">
+            <span>
+              Đã chọn <strong>{selectedRowKeys.length}</strong> danh mục
+            </span>
+            <div className="flex items-center gap-8">
+              <Button size="small" onClick={() => setSelectedRowKeys([])}>
+                Bỏ chọn
               </Button>
-
               <Button
-                type="primary"
-                disabled={selectedRowKeys.length !== 1}
-                icon={<EditOutlined />}
-                onClick={() => {
-                  setDataInit(selectedRows[0]);
-                  setOpenModal(true);
-                }}
-              >
-                Sửa ({selectedRowKeys.length})
-              </Button>
-
-              <Button
+                size="small"
                 danger
-                onClick={() => {
-                  setOpenModalDelete(true);
-                }}
-                disabled={selectedRowKeys.length === 0}
-                icon={<DeleteOutlined />}
+                type="primary"
+                icon={<LuTrash2 size={13} />}
+                onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
-                Xóa ({selectedRowKeys.length})
+                Xóa đã chọn
               </Button>
-            </Flex>
-          </Col>
-        </Row>
+            </div>
+          </div>
+        )}
 
         <Table
-          loading={loading}
+          className="adm-table"
+          loading={isPending || isFetching}
           rowKey={(record) => record._id}
           rowSelection={rowSelection}
           dataSource={filteredCategories}
           columns={columns}
-          bordered
-          size="middle"
           pagination={{
             defaultPageSize: 10,
             showSizeChanger: true,
             pageSizeOptions: ['10', '20', '50'],
-            showTotal: (total) => `Total ${total} categories`,
+            showTotal: (total, range) =>
+              `${range[0]}–${range[1]} trong ${total} danh mục`,
           }}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 760 }}
+          locale={{
+            emptyText: (
+              <Empty
+                description="Không tìm thấy danh mục nào"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
+            ),
+          }}
         />
+      </div>
 
-        <ModalCategory
-          openModal={openModal}
-          setOpenModal={setOpenModal}
-          reloadTable={reloadTable}
-          dataInit={dataInit}
-          setDataInit={setDataInit}
-          visible={openModal}
-        />
-      </Card>
+      <ModalCategory
+        openModal={openModal}
+        setOpenModal={setOpenModal}
+        reloadTable={reloadTable}
+        dataInit={dataInit}
+        setDataInit={setDataInit}
+        visible={openModal}
+      />
     </div>
   );
 };
