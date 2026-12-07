@@ -265,7 +265,7 @@ function Header() {
         </div>
 
         <div className="flex items-center gap-4 sm:gap-15">
-          {localStorage.getItem('access_token') ? (
+          {user || localStorage.getItem('access_token') ? (
             <div className="hidden! lg:block!">
               <UserInformation />
             </div>
@@ -464,20 +464,24 @@ function UsersLayout() {
   }, []);
 
   return (
-    <Layout className="font-inter! relative! flex! flex-col! items-center! overflow-x-hidden!">
+    <Layout className="font-inter! relative! flex! flex-col! items-center! overflow-x-hidden! min-h-screen!">
       <Header />
 
-      {loading ? (
-        <Spin size="large" />
-      ) : (
-        <Layout.Content
-          className="w-5/6! max-lg:w-full! bg-[#f3f4f6]! min-h-screen! flex flex-col items-center rounded-none! sm:rounded-[10px]"
-          style={{ marginTop: headerHeight }}
-        >
-          <Outlet />
-          <ChatBot />
-        </Layout.Content>
-      )}
+      <Layout.Content
+        className="w-5/6! max-lg:w-full! bg-[#f3f4f6]! min-h-screen! flex flex-col items-center rounded-none! sm:rounded-[10px]"
+        style={{ marginTop: headerHeight }}
+      >
+        {loading ? (
+          <div className="w-full min-h-[calc(100vh-80px)] flex items-center justify-center">
+            <Spin size="large" />
+          </div>
+        ) : (
+          <>
+            <Outlet />
+            <ChatBot />
+          </>
+        )}
+      </Layout.Content>
 
       <FooterComponent />
       <style>{`

@@ -32,13 +32,8 @@ function CardProduct({ product = {}, className, loading = false }) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-4 animate-pulse">
-        <div className="w-full h-48 bg-gray-200 rounded-lg mb-4"></div>
-        <div className="h-4 bg-gray-200 rounded mb-2"></div>
-        <div className="h-4 bg-gray-200 rounded mb-4 w-3/4"></div>
-        <div className="h-6 bg-gray-200 rounded mb-2"></div>
-        <div className="h-6 bg-gray-200 rounded mb-4 w-1/2"></div>
-        <div className="h-10 bg-gray-200 rounded"></div>
+      <div className="bg-white rounded-xl h-full min-h-[260px] flex items-center justify-center p-12">
+        <div className="w-[24px] h-[24px] rounded-full border-2 border-gray-200 border-t-[#cb1c22] animate-spin" />
       </div>
     );
   }

@@ -24,34 +24,36 @@ function AppProvider({ children }) {
     contextHolder,
     notificationContextHolder,
   };
+  const fetchAccount = async () => {
+    const accessToken = localStorage.getItem('access_token');
+
+    if (!accessToken) {
+      setUser(null);
+      setPermissions(null);
+      setLoading(false);
+      return null;
+    }
+
+    try {
+      const response = await callFetchAccount();
+
+      if (response.data) {
+        const account = response.data.data;
+        setUser(account);
+        setPermissions(account?.role?.permissions);
+        return account;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error verifying token:', error);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const verifyToken = async () => {
-      const accessToken = localStorage.getItem('access_token');
-
-      if (!accessToken) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const response = await callFetchAccount();
-
-        if (response.data) {
-          setUser(response.data.data);
-          setPermissions(response.data.data.role?.permissions);
-        }
-      } catch (error) {
-        console.error(error);
-        if (error.response.data.statusCode === 401) {
-          return;
-        }
-        console.error('Error verifying token:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    verifyToken();
+    fetchAccount();
   }, []);
 
   const logout = async () => {
@@ -97,6 +99,7 @@ function AppProvider({ children }) {
     setUser,
     setQuery,
     setLoading,
+    fetchAccount,
     setPermissions,
     setLoadingError,
     isAuthenticated,

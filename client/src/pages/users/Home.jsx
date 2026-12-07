@@ -1,4 +1,4 @@
-import { Carousel, Image, Spin, Typography, Flex, Row, Col } from 'antd';
+import { Carousel, Image, Spin, Typography, Row, Col } from 'antd';
 import Products from '@services/products';
 import { useState, useEffect } from 'react';
 import Categories from '@services/categories';
@@ -42,8 +42,6 @@ function Home() {
       setProducts(response.result || []);
     } catch (error) {
       console.error('Error fetching products:', error.message);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -82,35 +80,44 @@ function Home() {
       setFeatureBanners([]);
     }
   };
-  useEffect(() => {
-    const fetchRecommendationsByUser = async () => {
-      if (user) {
-        try {
-          const res = await Recomment.getRecommendationsByUser(user._id);
-          setRecommentProducts(res);
-          setLoading(false);
-        } catch (error) {
-          setLoading(false);
-          console.error('Error fetching recommendations:', error);
-        }
-      } else {
-        const res = await Recomment.getRecommendationsPopular();
-        setRecommentProducts(res);
-
-        setLoading(false);
-      }
-    };
-    fetchRecommendationsByUser();
-  }, [user]);
+  const fetchRecommendations = async (userId) => {
+    try {
+      const res = userId
+        ? await Recomment.getRecommendationsByUser(userId)
+        : await Recomment.getRecommendationsPopular();
+      setRecommentProducts(res || []);
+    } catch (error) {
+      console.error('Error fetching recommendations:', error);
+      setRecommentProducts([]);
+    }
+  };
 
   useEffect(() => {
     document.title = 'Trang chủ';
+    let isMounted = true;
+
     const initializeData = async () => {
-      await Promise.all([fetchCategories(), fetchProducts(), fetchBanners()]);
+      setLoading(true);
+      try {
+        await Promise.all([
+          fetchCategories(),
+          fetchProducts(),
+          fetchBanners(),
+          fetchRecommendations(user?._id),
+        ]);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     };
 
     initializeData();
-  }, []);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user?._id]);
 
   const CustomNextArrow = ({ onClick }) => (
     <button
@@ -145,8 +152,8 @@ function Home() {
   };
   if (loading) {
     return (
-      <div className="w-full h-screen flex justify-center items-center">
-        <Spin size="large" tip="Đang tải..." delay={1000} fullscreen />
+      <div className="w-full min-h-[calc(100vh-80px)] flex items-center justify-center">
+        <Spin size="large" />
       </div>
     );
   }

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 function useLogin(message) {
   const navigate = useNavigate();
-  const { notification } = useAppContext();
+  const { notification, fetchAccount } = useAppContext();
 
   useEffect(() => {
     document.title = 'TechShop | Đăng nhập';
@@ -17,39 +17,37 @@ function useLogin(message) {
 
     try {
       const res = await usersService.login(value);
+      const accessToken = res.data?.data?.access_token;
 
-      if (res.data.data.access_token) {
+      if (accessToken) {
+        localStorage.setItem('access_token', accessToken);
+        const account = await fetchAccount();
+
         message.success({ content: 'Đăng nhập thành công', key: 'login' });
 
-        localStorage.setItem('access_token', res.data.data.access_token);
-        navigate('/');
-        window.location.reload();
-        if (response.data.data.role === 'admin') {
-          message.success('Đăng nhập thành công');
-          navigate('/admin/dashboard');
+        if (account?.role?.name?.toLowerCase() === 'admin') {
+          navigate('/admin/dashboard', { replace: true });
+        } else {
+          navigate('/', { replace: true });
         }
       } else {
         message.error({
-          message: 'Đăng nhập thất bại',
-          content: `Đăng nhập không thành công do sai tài khoản/mật khẩu!!`,
+          content: 'Đăng nhập không thành công do sai tài khoản hoặc mật khẩu!',
           key: 'login',
         });
       }
     } catch (error) {
-      message.destroy();
-      message.error('Đăng nhập thất bại');
+      message.destroy('login');
+      const statusCode = error?.response?.data?.statusCode;
 
-      if (
-        error.response.data.statusCode === 401 ||
-        error.response.data.statusCode === 400
-      ) {
+      if (statusCode === 401 || statusCode === 400) {
         notification.warning({
           message: 'Đăng nhập thất bại',
           description: 'Sai tên đăng nhập hoặc mật khẩu!',
         });
+      } else {
+        message.error('Đăng nhập thất bại, vui lòng thử lại!');
       }
-    } finally {
-      message.destroy();
     }
   }
 
