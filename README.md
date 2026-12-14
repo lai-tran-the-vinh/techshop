@@ -11,9 +11,35 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=flat&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Redis](https://img.shields.io/badge/Redis-ioredis-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
 
-[Trải nghiệm trực tuyến](https://techshop-ctut.netlify.app/) · [Tính năng](#tính-năng-chính) · [Kiến trúc](#kiến-trúc-hệ-thống) · [Cài đặt](#hướng-dẫn-cài-đặt) · [Biến môi trường](#cấu-hình-biến-môi-trường) · [Đóng góp](#đóng-góp)
+[Trải nghiệm trực tuyến](https://techshop-ctut.netlify.app/) · [Giao diện quản trị](#giao-diện-quản-trị) · [Tính năng](#tính-năng-chính) · [Kiến trúc](#kiến-trúc-hệ-thống) · [Cài đặt](#hướng-dẫn-cài-đặt) · [Biến môi trường](#cấu-hình-biến-môi-trường)
 
 </div>
+
+---
+
+## Giao diện quản trị
+
+> Do bản demo trực tuyến không mở tài khoản quản trị công khai, dưới đây là một số màn hình thực tế từ hệ thống **Admin Portal** (sử dụng dữ liệu minh họa).
+
+**Tổng quan (Dashboard)** — Thống kê doanh thu, đơn hàng, lợi nhuận theo kỳ và cơ cấu phương thức thanh toán.
+
+![Tổng quan doanh thu và biểu đồ](./docs/screenshots/admin-dashboard.png)
+
+**Quản lý đơn hàng** — Theo dõi chỉ số đơn theo trạng thái, lọc theo chi nhánh/thời gian, kiểm tra thanh toán và tạo đơn trực tiếp tại quầy (POS).
+
+![Quản lý đơn hàng và tạo đơn tại quầy](./docs/screenshots/admin-orders.png)
+
+**Quản lý người dùng** — Tra cứu, lọc trạng thái và cập nhật thông tin tài khoản khách hàng, nhân viên.
+
+![Quản lý người dùng](./docs/screenshots/admin-users.png)
+
+**Quyền hạn hệ thống (CASL RBAC)** — Danh mục quyền thao tác chi tiết theo từng phân hệ chức năng.
+
+![Quản lý quyền hạn hệ thống](./docs/screenshots/admin-permissions.png)
+
+**Gán vai trò người dùng** — Phân công vai trò và phạm vi chi nhánh phụ trách cho từng tài khoản.
+
+![Gán vai trò và chi nhánh cho người dùng](./docs/screenshots/admin-user-roles.png)
 
 ---
 
@@ -138,6 +164,9 @@ techshop/
 │   │   ├── user/               # Quản lý tài khoản & địa chỉ người dùng
 │   │   └── main.ts             # Điểm khởi chạy ứng dụng NestJS
 │   └── package.json
+│
+├── docs/
+│   └── screenshots/            # Ảnh chụp màn hình giao diện Admin Portal
 │
 └── README.md
 ```
