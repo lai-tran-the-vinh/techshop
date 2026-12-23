@@ -558,7 +558,6 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineUser size={17} />
                   Thông tin cá nhân
                 </span>
               </div>
@@ -615,7 +614,6 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineMapPin size={17} />
                   Địa chỉ ({previewUser.addresses?.length || 0})
                 </span>
               </div>
@@ -696,7 +694,6 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineUser size={17} />
                   Thông tin cơ bản
                 </span>
               </div>
@@ -842,7 +839,6 @@ const UserManagement = () => {
                 <div className="adm-modal-section">
                   <div className="adm-modal-section-title">
                     <span className="adm-modal-section-title-left">
-                      <HiOutlineMapPin size={17} />
                       Địa chỉ ({fields.length})
                     </span>
                     <Button
@@ -1095,7 +1091,6 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineTag size={17} />
                   Phân loại & Trạng thái
                 </span>
               </div>

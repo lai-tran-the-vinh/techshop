@@ -2,8 +2,6 @@ import React from 'react';
 import { Drawer, Button, Typography, Table } from 'antd';
 import {
   HiOutlinePrinter,
-  HiOutlineDocumentText,
-  HiOutlineCube,
   HiOutlineClipboardDocument,
   HiOutlineCheck,
 } from 'react-icons/hi2';
@@ -478,7 +476,6 @@ const InboundDetailDrawer = ({
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineDocumentText size={17} />
                 Thông tin phiếu
               </span>
             </div>
@@ -545,7 +542,6 @@ const InboundDetailDrawer = ({
             <div className="adm-modal-section-head">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineCube size={17} />
                   Chi tiết phiên bản ({selectedInboundDetail.variants?.length || 0})
                 </span>
               </div>

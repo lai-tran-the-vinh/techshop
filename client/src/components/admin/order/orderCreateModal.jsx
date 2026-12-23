@@ -2,12 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
 import {
-  HiOutlineShoppingBag,
   HiOutlinePlus,
   HiOutlineMinus,
   HiOutlineTrash,
-  HiOutlineUser,
-  HiOutlineCube,
   HiOutlinePhoto,
   HiOutlineChevronDown,
   HiOutlineExclamationCircle,
@@ -360,7 +357,6 @@ const CreateOrderModal = ({
         {/* Section 1: Customer & Payment */}
         <div className="aod-section-card">
           <div className="aod-section-title">
-            <HiOutlineUser size={17} style={{ color: '#64748b' }} />
             Thông tin khách hàng & Thanh toán
           </div>
 
@@ -415,7 +411,6 @@ const CreateOrderModal = ({
         {/* Section 2: Product Picker */}
         <div className="aod-section-card">
           <div className="aod-section-title">
-            <HiOutlineCube size={17} style={{ color: '#64748b' }} />
             Chọn sản phẩm trong kho chi nhánh
           </div>
 
@@ -571,7 +566,6 @@ const CreateOrderModal = ({
         <div className="aod-section-card is-flush">
           <div className="aod-section-head">
             <div className="aod-section-title">
-              <HiOutlineShoppingBag size={17} style={{ color: '#64748b' }} />
               Sản phẩm trong đơn ({totalUnits})
             </div>
           </div>

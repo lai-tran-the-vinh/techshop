@@ -4,8 +4,6 @@ import Files from '@/services/files';
 import {
   HiOutlinePlus,
   HiOutlineTrash,
-  HiOutlineSquares2X2,
-  HiOutlineAdjustmentsHorizontal,
   HiOutlineChevronDown,
   HiOutlineEye,
 } from 'react-icons/hi2';
@@ -179,7 +177,6 @@ const ModalCategory = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineSquares2X2 size={17} />
                 Thông tin danh mục
               </span>
             </div>
@@ -250,7 +247,6 @@ const ModalCategory = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineAdjustmentsHorizontal size={17} />
                 Nhóm thông số hiển thị
               </span>
             </div>
@@ -295,7 +291,6 @@ const ModalCategory = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineAdjustmentsHorizontal size={17} />
                 Trường thông số bổ sung ({extraFields.length})
               </span>
               <Button

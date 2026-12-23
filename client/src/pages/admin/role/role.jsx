@@ -462,7 +462,6 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineDocumentText size={17} />
                   Thông tin vai trò
                 </span>
               </div>
@@ -483,7 +482,6 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineShieldCheck size={17} />
                   Danh sách quyền ({selectedRole.permissions?.length || 0})
                 </span>
               </div>
@@ -542,7 +540,6 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineDocumentText size={17} />
                   Thông tin vai trò
                 </span>
               </div>
@@ -577,7 +574,6 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineShieldCheck size={17} />
                   Quyền hạn theo chức năng
                 </span>
               </div>

@@ -628,7 +628,6 @@ const WarehouseInbound = () => {
           <div className="adm-panel h-full">
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">
-                <HiOutlineArchiveBoxArrowDown size={18} style={{ color: '#64748b' }} />
                 Tạo phiếu nhập kho
               </h2>
             </div>
@@ -661,7 +660,6 @@ const WarehouseInbound = () => {
           <div className="adm-panel flex-1">
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">
-                <HiOutlineCube size={17} style={{ color: '#64748b' }} />
                 Danh sách chờ nhập ({inboundItems.length})
               </h2>
             </div>
@@ -731,7 +729,6 @@ const WarehouseInbound = () => {
         <div className="adm-panel">
           <div className="adm-panel-head">
             <h2 className="adm-panel-title">
-              <HiOutlineClock size={17} style={{ color: '#64748b' }} />
               Lịch sử nhập kho
             </h2>
           </div>

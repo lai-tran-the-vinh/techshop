@@ -570,7 +570,6 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineArrowsRightLeft size={17} />
                   Kho xuất & Kho nhập
                 </span>
               </div>
@@ -627,7 +626,6 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineCube size={17} />
                   Thêm sản phẩm vào phiếu
                 </span>
               </div>
@@ -719,7 +717,6 @@ const WarehouseTransferManagement = () => {
               <div className="adm-modal-section-head">
                 <div className="adm-modal-section-title">
                   <span className="adm-modal-section-title-left">
-                    <HiOutlineCube size={17} />
                     Danh sách sản phẩm ({items.length})
                   </span>
                 </div>
@@ -861,7 +858,6 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineDocumentText size={17} />
                   Thông tin phiếu chuyển
                 </span>
               </div>
@@ -936,7 +932,6 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineAdjustmentsHorizontal size={17} />
                   Xử lý trạng thái phiếu
                 </span>
               </div>
@@ -1006,7 +1001,6 @@ const WarehouseTransferManagement = () => {
               <div className="adm-modal-section-head">
                 <div className="adm-modal-section-title">
                   <span className="adm-modal-section-title-left">
-                    <HiOutlineCube size={17} />
                     Danh sách sản phẩm ({viewingTransfer.items?.length || 0})
                   </span>
                 </div>

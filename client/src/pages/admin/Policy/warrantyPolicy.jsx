@@ -364,7 +364,6 @@ const WarrantyPolicyManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineShieldCheck size={17} />
                   Thông tin chính sách
                 </span>
               </div>
@@ -417,7 +416,6 @@ const WarrantyPolicyManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineClock size={17} />
                   Thời hạn & Chi phí
                 </span>
               </div>

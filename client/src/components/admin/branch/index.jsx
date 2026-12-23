@@ -1,11 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Modal, Form, Input, Select, Row, Col, InputNumber } from 'antd';
-import {
-  HiOutlineBuildingStorefront,
-  HiOutlineMapPin,
-  HiOutlineChevronDown,
-} from 'react-icons/hi2';
+import { HiOutlineChevronDown } from 'react-icons/hi2';
 import {
   callCreateBranch,
   callFetchUsers,
@@ -128,7 +124,6 @@ const ModalBranch = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineBuildingStorefront size={17} />
                 Thông tin chi nhánh
               </span>
             </div>
@@ -240,7 +235,6 @@ const ModalBranch = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineMapPin size={17} />
                 Tọa độ bản đồ
               </span>
             </div>

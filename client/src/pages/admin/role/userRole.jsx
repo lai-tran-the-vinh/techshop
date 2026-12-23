@@ -456,7 +456,6 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineShieldCheck size={17} />
                   Thông tin phân quyền
                 </span>
               </div>
@@ -562,7 +561,6 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineShieldCheck size={17} />
                   Chi nhánh & Vai trò
                 </span>
               </div>
@@ -653,7 +651,6 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineUser size={17} />
                   Chọn tài khoản
                 </span>
               </div>
@@ -708,7 +705,6 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineShieldCheck size={17} />
                   Chi nhánh & Vai trò áp dụng
                 </span>
               </div>

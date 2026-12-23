@@ -546,7 +546,6 @@ const PromotionManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineGift size={17} />
                   Thông tin chương trình
                 </span>
               </div>
@@ -663,7 +662,6 @@ const PromotionManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineCreditCard size={17} />
                   Điều kiện & Kích hoạt
                 </span>
               </div>

@@ -733,7 +733,6 @@ const WarehouseOutbound = () => {
           <div className="adm-panel h-full">
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">
-                <HiOutlineArchiveBoxXMark size={18} style={{ color: '#64748b' }} />
                 Tạo phiếu xuất kho
               </h2>
             </div>
@@ -924,7 +923,6 @@ const WarehouseOutbound = () => {
           <div className="adm-panel flex-1">
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">
-                <HiOutlineCube size={17} style={{ color: '#64748b' }} />
                 Danh sách chờ xuất ({outboundItems.length})
               </h2>
             </div>
@@ -989,7 +987,6 @@ const WarehouseOutbound = () => {
         <div className="adm-panel">
           <div className="adm-panel-head">
             <h2 className="adm-panel-title">
-              <HiOutlineClock size={17} style={{ color: '#64748b' }} />
               Lịch sử xuất kho
             </h2>
           </div>

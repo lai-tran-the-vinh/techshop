@@ -337,7 +337,6 @@ const OrderDetailsModal = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-24">
           <div className="aod-section-card">
             <div className="aod-section-title">
-              <HiOutlineDocumentText size={17} style={{ color: '#64748b' }} />
               Thông tin đơn hàng
             </div>
             <div className="aod-info-row">
@@ -387,7 +386,6 @@ const OrderDetailsModal = ({
 
           <div className="aod-section-card">
             <div className="aod-section-title">
-              <HiOutlineUser size={17} style={{ color: '#64748b' }} />
               Khách hàng & Giao nhận
             </div>
             <div className="aod-info-row">
@@ -451,7 +449,6 @@ const OrderDetailsModal = ({
         {/* Status Management */}
         <div className="aod-section-card">
           <div className="aod-section-title">
-            <HiOutlineAdjustmentsHorizontal size={17} style={{ color: '#64748b' }} />
             Xử lý trạng thái đơn hàng
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-14 items-end">
@@ -494,7 +491,6 @@ const OrderDetailsModal = ({
         <div className="aod-section-card is-flush">
           <div className="aod-section-head">
             <div className="aod-section-title">
-              <HiOutlineShoppingBag size={17} style={{ color: '#64748b' }} />
               Sản phẩm đặt hàng ({totalUnits})
             </div>
           </div>

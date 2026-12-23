@@ -1,6 +1,5 @@
 import React from 'react';
 import { Modal } from 'antd';
-import { HiOutlineDocumentText, HiOutlineCube } from 'react-icons/hi2';
 
 const InboundConfirmModal = ({
   inbound,
@@ -38,7 +37,6 @@ const InboundConfirmModal = ({
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineDocumentText size={17} />
                 Thông tin phiếu {inbound ? 'nhập' : 'xuất'}
               </span>
             </div>
@@ -86,7 +84,6 @@ const InboundConfirmModal = ({
             <div className="adm-modal-section-head">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <HiOutlineCube size={17} />
                   Danh sách sản phẩm ({previewData.items.length})
                 </span>
               </div>

@@ -150,7 +150,6 @@ const ModalBanner = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlinePhoto size={17} />
                 Nội dung & Hình ảnh
               </span>
             </div>
@@ -234,7 +233,6 @@ const ModalBanner = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <HiOutlineCalendarDays size={17} />
                 Lịch hiển thị & Trạng thái
               </span>
             </div>
