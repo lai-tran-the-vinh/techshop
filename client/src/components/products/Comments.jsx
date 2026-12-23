@@ -216,8 +216,8 @@ function Comments({
           <h2 className="pd-section-title">Đánh giá & Bình luận</h2>
         </div>
 
-        {/* Rating Summary (flat, no nested gray box) */}
-        <div className="pb-[22px] border-b border-[#f1f5f9] grid grid-cols-1 md:grid-cols-12 gap-[20px] items-center">
+        {/* Rating Summary */}
+        <div className="rounded-[10px] border border-[#e5e7eb] bg-white px-[20px] py-[18px] grid grid-cols-1 md:grid-cols-12 gap-[20px] items-center">
           {/* Score Overview */}
           <div className="md:col-span-4 md:border-r md:border-[#f1f5f9] md:pr-[24px] flex flex-col items-center text-center gap-[6px]">
             <div className="flex items-baseline gap-[4px]">
@@ -235,7 +235,7 @@ function Comments({
           </div>
 
           {/* Star Breakdown Bars */}
-          <div className="md:col-span-8 md:pl-[12px] flex flex-col gap-[8px] max-w-[460px]">
+          <div className="md:col-span-8 md:pl-[16px] flex flex-col gap-[8px]">
             {[5, 4, 3, 2, 1].map((star) => {
               const count = ratingCounts[star] || 0;
               const percent =
