@@ -218,6 +218,12 @@ const WarehouseInbound = () => {
           return;
         }
 
+        const unitCost = Number(values.cost);
+        if (!Number.isFinite(unitCost) || unitCost <= 0) {
+          message.error('Vui lòng nhập giá vốn lớn hơn 0');
+          return;
+        }
+
         const newItem = {
           id: Date.now(),
           productId: values.productId,
@@ -229,8 +235,8 @@ const WarehouseInbound = () => {
           variantColor: values.variantColor,
           variantColorHex: selectedColor?.colorHex || '#ccc',
           quantity: values.quantity,
-          cost: values.cost || variant.price || 0,
-          total: values.quantity * (values.cost || variant.price || 0),
+          cost: unitCost,
+          total: values.quantity * unitCost,
         };
 
         setInboundItems([...inboundItems, newItem]);
@@ -264,9 +270,12 @@ const WarehouseInbound = () => {
   };
 
   const handleUpdateCost = (id, cost) => {
+    const safeCost = Number(cost) || 0;
     setInboundItems(
       inboundItems.map((item) =>
-        item.id === id ? { ...item, cost, total: item.quantity * cost } : item,
+        item.id === id
+          ? { ...item, cost: safeCost, total: item.quantity * safeCost }
+          : item,
       ),
     );
   };
@@ -278,6 +287,14 @@ const WarehouseInbound = () => {
         if (inboundItems.length === 0) {
           notification.warning({
             message: 'Vui lòng chọn sản phẩm trên danh sách',
+          });
+          return;
+        }
+
+        if (inboundItems.some((item) => !item.cost || item.cost <= 0)) {
+          notification.warning({
+            message: 'Giá vốn chưa hợp lệ',
+            description: 'Tất cả sản phẩm nhập kho phải có giá vốn lớn hơn 0.',
           });
           return;
         }
@@ -420,7 +437,7 @@ const WarehouseInbound = () => {
       width: 150,
       render: (_, record) => (
         <InputNumber
-          min={0}
+          min={1}
           placeholder="Nhập giá vốn"
           value={record.cost}
           onChange={(value) => handleUpdateCost(record.id, value)}

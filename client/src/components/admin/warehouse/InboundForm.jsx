@@ -185,16 +185,27 @@ const InboundForm = ({
           </Form.Item>
         </Col>
         <Col xs={24} sm={10}>
-          <Form.Item name="cost" label="Giá vốn (tùy chọn)">
+          <Form.Item
+            name="cost"
+            label="Giá vốn"
+            rules={[
+              { required: true, message: 'Vui lòng nhập giá vốn' },
+              {
+                type: 'number',
+                min: 1,
+                message: 'Giá vốn phải lớn hơn 0',
+              },
+            ]}
+          >
             <InputNumber
-              placeholder="Để trống dùng giá mặc định"
+              placeholder="Nhập giá vốn"
               formatter={(value) =>
                 `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
               }
               parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
               addonAfter="₫"
               style={{ width: '100%' }}
-              min={0}
+              min={1}
             />
           </Form.Item>
         </Col>

@@ -582,6 +582,8 @@ export class InventoryService {
         }
 
         let latestInventory: InventoryDocument | null = null;
+        const isManualImport =
+          !dto.source || dto.source === TransactionSource.MANUAL;
 
         for (const { variantId, variantColor, quantity, cost } of variants) {
           if (!Number.isInteger(quantity) || quantity <= 0) {
@@ -590,7 +592,24 @@ export class InventoryService {
             );
           }
 
+          if (
+            isManualImport &&
+            (typeof cost !== 'number' || !Number.isFinite(cost) || cost <= 0)
+          ) {
+            throw new BadRequestException('Giá vốn nhập kho phải lớn hơn 0');
+          }
+
+          const hasValidCost =
+            typeof cost === 'number' && Number.isFinite(cost) && cost > 0;
           const variantObjId = this.toObjectId(variantId);
+
+          const existingSetFields: Record<string, any> = {
+            lastRestockedAt: now,
+            lastUpdatedBy: actorInfo,
+          };
+          if (hasValidCost) {
+            existingSetFields['variants.$.cost'] = cost;
+          }
 
           // 1. Thử cộng dồn nguyên tử nếu biến thể đã tồn tại
           latestInventory = await this.inventoryModel.findOneAndUpdate(
@@ -601,10 +620,7 @@ export class InventoryService {
             },
             {
               $inc: { 'variants.$.stock': quantity },
-              $set: {
-                lastRestockedAt: now,
-                lastUpdatedBy: actorInfo,
-              },
+              $set: existingSetFields,
             },
             { new: true },
           );
@@ -623,7 +639,7 @@ export class InventoryService {
                     variantId: new mongoose.Types.ObjectId(variantId),
                     variantColor,
                     stock: quantity,
-                    cost: cost ?? 0,
+                    cost: hasValidCost ? cost : 0,
                   },
                 },
                 $set: {
@@ -645,10 +661,7 @@ export class InventoryService {
               },
               {
                 $inc: { 'variants.$.stock': quantity },
-                $set: {
-                  lastRestockedAt: now,
-                  lastUpdatedBy: actorInfo,
-                },
+                $set: existingSetFields,
               },
               { new: true },
             );
@@ -779,6 +792,18 @@ export class InventoryService {
       }
 
       for (const item of updateTransferDto.items) {
+        const sourceInv = await this.inventoryModel
+          .findOne(
+            {
+              branch: this.toObjectId(updateTransferDto.fromBranchId),
+              product: this.toObjectId(item.productId),
+              'variants.variantId': this.toObjectId(item.variantId),
+            },
+            { 'variants.$': 1 },
+          )
+          .lean();
+        const sourceCost = sourceInv?.variants?.[0]?.cost;
+
         await this.exportStock(
           {
             branchId: updateTransferDto.fromBranchId,
@@ -805,6 +830,7 @@ export class InventoryService {
                 variantId: item.variantId,
                 variantColor: item.variantColor,
                 quantity: item.quantity,
+                ...(sourceCost && sourceCost > 0 ? { cost: sourceCost } : {}),
               },
             ],
           },
