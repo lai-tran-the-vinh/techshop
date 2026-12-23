@@ -385,6 +385,12 @@ export const callUpdateBanners = (value) => {
 export const callDeleteBanners = (id) => {
   return axiosInstance.delete(`/api/v1/banners/${id}`);
 };
+export const callTrackBannerView = (id) => {
+  return axiosInstance.post(`/api/v1/banners/${id}/view`);
+};
+export const callTrackBannerClick = (id) => {
+  return axiosInstance.post(`/api/v1/banners/${id}/click`);
+};
 
 export const callUploadSingleImage = (file) => {
   const formData = new FormData();

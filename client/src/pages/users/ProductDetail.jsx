@@ -39,6 +39,7 @@ import { callFetchBranches, callFetchStats } from '@/services/apis';
 import { formatCurrency } from '@/helpers';
 import CartServices from '@/services/carts';
 import SliderProduct from '@/components/app/ImagesSlider';
+import { BannerSlot } from '@/components/app';
 import Recomment from '@/services/recommend';
 import Inventory from '@/services/inventories';
 import PromotionService from '@/services/promotions';
@@ -495,6 +496,13 @@ function ProductDetailContent({ id }) {
           {product?.name}
         </span>
       </nav>
+
+      {/* Product Detail Top Banner */}
+      <BannerSlot
+        position="PRODUCT_DETAIL_TOP"
+        variant="page-strip"
+        className="mb-[14px] px-[12px] sm:px-0"
+      />
 
       {/* Top Hero: Gallery (Left) | Buy Box with Branch Picker (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-[12px] lg:gap-[16px] items-stretch">
@@ -992,6 +1000,14 @@ function ProductDetailContent({ id }) {
           setComment={setComment}
         />
       </div>
+
+      {/* Product Detail Bottom Banner */}
+      <BannerSlot
+        position="PRODUCT_DETAIL_BOTTOM"
+        variant="page-strip"
+        heading="Ưu đãi dành cho bạn"
+        className="mt-[20px] px-[12px] sm:px-0"
+      />
 
       {/* Flat Sticky Bottom Purchase Bar */}
       <div className="pd-sticky-bar">

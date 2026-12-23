@@ -30,6 +30,7 @@ import { Content } from 'antd/es/layout/layout';
 import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { formatCurrency } from '@/helpers';
 import CardProduct from '@/components/products/Card';
+import { BannerSlot } from '@/components/app';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import { getPageState, savePageState } from '@/utils/pageState';
@@ -305,6 +306,12 @@ function SearchProductResultContent({ query }) {
                   </div>
                 </Space>
               </Card>
+              <BannerSlot
+                position="SIDEBAR_BANNER"
+                variant="sidebar"
+                maxItems={2}
+                className="mt-[12px]"
+              />
             </Col>
 
             <Col xs={24} md={24} lg={24} xl={18}>

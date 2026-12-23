@@ -24,6 +24,7 @@ import Products from '@/services/products';
 import BranchService from '@services/branches';
 import Address from '@/services/address';
 import MapPickerModal from '@/components/app/MapPickerModal';
+import { BannerSlot } from '@/components/app';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
@@ -293,7 +294,13 @@ function Order() {
   }
 
   return (
-    <Flex gap={12} className="w-full! py-20! flex-col! lg:flex-row!">
+    <div className="w-full py-20">
+      <BannerSlot
+        position="CHECKOUT_PAGE"
+        variant="compact"
+        className="mb-[14px] px-[12px] lg:px-0 print:hidden"
+      />
+      <Flex gap={12} className="w-full! flex-col! lg:flex-row!">
       <Flex vertical gap={12} className="print:hidden! w-full! lg:w-[60%]!">
         {/* Card 1: Sản phẩm */}
         <Card className="w-full! rounded-none! lg:rounded-md! border-none!">
@@ -738,7 +745,8 @@ function Order() {
           onLocationSelect={handleLocationSelect}
         />
       )}
-    </Flex>
+      </Flex>
+    </div>
   );
 }
 

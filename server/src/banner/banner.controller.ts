@@ -37,7 +37,19 @@ export class BannerController {
   @Get(':id')
   @Public()
   findOne(@Param('id') id: string) {
-    return this.bannerService.findOne(+id);
+    return this.bannerService.findOne(id);
+  }
+
+  @Post(':id/view')
+  @Public()
+  trackView(@Param('id') id: string) {
+    return this.bannerService.incrementViews(id);
+  }
+
+  @Post(':id/click')
+  @Public()
+  trackClick(@Param('id') id: string) {
+    return this.bannerService.incrementClicks(id);
   }
 
   @Patch(':id')

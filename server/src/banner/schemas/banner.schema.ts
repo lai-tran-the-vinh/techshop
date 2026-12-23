@@ -6,6 +6,8 @@ export type BannerDocument = HydratedDocument<Banner>;
 export class Banner {
   @Prop()
   title: string;
+  @Prop({ default: '' })
+  sectionTitle: string;
   @Prop()
   description: string;
   @Prop()
@@ -18,13 +20,19 @@ export class Banner {
   })
   position: string;
 
-  @Prop()
+  @Prop({ default: true })
+  showOverlay: boolean;
+
+  @Prop({ default: true })
   isActive: boolean;
 
-  @Prop()
+  @Prop({ default: 0 })
+  priority: number;
+
+  @Prop({ default: 0 })
   clicks: number;
 
-  @Prop()
+  @Prop({ default: 0 })
   views: number;
 
   @Prop()

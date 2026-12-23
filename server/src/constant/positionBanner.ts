@@ -2,6 +2,7 @@ export enum BannerPosition {
   HOME_MAIN = 'HOME_MAIN', // Banner lớn ở đầu trang chủ (slider)
   HOME_PROMO = 'HOME_PROMO', // Banner khuyến mãi nhỏ
   HOME_FEATURE = 'HOME_FEATURE', // Banner giới thiệu tính năng nổi bật
+  HORIZONTAL_BANNER = 'HORIZONTAL_BANNER', // Banner ngang trang chủ
 
   CATEGORY_TOP = 'CATEGORY_TOP', // Banner đầu trang danh mục
   CATEGORY_SIDEBAR = 'CATEGORY_SIDEBAR', // Banner bên cạnh trang danh mục

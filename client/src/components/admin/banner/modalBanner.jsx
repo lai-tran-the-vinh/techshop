@@ -13,7 +13,6 @@ import {
 } from 'antd';
 import {
   HiOutlinePlus,
-  HiOutlinePhoto,
   HiOutlineCalendarDays,
   HiOutlineChevronDown,
   HiOutlineEye,
@@ -31,6 +30,7 @@ const { Option } = Select;
 const ModalBanner = (props) => {
   const { openModal, reloadTable, dataInit, setDataInit, setOpenModal } = props;
   const [form] = Form.useForm();
+  const selectedPosition = Form.useWatch('position', form);
   const [submitting, setSubmitting] = useState(false);
   const [image, setImage] = useState([]);
   const { message } = useAppContext();
@@ -39,6 +39,7 @@ const ModalBanner = (props) => {
     if (dataInit?._id) {
       form.setFieldsValue({
         ...dataInit,
+        showOverlay: dataInit.showOverlay ?? true,
         startDate: dataInit.startDate ? dayjs(dataInit.startDate) : undefined,
         endDate: dataInit.endDate ? dayjs(dataInit.endDate) : undefined,
       });
@@ -142,6 +143,7 @@ const ModalBanner = (props) => {
         onFinish={handleSubmit}
         initialValues={{
           isActive: true,
+          showOverlay: true,
           priority: 1,
           position: BannerPosition.HOME_MAIN,
         }}
@@ -186,6 +188,33 @@ const ModalBanner = (props) => {
               </Col>
             </Row>
 
+            <Row gutter={14} align="middle">
+              <Col
+                xs={24}
+                sm={
+                  selectedPosition === BannerPosition.HOME_FEATURE ? 16 : 24
+                }
+              >
+                <Form.Item
+                  name="sectionTitle"
+                  label="Tiêu đề khu vực (hiển thị phía trên banner)"
+                >
+                  <Input placeholder="VD: Ưu đãi nổi bật, Sắm Tết sớm giảm thêm đến 10%" />
+                </Form.Item>
+              </Col>
+              {selectedPosition === BannerPosition.HOME_FEATURE && (
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    name="showOverlay"
+                    label="Hiển thị chữ trên ảnh"
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="Hiện" unCheckedChildren="Ẩn" />
+                  </Form.Item>
+                </Col>
+              )}
+            </Row>
+
             <Form.Item name="description" label="Mô tả">
               <TextArea rows={2} placeholder="Mô tả ngắn nội dung banner" />
             </Form.Item>
@@ -195,10 +224,26 @@ const ModalBanner = (props) => {
               label="Đường dẫn khi nhấn vào"
               rules={[
                 { required: true, message: 'Vui lòng nhập đường dẫn' },
-                { type: 'url', message: 'Vui lòng nhập URL hợp lệ' },
+                {
+                  validator: (_, value) => {
+                    if (!value || !value.trim()) return Promise.resolve();
+                    const trimmed = value.trim();
+                    if (
+                      trimmed.startsWith('/') ||
+                      /^https?:\/\/.+/i.test(trimmed)
+                    ) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(
+                      new Error(
+                        'Nhập đường dẫn nội bộ (bắt đầu bằng /) hoặc URL https://...',
+                      ),
+                    );
+                  },
+                },
               ]}
             >
-              <Input placeholder="https://example.com/uu-dai" />
+              <Input placeholder="VD: /product/all/... hoặc https://example.com/uu-dai" />
             </Form.Item>
 
             <Form.Item

@@ -1,22 +1,20 @@
 import { Carousel, Image, Spin, Typography, Row, Col } from 'antd';
 import Products from '@services/products';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Categories from '@services/categories';
 import { PreviewListProducts } from '@components/products';
+import BannerSlot, {
+  navigateFromBanner,
+  trackBannerViewOnce,
+} from '@/components/app/BannerSlot';
 
 import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi2';
 import { useNavigate } from 'react-router-dom';
-import { callFetchBanners } from '@/services/apis';
 import { useAppContext } from '@/contexts';
 import Recomment from '@/services/recommend';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
-
-const EMPTY_BANNERS = {
-  mainBanners: [],
-  promoBanners: [],
-  featureBanners: [],
-};
+import { useAllActiveBanners } from '@/hooks/useBanners';
 
 function Home() {
   const { user } = useAppContext();
@@ -38,32 +36,17 @@ function Home() {
     staleTime: STALE_TIME.PRODUCTS,
   });
 
-  const { data: bannersData = EMPTY_BANNERS, isPending: isBannersPending } =
-    useQuery({
-      queryKey: queryKeys.homeBanners,
-      queryFn: async () => {
-        const response = await callFetchBanners();
-        const allBanners = response?.data?.data || [];
+  const { banners: activeBanners, isPending: isBannersPending } =
+    useAllActiveBanners();
 
-        const now = new Date();
-        const validBanners = allBanners.filter((banner) => {
-          const start = new Date(banner.startDate);
-          const end = new Date(banner.endDate);
-          return (
-            banner.isActive && !banner.isDeleted && now >= start && now <= end
-          );
-        });
+  const mainBanners = useMemo(
+    () => activeBanners.filter((b) => b.position === 'HOME_MAIN'),
+    [activeBanners],
+  );
 
-        return {
-          mainBanners: validBanners.filter((b) => b.position === 'HOME_MAIN'),
-          promoBanners: validBanners.filter((b) => b.position === 'HOME_PROMO'),
-          featureBanners: validBanners.filter(
-            (b) => b.position === 'HOME_FEATURE',
-          ),
-        };
-      },
-      staleTime: STALE_TIME.CATALOG,
-    });
+  useEffect(() => {
+    mainBanners.forEach((b) => trackBannerViewOnce(b._id));
+  }, [mainBanners]);
 
   const { data: recommentProducts = [], isPending: isRecommendPending } =
     useQuery({
@@ -77,7 +60,6 @@ function Home() {
       staleTime: STALE_TIME.PRODUCTS,
     });
 
-  const { mainBanners, promoBanners } = bannersData;
   const loading =
     isCategoriesPending ||
     isProductsPending ||
@@ -115,12 +97,7 @@ function Home() {
   );
 
   const handleBannerClick = (banner) => {
-    if (!banner.linkTo) return;
-    if (banner.linkTo.startsWith('/')) {
-      navigate(banner.linkTo);
-    } else {
-      window.location.href = banner.linkTo;
-    }
+    navigateFromBanner(banner, navigate);
   };
   if (loading) {
     return (
@@ -132,70 +109,42 @@ function Home() {
 
   return (
     <div className="w-full min-h-screen px-4 sm:px-8 lg:px-0">
-      <section className="w-full my-15">
-        <Row gutter={[10]} className="w-full! h-full! mx-auto!">
-          <Col
-            xs={24}
-            md={24}
-            lg={promoBanners?.length > 0 ? 18 : 24}
-            xl={promoBanners?.length > 0 ? 19 : 24}
+      {mainBanners.length > 0 && (
+        <section className="w-full my-[14px]">
+          <div
+            className="banner-slot-carousel relative"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
           >
-            <div
-              className="relative rounded-lg overflow-hidden"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
+            <Carousel
+              arrows
+              autoplay={{ dotDuration: true }}
+              autoplaySpeed={5000}
+              infinite
+              slidesToShow={1}
+              dots
+              nextArrow={<CustomNextArrow />}
+              prevArrow={<CustomPrevArrow />}
+              dotPosition="bottom"
             >
-              <Carousel
-                arrows
-                autoplay={{ dotDuration: true }}
-                autoplaySpeed={5000}
-                infinite
-                slidesToShow={1}
-                dots
-                nextArrow={<CustomNextArrow />}
-                prevArrow={<CustomPrevArrow />}
-                dotPosition="bottom"
-              >
-                {mainBanners.map((banner, index) => (
-                  <div
-                    key={index}
-                    className="relative h-[180px] sm:h-[300px] md:h-[400px] lg:h-[500px] xl:h-[600px]   cursor-pointer"
-                    onClick={() => handleBannerClick(banner)}
-                  >
-                    <img
-                      src={banner.imageUrl}
-                      alt={`Banner ${index}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
-              </Carousel>
-            </div>
-          </Col>
+              {mainBanners.map((banner, index) => (
+                <div
+                  key={banner._id || index}
+                  className="relative h-[200px] sm:h-[320px] md:h-[400px] lg:h-[480px] cursor-pointer"
+                  onClick={() => handleBannerClick(banner)}
+                >
+                  <img
+                    src={banner.imageUrl}
+                    alt={banner.title || `Banner ${index}`}
+                    className="w-full h-full object-cover block"
+                  />
+                </div>
+              ))}
+            </Carousel>
+          </div>
+        </section>
+      )}
 
-          {promoBanners?.length > 0 && (
-            <Col xs={0} md={0} lg={6} xl={5} className="p-0! ">
-              <div className="flex flex-col h-full gap-6">
-                {promoBanners.slice(0, 3).map((banner, index) => (
-                  <div
-                    key={index}
-                    className="h-1/3 cursor-pointer "
-                    onClick={() => handleBannerClick(banner)}
-                  >
-                    <div className="relative h-full w-full rounded-xl overflow-hidden">
-                      <img
-                        src={banner.imageUrl}
-                        alt={banner.title}
-                        className="w-full! h-full! object-cover! cursor-pointer"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Col>
-          )}
-        </Row>
-      </section>
       {!loading && recommentProducts.length > 0 && (
         <>
           <PreviewListProducts
@@ -254,27 +203,60 @@ function Home() {
           </Row>
         </div>
       </section>
-      <section className="w-full pb-12">
-        <div className=" mx-auto space-y-12">
-          {categories?.map((category) => {
-            const filteredProducts = products.filter(
-              (product) =>
-                product.category?.name === category.name &&
-                product.isActive === true,
-            );
 
-            if (filteredProducts.length === 0) return null;
-            return (
-              <PreviewListProducts
-                key={category._id}
-                loading={false}
-                category={category}
-                products={filteredProducts}
-                title={category.name}
-                className="mt-4 sm:mt-8"
-              />
-            );
-          })}
+      <BannerSlot
+        position="HOME_FEATURE"
+        variant="feature"
+        heading="Ưu đãi nổi bật"
+        maxItems={3}
+        className="mt-[20px] mb-[8px]"
+      />
+
+      <section className="w-full pb-12">
+        <div className="mx-auto space-y-12">
+          {(() => {
+            const visibleSections = (categories || [])
+              .map((category) => ({
+                category,
+                filteredProducts: products.filter(
+                  (product) =>
+                    product.category?.name === category.name &&
+                    product.isActive === true,
+                ),
+              }))
+              .filter((section) => section.filteredProducts.length > 0);
+
+            if (visibleSections.length === 0) {
+              return (
+                <BannerSlot
+                  position="HORIZONTAL_BANNER"
+                  variant="horizontal"
+                  heading="Chương trình khuyến mãi"
+                  className="mt-[20px]"
+                />
+              );
+            }
+
+            return visibleSections.map(({ category, filteredProducts }, idx) => (
+              <div key={category._id}>
+                <PreviewListProducts
+                  loading={false}
+                  category={category}
+                  products={filteredProducts}
+                  title={category.name}
+                  className="mt-4 sm:mt-8"
+                />
+                {idx === 0 && (
+                  <BannerSlot
+                    position="HORIZONTAL_BANNER"
+                    variant="horizontal"
+                    heading="Chương trình khuyến mãi"
+                    className="mt-[20px]"
+                  />
+                )}
+              </div>
+            ));
+          })()}
         </div>
       </section>
     </div>

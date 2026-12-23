@@ -16,11 +16,23 @@ export class BannerService {
   }
 
   findAll() {
-    return this.bannerModel.find().sort({ createdAt: -1 }).exec();
+    return this.bannerModel.find().sort({ priority: -1, createdAt: -1 }).exec();
   }
 
-  findOne(id: number) {
+  findOne(id: string) {
     return this.bannerModel.findById(id).exec();
+  }
+
+  incrementViews(id: string) {
+    return this.bannerModel
+      .updateOne({ _id: id }, { $inc: { views: 1 } })
+      .exec();
+  }
+
+  incrementClicks(id: string) {
+    return this.bannerModel
+      .updateOne({ _id: id }, { $inc: { clicks: 1 } })
+      .exec();
   }
 
   update(id: string, updateBannerDto: UpdateBannerDto) {

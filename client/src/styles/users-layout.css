@@ -320,3 +320,86 @@
 .product-card:hover .product-card-title {
   color: #cb1c22 !important;
 }
+
+/* Storefront Banner Slots — crisp rounded frames immune to antd/dist/reset.css */
+.banner-slot-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease !important;
+}
+
+.banner-slot-card:hover {
+  border-color: #cbd5e1 !important;
+}
+
+.banner-slot-card.is-sidebar {
+  border-radius: 10px !important;
+}
+
+.banner-slot-card.is-inside-carousel {
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.banner-slot-carousel {
+  width: 100%;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+}
+
+/* FPT Shop-style tall editorial feature banner cards */
+.banner-feature-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease !important;
+}
+
+.banner-feature-card:hover {
+  border-color: #cbd5e1 !important;
+}
+
+.banner-feature-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.78) 32%,
+    rgba(255, 255, 255, 0.12) 64%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.banner-feature-cta {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #cb1c22;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 0.15s ease;
+}
+
+.banner-feature-card:hover .banner-feature-cta {
+  color: #991b1b;
+}

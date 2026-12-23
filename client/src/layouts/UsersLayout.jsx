@@ -1,4 +1,4 @@
-import { SearchBox, UserAvatar } from '@/components/app';
+import { BannerSlot, SearchBox, UserAvatar } from '@/components/app';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '@contexts';
 import { ChatBot } from '@components/users';
@@ -436,6 +436,13 @@ function Header() {
           className="mx-10! bg-white! rounded-[12px]! border-gray-200/80!"
           items={drawerBranchItems}
         />
+
+        <BannerSlot
+          position="SIDEBAR_BANNER"
+          variant="sidebar"
+          maxItems={1}
+          className="mx-10 mt-10 mb-12"
+        />
       </Drawer>
     </Layout.Header>
   );
@@ -472,6 +479,12 @@ function UsersLayout() {
         ) : (
           <>
             <Outlet />
+            <BannerSlot
+              position="FOOTER_BANNER"
+              variant="footer"
+              heading="Ưu đãi tại TechShop"
+              className="mt-[20px] mb-[6px] px-[12px] sm:px-0 print:hidden"
+            />
             <ChatBot />
           </>
         )}

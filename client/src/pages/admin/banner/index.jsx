@@ -16,7 +16,6 @@ import dayjs from 'dayjs';
 
 export const BannerPosition = {
   HOME_MAIN: 'HOME_MAIN',
-  HOME_PROMO: 'HOME_PROMO',
   HOME_FEATURE: 'HOME_FEATURE',
   HORIZONTAL_BANNER: 'HORIZONTAL_BANNER',
   CATEGORY_TOP: 'CATEGORY_TOP',
@@ -31,7 +30,6 @@ export const BannerPosition = {
 
 export const BannerPositionLabels = {
   [BannerPosition.HOME_MAIN]: 'Trang chủ - Banner chính (1200 x 600px)',
-  [BannerPosition.HOME_PROMO]: 'Trang chủ - Khuyến mãi (600 x 400px)',
   [BannerPosition.HOME_FEATURE]: 'Trang chủ - Nổi bật',
   [BannerPosition.HORIZONTAL_BANNER]: 'Trang chủ - Banner ngang (1200 x 300px)',
   [BannerPosition.CATEGORY_TOP]: 'Danh mục - Đầu trang',
@@ -145,6 +143,11 @@ const BannerManagement = () => {
           <div className="text-[13.5px] font-medium text-[#111827] truncate">
             {text}
           </div>
+          {record.sectionTitle && (
+            <div className="text-[12px] text-[#cb1c22] truncate mt-2">
+              Mục: {record.sectionTitle}
+            </div>
+          )}
           {record.description && (
             <div className="text-[12px] text-[#64748b] truncate mt-2">
               {record.description}
@@ -218,7 +221,7 @@ const BannerManagement = () => {
           <div>
             Xem:{' '}
             <strong className="text-[#111827]">
-              {record.impressions || 0}
+              {record.views ?? record.impressions ?? 0}
             </strong>
           </div>
         </div>

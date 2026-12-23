@@ -9,6 +9,7 @@ import {
   HiOutlineXMark,
 } from 'react-icons/hi2';
 import CardProduct from './Card';
+import { BannerSlot } from '@/components/app';
 import '@styles/category-list.css';
 
 const PRICE_RANGES = [
@@ -557,6 +558,13 @@ function ListProducts(properties) {
         </span>
       </nav>
 
+      {/* Category Top Banner */}
+      <BannerSlot
+        position="CATEGORY_TOP"
+        variant="page-strip"
+        className="mb-[14px] px-[12px] sm:px-0"
+      />
+
       {/* Unified Cohesive Catalog Surface */}
       <div className="cat-shell">
         {/* Top Category Header Band */}
@@ -660,6 +668,18 @@ function ListProducts(properties) {
 
               <div className="cat-sidebar-scroll">
                 {renderFilterSections()}
+                <BannerSlot
+                  position="CATEGORY_SIDEBAR"
+                  variant="sidebar"
+                  maxItems={2}
+                  className="px-[18px] py-[14px] border-t border-[#f1f5f9]"
+                />
+                <BannerSlot
+                  position="SIDEBAR_BANNER"
+                  variant="sidebar"
+                  maxItems={2}
+                  className="px-[18px] py-[14px] border-t border-[#f1f5f9]"
+                />
               </div>
             </div>
           </aside>
