@@ -210,47 +210,32 @@ function Comments({
 
   return (
     <div className={className}>
-      <div className="pd-card p-[16px] sm:p-[22px]">
+      <div className="pd-card p-[18px] sm:p-[24px]">
         {/* Section Title */}
-        <div className="flex flex-wrap items-center justify-between gap-[8px] mb-[16px]">
-          <h2 className="pd-section-title">
-            Đánh giá & Bình luận
-          </h2>
-          {totalComments > 0 && (
-            <span className="text-[13px] text-gray-500">
-              {totalComments} lượt đánh giá
-            </span>
-          )}
+        <div className="mb-[18px]">
+          <h2 className="pd-section-title">Đánh giá & Bình luận</h2>
         </div>
 
-        {/* Rating Summary Strip */}
-        <div className="rounded-[12px] bg-[#fafafa] border border-gray-200/80 p-[16px] sm:p-[20px] grid grid-cols-1 md:grid-cols-12 gap-[18px] items-center">
+        {/* Rating Summary (flat, no nested gray box) */}
+        <div className="pb-[22px] border-b border-[#f1f5f9] grid grid-cols-1 md:grid-cols-12 gap-[20px] items-center">
           {/* Score Overview */}
-          <div className="md:col-span-4 md:border-r md:border-gray-200/80 md:pr-[20px] flex flex-col items-center text-center gap-[6px]">
+          <div className="md:col-span-4 md:border-r md:border-[#f1f5f9] md:pr-[24px] flex flex-col items-center text-center gap-[6px]">
             <div className="flex items-baseline gap-[4px]">
-              <span className="text-[36px] font-bold text-[#111827] leading-none">
+              <span className="text-[38px] font-semibold text-[#111827] tracking-[-0.02em] tabular-nums leading-none">
                 {averageRating.toFixed(1)}
               </span>
-              <span className="text-[15px] text-gray-400 font-medium">/ 5</span>
+              <span className="text-[15px] text-[#9ca3af] font-normal">/ 5</span>
             </div>
 
             <StarRow value={averageRating} size={17} />
 
-            <span className="text-[13px] text-gray-500">
+            <span className="text-[13px] text-[#6b7280] mt-[2px]">
               {totalComments} lượt đánh giá
             </span>
-
-            <button
-              type="button"
-              onClick={() => commentInputRef.current?.focus()}
-              className="pd-btn-primary h-[36px]! px-[18px]! text-[13.5px]! rounded-full! mt-[4px]"
-            >
-              Viết đánh giá
-            </button>
           </div>
 
           {/* Star Breakdown Bars */}
-          <div className="md:col-span-8 flex flex-col gap-[8px]">
+          <div className="md:col-span-8 md:pl-[12px] flex flex-col gap-[8px] max-w-[460px]">
             {[5, 4, 3, 2, 1].map((star) => {
               const count = ratingCounts[star] || 0;
               const percent =
@@ -261,19 +246,19 @@ function Comments({
                   key={star}
                   className="flex items-center gap-[10px] text-[13px]"
                 >
-                  <div className="w-[34px] flex items-center justify-end gap-[4px] shrink-0 text-[#374151] font-medium">
+                  <div className="w-[32px] flex items-center justify-end gap-[4px] shrink-0 text-[#4b5563] tabular-nums">
                     <span>{star}</span>
-                    <IoStar size={13} className="text-[#f59e0b]" />
+                    <IoStar size={12.5} className="text-[#f59e0b]" />
                   </div>
 
-                  <div className="flex-1 h-[7px] rounded-full bg-gray-200 overflow-hidden">
+                  <div className="flex-1 h-[6px] rounded-full bg-[#f3f4f6] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#cb1c22] transition-all duration-300"
+                      className="h-full rounded-full bg-[#f59e0b] transition-all duration-300"
                       style={{ width: `${percent}%` }}
                     />
                   </div>
 
-                  <span className="w-[28px] text-right text-[12.5px] text-gray-500 tabular-nums shrink-0">
+                  <span className="w-[26px] text-right text-[12.5px] text-[#6b7280] tabular-nums shrink-0">
                     {count}
                   </span>
                 </div>
@@ -282,8 +267,8 @@ function Comments({
           </div>
         </div>
 
-        {/* Review Composer */}
-        <div className="mt-[20px] flex items-start gap-[12px]">
+        {/* Review Composer (clean standalone form) */}
+        <div className="py-[20px] border-b border-[#f1f5f9] flex items-start gap-[12px]">
           <UserAvatar
             name={user?.name || 'Khách'}
             src={user?.avatar}
@@ -291,15 +276,14 @@ function Comments({
             className="hidden! sm:inline-flex! mt-[2px]"
           />
 
-          <div className="flex-1 rounded-[12px] border border-gray-200 bg-white overflow-hidden focus-within:border-[#cb1c22] transition-colors">
-            {/* Interactive Rating Header */}
-            <div className="px-[14px] py-[9px] bg-[#fafafa] border-b border-gray-100 flex flex-wrap items-center justify-between gap-x-[10px] gap-y-[6px]">
-              <div className="flex items-center gap-[8px] shrink-0">
-                <span className="text-[13px] font-medium text-[#374151] whitespace-nowrap">
-                  Đánh giá:
+          <div className="flex-1 flex flex-col gap-[10px]">
+            <div className="flex flex-wrap items-center justify-between gap-[8px]">
+              <div className="flex items-center gap-[8px]">
+                <span className="text-[13.5px] text-[#4b5563]">
+                  Đánh giá của bạn:
                 </span>
                 <div
-                  className="inline-flex items-center gap-[2px] shrink-0"
+                  className="inline-flex items-center gap-[2px]"
                   onMouseLeave={() => setHoverRating(0)}
                 >
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -312,23 +296,22 @@ function Comments({
                       className="pd-star-btn"
                     >
                       <IoStar
-                        size={18}
+                        size={19}
                         className={
                           star <= activeRating
                             ? 'text-[#f59e0b]'
-                            : 'text-gray-300'
+                            : 'text-[#e5e7eb]'
                         }
                       />
                     </button>
                   ))}
                 </div>
+                <span className="text-[13px] text-[#6b7280]">
+                  {RATING_LABELS[activeRating]}
+                </span>
               </div>
-              <span className="text-[12.5px] text-gray-500 font-medium whitespace-nowrap">
-                {RATING_LABELS[activeRating]}
-              </span>
             </div>
 
-            {/* Textarea */}
             <textarea
               ref={commentInputRef}
               value={comment}
@@ -336,14 +319,13 @@ function Comments({
               disabled={submitting}
               rows={3}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Chia sẻ trải nghiệm thực tế của bạn về sản phẩm này..."
-              className="w-full px-[14px] py-[12px] text-[14px] text-[#111827] placeholder:text-gray-400 bg-white border-none outline-none resize-none! leading-relaxed block"
+              placeholder="Viết nhận xét về sản phẩm này..."
+              className="w-full rounded-[8px] border border-[#e5e7eb] bg-white px-[14px] py-[11px] text-[14px] text-[#111827] placeholder:text-[#9ca3af] outline-none focus:border-[#9ca3af] transition-colors resize-none! leading-relaxed block"
             />
 
-            {/* Composer Footer */}
-            <div className="px-[14px] py-[9px] border-t border-gray-100 bg-white flex flex-wrap items-center justify-between gap-[10px]">
-              <span className="text-[12px] text-gray-400">
-                {comment.length}/1000 ký tự
+            <div className="flex items-center justify-between gap-[10px]">
+              <span className="text-[12px] text-[#9ca3af] tabular-nums">
+                {comment.length}/1000
               </span>
 
               <div className="flex items-center gap-[8px]">
@@ -361,7 +343,7 @@ function Comments({
                   type="button"
                   disabled={!comment.trim() || submitting}
                   onClick={handleSubmitComment}
-                  className="pd-btn-primary h-[34px]! px-[16px]! text-[13px]! rounded-[8px]!"
+                  className="pd-btn-primary h-[40px]! px-[20px]! text-[14px]!"
                 >
                   {submitting ? 'Đang gửi...' : 'Gửi đánh giá'}
                 </button>
@@ -371,79 +353,70 @@ function Comments({
         </div>
 
         {/* Review List */}
-        <div className="mt-[20px] pt-[6px] border-t border-gray-100">
+        <div>
           {loading && reviews.length === 0 ? (
             <div className="py-[36px] flex justify-center items-center">
               <Spin />
             </div>
           ) : reviews.length === 0 ? (
-            <div className="py-[32px] px-[16px] flex flex-col items-center justify-center text-center gap-[6px]">
-              <IoChatbubbleEllipsesOutline
-                size={26}
-                className="text-gray-400"
-              />
-              <p className="m-0! text-[14px] font-medium text-[#374151]">
-                Chưa có bình luận nào
-              </p>
-              <p className="m-0! text-[13px] text-gray-500">
-                Hãy là người đầu tiên chia sẻ nhận xét về sản phẩm này.
-              </p>
+            <div className="py-[28px] text-center text-[13.5px] text-[#9ca3af]">
+              Chưa có đánh giá nào cho sản phẩm này
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-[#f1f5f9]">
               {reviews.map((review) => {
                 const reviewerName = review.userId?.name || 'Người dùng';
                 return (
                   <div
                     key={review._id}
-                    className="py-[16px] flex items-start gap-[12px]"
+                    className="py-[18px] flex items-start gap-[12px]"
                   >
                     {/* Avatar */}
                     <UserAvatar
                       name={reviewerName}
                       src={review.userId?.avatar}
                       size={36}
-                      className="mt-[1px]"
+                      className="mt-[2px]"
                     />
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-x-[8px] gap-y-[2px]">
-                        <span className="text-[14px] font-semibold text-[#111827] leading-snug">
+                        <span className="text-[14px] font-medium text-[#111827] leading-snug">
                           {reviewerName}
                         </span>
-                        <span className="text-[12px] text-gray-400">
+                        <span className="text-[12.5px] text-[#9ca3af] tabular-nums">
                           {formatReviewTime(review.createdAt)}
                         </span>
                       </div>
 
                       <div className="mt-[4px] flex items-center gap-[6px]">
-                        <StarRow value={review.rating} size={13} />
+                        <StarRow value={review.rating} size={13.5} />
                         {RATING_LABELS[Math.round(review.rating)] && (
-                          <span className="text-[12px] text-gray-500">
+                          <span className="text-[12.5px] text-[#6b7280]">
                             {RATING_LABELS[Math.round(review.rating)]}
                           </span>
                         )}
                       </div>
 
-                      <p className="m-0! mt-[8px]! text-[14px] text-[#374151] leading-relaxed whitespace-pre-line break-words">
+                      <p className="m-0! mt-[8px]! text-[14px] text-[#374151] leading-[1.65] whitespace-pre-line break-words">
                         {review.content}
                       </p>
 
-                      <div className="mt-[6px]">
+                      <div className="mt-[8px]">
                         <button
                           type="button"
                           onClick={() => toggleReplyInput(review._id)}
                           className="pd-reply-trigger"
                         >
-                          <IoChatbubbleOutline size={13.5} />
+                          <IoChatbubbleOutline size={14} />
                           <span>Trả lời</span>
                         </button>
                       </div>
 
-                      {/* Replies Thread */}
+                      {/* Replies Thread (clean left border, no nested card box) */}
                       {review.replies && review.replies.length > 0 && (
-                        <div className="mt-[10px] rounded-[10px] bg-[#f9fafb] border border-gray-100 px-[12px] py-[10px] flex flex-col gap-[10px]">
+                        <div className="mt-[12px] pl-[14px] border-l-2 border-[#f1f5f9] flex flex-col gap-[12px]">
                           {review.replies.map((reply, index) => (
                             <div
                               key={reply._id || index}
@@ -456,10 +429,10 @@ function Comments({
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-x-[8px] gap-y-[2px]">
-                                  <span className="text-[13px] font-semibold text-[#111827]">
+                                  <span className="text-[13.5px] font-medium text-[#111827]">
                                     {reply.userName}
                                   </span>
-                                  <span className="text-[11.5px] text-gray-400">
+                                  <span className="text-[12px] text-[#9ca3af] tabular-nums">
                                     {formatReviewTime(reply.createdAt)}
                                   </span>
                                 </div>
@@ -474,7 +447,7 @@ function Comments({
 
                       {/* Inline Reply Composer */}
                       {showReplyInput[review._id] && (
-                        <div className="mt-[10px] rounded-[10px] border border-gray-200 bg-white overflow-hidden focus-within:border-[#cb1c22] transition-colors">
+                        <div className="mt-[12px] flex flex-col gap-[8px]">
                           <textarea
                             rows={2}
                             placeholder={`Trả lời ${reviewerName}...`}
@@ -491,13 +464,13 @@ function Comments({
                                 handleReply(review._id);
                               }
                             }}
-                            className="w-full px-[12px] py-[10px] text-[13.5px] text-[#111827] placeholder:text-gray-400 bg-white border-none outline-none resize-none! block"
+                            className="w-full rounded-[8px] border border-[#e5e7eb] bg-white px-[12px] py-[9px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] outline-none focus:border-[#9ca3af] transition-colors resize-none! block"
                           />
-                          <div className="px-[12px] py-[8px] border-t border-gray-100 flex items-center justify-end gap-[8px]">
+                          <div className="flex items-center justify-end gap-[8px]">
                             <button
                               type="button"
                               onClick={() => toggleReplyInput(review._id)}
-                              className="pd-btn-cancel h-[30px]! px-[12px]! text-[12.5px]! rounded-[7px]!"
+                              className="pd-btn-cancel h-[36px]! px-[16px]! text-[13.5px]!"
                             >
                               Hủy
                             </button>
@@ -508,7 +481,7 @@ function Comments({
                                 replyLoading[review._id]
                               }
                               onClick={() => handleReply(review._id)}
-                              className="pd-btn-primary h-[30px]! px-[14px]! text-[12.5px]! rounded-[7px]!"
+                              className="pd-btn-primary h-[36px]! px-[18px]! text-[13.5px]!"
                             >
                               {replyLoading[review._id] ? 'Đang gửi...' : 'Gửi'}
                             </button>
@@ -525,7 +498,7 @@ function Comments({
 
         {/* Pagination */}
         {!loading && total > pageSize && (
-          <div className="mt-[16px] pt-[14px] border-t border-gray-100 flex justify-center">
+          <div className="mt-[16px] pt-[14px] border-t border-[#f1f5f9] flex justify-center">
             <Pagination
               current={page}
               pageSize={pageSize}

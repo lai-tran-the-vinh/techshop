@@ -496,12 +496,12 @@ function ProductDetailContent({ id }) {
         </span>
       </nav>
 
-      {/* Top Hero: Gallery + Store Availability (Left) | Buy Box (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-[12px] lg:gap-[16px] items-start">
+      {/* Top Hero: Gallery (Left) | Buy Box with Branch Picker (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-[12px] lg:gap-[16px] items-stretch">
         {/* Left Column */}
-        <div className="lg:col-span-7 flex flex-col gap-[12px] lg:gap-[16px]">
+        <div className="lg:col-span-7 flex flex-col">
           {/* Gallery Card */}
-          <div className="pd-card p-[14px] sm:p-[20px]">
+          <div className="pd-card p-[14px] sm:p-[20px] flex-1 flex flex-col justify-between">
             <SliderProduct images={allImages} />
 
             {/* Subtle Store Guarantees Strip */}
@@ -526,105 +526,11 @@ function ProductDetailContent({ id }) {
               </div>
             </div>
           </div>
-
-          {/* Store Availability Card */}
-          {branchs.length > 0 && (
-            <div className="pd-card p-[16px] sm:p-[22px]">
-              <div className="flex flex-wrap items-center justify-between gap-[8px] mb-[14px]">
-                <div className="flex items-center gap-[8px]">
-                  <IoStorefrontOutline
-                    size={20}
-                    className="text-[#cb1c22] shrink-0"
-                  />
-                  <h2 className="pd-section-title">
-                    Chọn cửa hàng có sẵn
-                  </h2>
-                  {Object.keys(branchStocks).length > 0 && (
-                    <span className="inline-flex items-center text-[12px] font-medium text-gray-500 bg-gray-100 px-[8px] h-[22px] rounded-full leading-none">
-                      {inStockBranchCount}/{branchs.length} còn hàng
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setDrawerAddessVisible(true)}
-                  className="pd-inline-link"
-                >
-                  <IoLocationOutline size={15} />
-                  <span>Chỉ đường cửa hàng</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-                {branchs.map((branch) => {
-                  const inStock = branchStocks[branch._id];
-                  const isSelected = selectBranchs === branch._id;
-                  const isOut = inStock === false;
-
-                  return (
-                    <button
-                      type="button"
-                      key={branch._id}
-                      onClick={() => setSelectBranchs(branch._id)}
-                      className={`pd-option-chip p-[12px] sm:p-[14px] flex flex-col justify-between gap-[6px] ${
-                        isSelected ? 'is-selected' : ''
-                      }`}
-                    >
-                      {isSelected && (
-                        <span className="pd-option-check" aria-hidden="true">
-                          <IoCheckmark size={11} />
-                        </span>
-                      )}
-
-                      <div className="flex items-center justify-between gap-[8px]">
-                        <span
-                          className={`text-[14px] font-semibold leading-snug truncate ${
-                            isOut ? 'text-gray-500' : 'text-[#111827]'
-                          }`}
-                        >
-                          {branch.name}
-                        </span>
-                        <span className="shrink-0">
-                          {inStock === undefined ? (
-                            <span className="pd-status-tag is-checking">
-                              <span className="pd-status-dot" />
-                              <span>Đang tra...</span>
-                            </span>
-                          ) : inStock ? (
-                            <span className="pd-status-tag is-in-stock">
-                              <span className="pd-status-dot" />
-                              <span>Còn hàng</span>
-                            </span>
-                          ) : (
-                            <span className="pd-status-tag is-out-of-stock">
-                              <span className="pd-status-dot" />
-                              <span>Hết hàng</span>
-                            </span>
-                          )}
-                        </span>
-                      </div>
-
-                      <p className="m-0! text-[12.5px] text-gray-500 leading-relaxed line-clamp-2">
-                        {branch.address}
-                      </p>
-
-                      {branch.phone && (
-                        <span className="text-[12px] font-medium text-gray-600">
-                          {branch.phone}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Right Column — Buy Box */}
-        <div className="lg:col-span-5 lg:sticky lg:top-[84px]">
-          <div className="pd-card p-[16px] sm:p-[22px] flex flex-col gap-[16px]">
+        <div className="lg:col-span-5 flex flex-col">
+          <div className="pd-card p-[16px] sm:p-[22px] flex-1 flex flex-col gap-[16px]">
             {/* Title & Rating Meta */}
             <div>
               <h1 className="pd-page-title">
@@ -671,34 +577,28 @@ function ProductDetailContent({ id }) {
             </div>
 
             {/* Price Block */}
-            <div className="rounded-[12px] bg-[#fafafa] border border-gray-200/80 px-[16px] py-[14px]">
-              <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[4px]">
-                <span className="text-[24px] sm:text-[28px] font-bold text-[#cb1c22] leading-none">
+            <div className="py-[14px] border-y border-[#f1f5f9]">
+              <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[6px]">
+                <span className="text-[26px] sm:text-[30px] font-bold text-[#cb1c22] tracking-[-0.02em] tabular-nums leading-none">
                   {formatCurrency(finalPrice)}₫
                 </span>
 
                 {discountPercent > 0 && (
                   <>
-                    <span className="text-[14.5px] text-gray-400 line-through">
+                    <span className="text-[15px] text-[#9ca3af] line-through tabular-nums">
                       {formatCurrency(originalPrice)}₫
                     </span>
-                    <span className="inline-flex items-center px-[8px] py-[2px] rounded-full bg-[#fee2e2] text-[#cb1c22] text-[12px] font-semibold">
+                    <span className="inline-flex items-center px-[6px] py-[2px] rounded-[4px] bg-[#fef2f2] text-[#cb1c22] text-[12px] font-semibold tabular-nums">
                       -{discountPercent}%
                     </span>
                   </>
                 )}
               </div>
 
-              {discountPercent > 0 && savedAmount > 0 && (
-                <div className="mt-[6px] text-[12.5px] font-medium text-[#059669]">
-                  Tiết kiệm {formatCurrency(savedAmount)}₫
-                </div>
-              )}
-
               {selectedWarrantyObj && selectedWarrantyObj.price > 0 && (
-                <div className="mt-[6px] pt-[6px] border-t border-gray-200/70 text-[12.5px] text-gray-600 flex items-center justify-between">
+                <div className="mt-[10px] pt-[10px] border-t border-[#f1f5f9] text-[13px] text-[#4b5563] flex items-center justify-between">
                   <span>{selectedWarrantyObj.name}</span>
-                  <span className="font-semibold text-[#111827]">
+                  <span className="font-semibold text-[#111827] tabular-nums">
                     +{formatCurrency(selectedWarrantyObj.price)}₫
                   </span>
                 </div>
@@ -708,17 +608,17 @@ function ProductDetailContent({ id }) {
             {/* Memory Selector */}
             {uniqueMemoryVariants.length > 0 && (
               <div>
-                <div className="text-[13.5px] font-semibold text-[#374151] mb-[10px]">
-                  Phiên bản bộ nhớ
+                <div className="text-[13px] font-medium text-[#6b7280] mb-[8px]">
+                  Phiên bản
                 </div>
-                <div className="flex flex-wrap gap-[10px]">
+                <div className="flex flex-wrap gap-[8px]">
                   {uniqueMemoryVariants.map((variant, index) => {
                     const isSelected =
                       selectedMemory?.ram === variant.memory?.ram &&
                       selectedMemory?.storage === variant.memory?.storage;
                     const label =
                       variant.memory?.storage && variant.memory?.ram
-                        ? `${variant.memory.storage} - ${variant.memory.ram}`
+                        ? `${variant.memory.storage} · ${variant.memory.ram}`
                         : variant.memory?.storage ||
                           variant.memory?.ram ||
                           'Tiêu chuẩn';
@@ -731,24 +631,13 @@ function ProductDetailContent({ id }) {
                           setSelectedMemory(variant.memory);
                           setSelectedColor(variant.color?.[0]?.colorName || '');
                         }}
-                        className={`pd-option-chip px-[14px] h-[40px] flex items-center justify-center text-[13.5px] font-medium ${
-                          isSelected ? 'is-selected' : ''
+                        className={`pd-option-chip px-[14px] h-[38px] inline-flex items-center justify-center text-[13.5px] ${
+                          isSelected
+                            ? 'is-selected font-semibold text-[#cb1c22]!'
+                            : 'font-medium text-[#374151]'
                         }`}
                       >
-                        {isSelected && (
-                          <span className="pd-option-check" aria-hidden="true">
-                            <IoCheckmark size={11} />
-                          </span>
-                        )}
-                        <span
-                          className={
-                            isSelected
-                              ? 'text-[#111827] font-semibold'
-                              : 'text-[#374151] font-medium'
-                          }
-                        >
-                          {label}
-                        </span>
+                        {label}
                       </button>
                     );
                   })}
@@ -759,14 +648,20 @@ function ProductDetailContent({ id }) {
             {/* Color Selector */}
             {selectedVariant?.color?.length > 0 && (
               <div>
-                <div className="text-[13.5px] text-[#374151] mb-[10px]">
-                  <span className="font-semibold">Màu sắc:</span>{' '}
+                <div className="text-[13px] text-[#6b7280] mb-[8px]">
+                  <span>Màu sắc:</span>{' '}
                   <span className="text-[#111827] font-medium">
                     {selectedColor || 'Chưa chọn'}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-[10px]">
+                <div
+                  className={
+                    selectedVariant.color.length > 1
+                      ? 'grid grid-cols-2 gap-[8px]'
+                      : 'flex flex-wrap gap-[8px]'
+                  }
+                >
                   {selectedVariant.color.map((color, index) => {
                     const isSelected = selectedColor === color.colorName;
                     return (
@@ -774,32 +669,30 @@ function ProductDetailContent({ id }) {
                         type="button"
                         key={`color-${index}`}
                         onClick={() => setSelectedColor(color.colorName)}
-                        className={`pd-option-chip p-[8px] flex items-center gap-[10px] ${
+                        className={`pd-option-chip px-[10px] py-[8px] flex items-center gap-[10px] min-w-[168px] ${
                           isSelected ? 'is-selected' : ''
                         }`}
                       >
-                        {isSelected && (
-                          <span className="pd-option-check" aria-hidden="true">
-                            <IoCheckmark size={11} />
-                          </span>
+                        {color.images?.[0] ? (
+                          <img
+                            src={color.images[0]}
+                            alt={color.colorName}
+                            className="w-[34px] h-[34px] object-contain shrink-0"
+                          />
+                        ) : (
+                          <span
+                            className="w-[22px] h-[22px] rounded-full border border-black/15 shrink-0"
+                            style={{
+                              backgroundColor: color.colorHex || '#e5e7eb',
+                            }}
+                          />
                         )}
 
-                        <div className="w-[42px] h-[42px] rounded-[6px] bg-white border border-gray-100 p-[2px] flex items-center justify-center shrink-0 overflow-hidden">
-                          <img
-                            src={
-                              color.images?.[0] ||
-                              'https://dummyimage.com/100x100/f3f4f6/9ca3af&text=No+Image'
-                            }
-                            alt={color.colorName}
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-
                         <div className="min-w-0 flex-1">
-                          <div className="text-[13px] font-semibold text-[#111827] truncate leading-snug">
+                          <div className="text-[13px] font-medium text-[#111827] truncate leading-snug">
                             {color.colorName}
                           </div>
-                          <div className="text-[12px] text-gray-500 mt-[2px]">
+                          <div className="text-[12px] text-[#6b7280] tabular-nums mt-[1px]">
                             {formatCurrency(finalPrice)}₫
                           </div>
                         </div>
@@ -813,21 +706,25 @@ function ProductDetailContent({ id }) {
             {/* Extended Warranty (only when paid options exist) */}
             {paidWarranties.length > 0 && (
               <div>
-                <div className="text-[13.5px] font-semibold text-[#374151] mb-[8px]">
-                  Bảo hành mở rộng (Tùy chọn)
+                <div className="text-[13px] font-medium text-[#6b7280] mb-[8px]">
+                  Bảo hành mở rộng
                 </div>
                 <div className="flex flex-col gap-[8px]">
                   <button
                     type="button"
                     onClick={() => setSelectedWarranty(null)}
-                    className={`pd-option-chip px-[12px] py-[10px] flex items-center justify-between text-[13px] ${
+                    className={`pd-option-chip px-[12px] py-[10px] flex items-center justify-between gap-[10px] text-[13px] ${
                       selectedWarranty === null ? 'is-selected' : ''
                     }`}
                   >
-                    <span className="font-medium text-[#111827]">
-                      Bảo hành tiêu chuẩn (Mặc định)
+                    <span className="inline-flex items-center gap-[8px] font-medium text-[#111827]">
+                      <span
+                        className={`pd-radio ${selectedWarranty === null ? 'is-checked' : ''}`}
+                        aria-hidden="true"
+                      />
+                      Bảo hành tiêu chuẩn
                     </span>
-                    <span className="text-[12px] text-gray-500">Miễn phí</span>
+                    <span className="text-[12px] text-[#6b7280]">Miễn phí</span>
                   </button>
 
                   {paidWarranties.map((warranty) => {
@@ -837,21 +734,103 @@ function ProductDetailContent({ id }) {
                         type="button"
                         key={warranty._id}
                         onClick={() => setSelectedWarranty(warranty._id)}
-                        className={`pd-option-chip px-[12px] py-[10px] flex items-center justify-between gap-[8px] text-[13px] ${
+                        className={`pd-option-chip px-[12px] py-[10px] flex items-center justify-between gap-[10px] text-[13px] ${
                           isSelected ? 'is-selected' : ''
                         }`}
                       >
-                        {isSelected && (
-                          <span className="pd-option-check" aria-hidden="true">
-                            <IoCheckmark size={11} />
-                          </span>
-                        )}
-                        <span className="font-medium text-[#111827] pr-[8px]">
+                        <span className="inline-flex items-center gap-[8px] font-medium text-[#111827]">
+                          <span
+                            className={`pd-radio ${isSelected ? 'is-checked' : ''}`}
+                            aria-hidden="true"
+                          />
                           {warranty.name}
                         </span>
-                        <span className="text-[12.5px] font-semibold text-[#cb1c22] shrink-0 pr-[10px]">
+                        <span className="text-[12.5px] font-semibold text-[#cb1c22] tabular-nums shrink-0">
                           +{formatCurrency(warranty.price || 0)}₫
                         </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Branch Selector inside Buy Box */}
+            {branchs.length > 0 && (
+              <div className="pt-[14px] border-t border-[#f1f5f9]">
+                <div className="flex items-center justify-between gap-[8px] mb-[8px]">
+                  <div className="flex items-baseline gap-[6px]">
+                    <span className="text-[13px] font-medium text-[#6b7280]">
+                      Chi nhánh nhận hàng
+                    </span>
+                    {Object.keys(branchStocks).length > 0 && (
+                      <span className="text-[12px] text-[#9ca3af] tabular-nums">
+                        ({inStockBranchCount}/{branchs.length} còn hàng)
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAddessVisible(true)}
+                    className="pd-inline-link text-[12.5px]!"
+                  >
+                    <IoLocationOutline size={14} />
+                    <span>Chỉ đường</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-[8px] max-h-[210px] overflow-y-auto">
+                  {branchs.map((branch) => {
+                    const inStock = branchStocks[branch._id];
+                    const isSelected = selectBranchs === branch._id;
+                    const isOut = inStock === false;
+
+                    return (
+                      <button
+                        type="button"
+                        key={branch._id}
+                        onClick={() => setSelectBranchs(branch._id)}
+                        className={`pd-branch-item flex flex-col gap-[3px] ${
+                          isSelected ? 'is-selected' : ''
+                        } ${isOut && !isSelected ? 'is-out' : ''}`}
+                      >
+                        <div className="flex items-center justify-between gap-[8px]">
+                          <div className="flex items-center gap-[8px] min-w-0">
+                            <span
+                              className={`pd-radio ${isSelected ? 'is-checked' : ''}`}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={`text-[13.5px] font-medium leading-snug truncate ${
+                                isOut ? 'text-[#6b7280]' : 'text-[#111827]'
+                              }`}
+                            >
+                              {branch.name}
+                            </span>
+                          </div>
+
+                          <span className="shrink-0">
+                            {inStock === undefined ? (
+                              <span className="pd-status-tag is-checking">
+                                Đang kiểm tra...
+                              </span>
+                            ) : inStock ? (
+                              <span className="pd-status-tag is-in-stock">
+                                Còn hàng
+                              </span>
+                            ) : (
+                              <span className="pd-status-tag is-out-of-stock">
+                                Hết hàng
+                              </span>
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="pl-[24px] text-[12px] text-[#6b7280] truncate">
+                          {branch.address}
+                          {branch.phone ? ` · ${branch.phone}` : ''}
+                        </div>
                       </button>
                     );
                   })}
@@ -878,14 +857,14 @@ function ProductDetailContent({ id }) {
             )}
 
             {/* Primary CTA Buttons inside Buy Box */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-auto pt-[4px]">
               <button
                 type="button"
                 disabled={!canPurchase}
                 onClick={onAddToCartClick}
                 className="pd-btn-outline w-full"
               >
-                <IoCartOutline size={19} />
+                <IoCartOutline size={17} />
                 <span>Thêm vào giỏ</span>
               </button>
 
@@ -899,14 +878,13 @@ function ProductDetailContent({ id }) {
               </button>
             </div>
 
-            {/* Promotions Section */}
-            {promotions && promotions.length > 0 ? (
-              <div className="rounded-[10px] border border-gray-200 overflow-hidden">
-                <div className="px-[14px] py-[10px] bg-[#fef2f2] border-b border-[#fee2e2] flex items-center justify-between gap-[8px]">
-                  <div className="flex items-center gap-[7px] text-[13.5px] font-semibold text-[#cb1c22]">
-                    <IoGiftOutline size={17} />
-                    <span>Ưu đãi & Khuyến mãi</span>
-                  </div>
+            {/* Promotions Section (only show when promotions exist) */}
+            {promotions && promotions.length > 0 && (
+              <div className="pt-[14px] border-t border-[#f1f5f9]">
+                <div className="flex items-center justify-between gap-[8px] mb-[10px]">
+                  <span className="text-[13.5px] font-semibold text-[#111827]">
+                    Ưu đãi & Khuyến mãi
+                  </span>
                   {promotions.length > ITEMS_TO_SHOW && (
                     <button
                       type="button"
@@ -920,38 +898,27 @@ function ProductDetailContent({ id }) {
                   )}
                 </div>
 
-                <div className="p-[12px] flex flex-col gap-[8px] bg-white">
+                <ul className="m-0 p-0 list-none flex flex-col gap-[8px]">
                   {getDisplayedPromotions().map((promotion, index) => (
-                    <div
+                    <li
                       key={promotion._id || index}
                       className="flex items-start gap-[8px] text-[13px] text-[#374151] leading-snug"
                     >
-                      <span className="w-[18px] h-[18px] rounded-full bg-[#cb1c22] text-white text-[11px] font-semibold flex items-center justify-center shrink-0 mt-[1px]">
-                        {index + 1}
-                      </span>
+                      <span className="w-[5px] h-[5px] rounded-full bg-[#cb1c22] shrink-0 mt-[7px]" />
                       <span>{promotion?.title}</span>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-[10px] border border-gray-200/80 bg-[#fafafa] px-[14px] py-[11px] flex items-center gap-[8px] text-[13px] text-gray-500">
-                <IoGiftOutline size={16} className="text-gray-400 shrink-0" />
-                <span>Hiện chưa có chương trình khuyến mãi cho sản phẩm này.</span>
+                </ul>
               </div>
             )}
 
-            {/* Warranty Policy Section */}
-            {warranties && warranties.length > 0 ? (
-              <div className="rounded-[10px] border border-gray-200 overflow-hidden">
-                <div className="px-[14px] py-[10px] bg-[#fafafa] border-b border-gray-200 flex items-center justify-between gap-[8px]">
-                  <div className="flex items-center gap-[7px] text-[13.5px] font-semibold text-[#111827]">
-                    <IoShieldCheckmarkOutline
-                      size={17}
-                      className="text-[#cb1c22]"
-                    />
-                    <span>Chính sách bảo hành</span>
-                  </div>
+            {/* Warranty Policy Section (only show when policies exist) */}
+            {warranties && warranties.length > 0 && (
+              <div className="pt-[14px] border-t border-[#f1f5f9]">
+                <div className="flex items-center justify-between gap-[8px] mb-[10px]">
+                  <span className="text-[13.5px] font-semibold text-[#111827]">
+                    Chính sách bảo hành
+                  </span>
                   {warranties.length > ITEMS_TO_SHOW && (
                     <button
                       type="button"
@@ -965,28 +932,20 @@ function ProductDetailContent({ id }) {
                   )}
                 </div>
 
-                <div className="p-[12px] flex flex-col gap-[8px] bg-white">
+                <ul className="m-0 p-0 list-none flex flex-col gap-[8px]">
                   {getDisplayedWarranties().map((warranty, index) => (
-                    <div
+                    <li
                       key={warranty._id || index}
                       className="flex items-start gap-[8px] text-[13px] text-[#374151] leading-snug"
                     >
                       <IoCheckmarkCircle
-                        size={16}
-                        className="text-[#cb1c22] shrink-0 mt-[1px]"
+                        size={15}
+                        className="text-[#15803d] shrink-0 mt-[2px]"
                       />
                       <span>{warranty?.name}</span>
-                    </div>
+                    </li>
                   ))}
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-[10px] border border-gray-200/80 bg-[#fafafa] px-[14px] py-[11px] flex items-center gap-[8px] text-[13px] text-gray-500">
-                <IoShieldCheckmarkOutline
-                  size={16}
-                  className="text-gray-400 shrink-0"
-                />
-                <span>Bảo hành chính hãng theo tiêu chuẩn nhà sản xuất.</span>
+                </ul>
               </div>
             )}
           </div>
@@ -1072,9 +1031,9 @@ function ProductDetailContent({ id }) {
               type="button"
               disabled={!canPurchase}
               onClick={onAddToCartClick}
-              className="pd-btn-outline h-[42px]! px-[12px]! sm:px-[18px]! text-[13.5px]! sm:text-[14px]!"
+              className="pd-btn-outline h-[41px]! px-[14px]! sm:px-[18px]! text-[14px]!"
             >
-              <IoCartOutline size={18} />
+              <IoCartOutline size={17} />
               <span className="hidden sm:inline">Thêm vào giỏ</span>
             </button>
 
@@ -1082,7 +1041,7 @@ function ProductDetailContent({ id }) {
               type="button"
               disabled={!canPurchase}
               onClick={onBuyNowClick}
-              className="pd-btn-primary h-[42px]! px-[18px]! sm:px-[26px]! text-[13.5px]! sm:text-[14.5px]!"
+              className="pd-btn-primary h-[41px]! px-[20px]! sm:px-[26px]! text-[14px]!"
             >
               <span>Mua ngay</span>
             </button>
@@ -1175,9 +1134,9 @@ function ProductDetailContent({ id }) {
                 return (
                   <div
                     key={branch._id || branch.id}
-                    className={`rounded-[12px] p-[15px] border transition-colors ${
+                    className={`rounded-[10px] p-[14px] border transition-colors ${
                       isSelected
-                        ? 'bg-[#f3f4f6] border-transparent'
+                        ? 'bg-[#fff8f8] border-[#cb1c22]'
                         : 'bg-white border-gray-200 hover:border-gray-300'
                     }`}
                   >
@@ -1201,8 +1160,7 @@ function ProductDetailContent({ id }) {
                             inStock ? 'is-in-stock' : 'is-out-of-stock'
                           }`}
                         >
-                          <span className="pd-status-dot" />
-                          <span>{inStock ? 'Còn hàng' : 'Hết hàng'}</span>
+                          {inStock ? 'Còn hàng' : 'Hết hàng'}
                         </span>
                       )}
                     </div>

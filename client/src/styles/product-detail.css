@@ -73,25 +73,6 @@
   color: #9ca3af;
 }
 
-.pd-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  flex-shrink: 0;
-}
-
-.pd-status-tag.is-in-stock .pd-status-dot {
-  background-color: #22c55e;
-}
-
-.pd-status-tag.is-out-of-stock .pd-status-dot {
-  background-color: #d1d5db;
-}
-
-.pd-status-tag.is-checking .pd-status-dot {
-  background-color: #d1d5db;
-}
-
 /* Breadcrumb */
 .pd-breadcrumb-link {
   color: #6b7280 !important;
@@ -163,45 +144,84 @@
   border-color: #cb1c22 !important;
 }
 
-/* Selectable Chip (Memory, Color, Branch, Warranty) */
+/* Selectable Option (Memory, Color, Warranty) */
 .pd-option-chip {
   position: relative;
-  overflow: visible;
   background-color: #ffffff !important;
   border: 1px solid #e5e7eb !important;
-  border-radius: 10px;
-  color: #111827 !important;
+  border-radius: 8px;
+  color: #374151 !important;
   cursor: pointer;
   text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pd-option-chip:hover {
+  border-color: #9ca3af !important;
+  background-color: #ffffff !important;
+}
+
+.pd-option-chip.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+  color: #111827 !important;
+}
+
+/* Radio indicator used inside branch & warranty rows */
+.pd-radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 1.5px solid #d1d5db;
+  background-color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.pd-radio.is-checked {
+  border-color: #cb1c22;
+}
+
+.pd-radio.is-checked::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #cb1c22;
+}
+
+/* Branch selector item */
+.pd-branch-item {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  text-align: left;
+  cursor: pointer;
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
 }
 
-.pd-option-chip:hover {
-  border-color: #d1d5db !important;
-  background-color: #f9fafb !important;
+.pd-branch-item:hover {
+  border-color: #cbd5e1 !important;
+  background-color: #fafafa !important;
 }
 
-.pd-option-chip.is-selected {
-  border: 1px solid transparent !important;
-  background-color: #f3f4f6 !important;
+.pd-branch-item.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
 }
 
-.pd-option-check {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 19px;
-  height: 19px;
-  background-color: #cb1c22;
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
+.pd-branch-item.is-out {
+  opacity: 0.7;
 }
 
 /* Inline Links & Secondary Text Actions */
@@ -225,18 +245,18 @@
 
 /* CTA Buttons */
 .pd-btn-primary {
-  height: 46px;
+  height: 44px;
   padding: 0 20px;
-  border-radius: 10px;
+  border-radius: 8px;
   background-color: #cb1c22 !important;
   color: #ffffff !important;
   border: 1px solid #cb1c22 !important;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -256,18 +276,18 @@
 }
 
 .pd-btn-outline {
-  height: 46px;
+  height: 44px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: 8px;
   background-color: #fef2f2 !important;
   color: #cb1c22 !important;
   border: 1px solid #fecaca !important;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -315,13 +335,13 @@
 }
 
 .pd-btn-cancel {
-  height: 34px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 18px;
   border-radius: 8px;
   background-color: #ffffff !important;
   color: #4b5563 !important;
   border: 1px solid #e2e8f0 !important;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
