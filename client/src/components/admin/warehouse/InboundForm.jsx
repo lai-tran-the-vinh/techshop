@@ -212,8 +212,7 @@ const InboundForm = ({
         <Col xs={24} sm={7}>
           <Form.Item>
             <Button
-              type="primary"
-              className="adm-btn-primary w-full"
+              className="adm-btn-soft w-full"
               icon={<HiOutlinePlus size={16} />}
               disabled={
                 !hasPermission(permissions, Subjects.Inventory, Actions.Create)

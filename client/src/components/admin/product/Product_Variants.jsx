@@ -514,12 +514,8 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
 
                             <div>
                               <Button
-                                type="dashed"
-                                className="adm-btn-default"
-                                style={{
-                                  height: 36,
-                                  borderStyle: 'dashed',
-                                }}
+                                className="adm-btn-soft"
+                                style={{ height: 36 }}
                                 onClick={() =>
                                   addColor({
                                     colorName: '',
@@ -542,9 +538,7 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
             })}
 
             <Button
-              type="dashed"
-              className="adm-btn-default w-full"
-              style={{ borderStyle: 'dashed' }}
+              className="adm-btn-soft w-full"
               onClick={() =>
                 add({
                   name: '',

@@ -892,8 +892,7 @@ const WarehouseOutbound = () => {
                   <Col span={24}>
                     <Form.Item className="mb-0!">
                       <Button
-                        type="primary"
-                        className="adm-btn-primary w-full"
+                        className="adm-btn-soft w-full"
                         disabled={
                           !hasPermission(
                             permissions,

@@ -54,8 +54,8 @@
   font-size: 12px;
   font-weight: 600;
   color: #cb1c22 !important;
-  background-color: #ffffff !important;
-  border: 1px solid rgba(203, 28, 34, 0.4) !important;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -63,9 +63,9 @@
 }
 
 .branch-dir-btn:hover {
-  color: #ffffff !important;
-  background-color: #cb1c22 !important;
-  border-color: #cb1c22 !important;
+  color: #b2181e !important;
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
 }
 
 /* ==========================================================================
@@ -123,15 +123,16 @@
   font-size: 12.5px;
   font-weight: 500;
   color: #cb1c22 !important;
-  background-color: #ffffff !important;
-  border: 1px solid #cb1c22 !important;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .chatbot-action-btn:hover:not(:disabled) {
-  color: #ffffff !important;
-  background-color: #cb1c22 !important;
+  color: #b2181e !important;
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
 }
 
 .chatbot-mic-btn {

@@ -133,6 +133,14 @@
   color: #94a3b8 !important;
 }
 
+.adm-btn-soft.is-sm {
+  height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  font-size: 12.5px !important;
+  gap: 5px !important;
+}
+
 .adm-btn-danger-outline {
   height: 38px !important;
   padding: 0 14px !important;
@@ -1037,11 +1045,27 @@
 
 .adm-page .ant-color-picker-trigger {
   height: 38px !important;
+  min-height: 38px !important;
   border-radius: 8px !important;
   border-color: #e2e8f0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
   justify-content: flex-start !important;
   padding: 0 10px !important;
   box-shadow: none !important;
+}
+
+.adm-page .ant-color-picker-trigger .ant-color-picker-color-block,
+.adm-page .ant-color-picker-trigger .ant-color-picker-clear {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 5px !important;
+  flex-shrink: 0;
+}
+
+.adm-page .ant-color-picker-trigger .ant-color-picker-trigger-text {
+  font-size: 13.5px !important;
+  line-height: 1 !important;
 }
 
 .adm-page .ant-form .ant-input-prefix,

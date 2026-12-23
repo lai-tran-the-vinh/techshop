@@ -837,7 +837,7 @@ const AccountInfoPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowTrackingMap((prev) => !prev)}
-                  className="acc-btn-outline"
+                  className="acc-btn-outline-red"
                 >
                   <IoLocationOutline size={16} />
                   <span>{showTrackingMap ? 'Ẩn bản đồ' : 'Xem bản đồ'}</span>
@@ -1265,7 +1265,7 @@ const AccountInfoPage = () => {
                       <button
                         type="button"
                         onClick={() => openOrderModal(order._id)}
-                        className="acc-btn-outline h-[34px]! px-[13px]! text-[13px]!"
+                        className="acc-btn-outline-red h-[34px]! px-[13px]! text-[13px]!"
                       >
                         Xem chi tiết
                       </button>

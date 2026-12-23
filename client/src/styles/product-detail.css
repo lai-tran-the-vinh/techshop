@@ -259,9 +259,9 @@
   height: 46px;
   padding: 0 18px;
   border-radius: 10px;
-  background-color: #ffffff !important;
+  background-color: #fef2f2 !important;
   color: #cb1c22 !important;
-  border: 1.5px solid #cb1c22 !important;
+  border: 1px solid #fecaca !important;
   font-size: 14.5px;
   font-weight: 600;
   display: inline-flex;
@@ -271,17 +271,20 @@
   cursor: pointer;
   transition:
     background-color 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease;
 }
 
 .pd-btn-outline:hover:not(:disabled) {
-  background-color: #fef2f2 !important;
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
 }
 
 .pd-btn-outline:disabled {
-  background-color: #f9fafb !important;
-  border-color: #e5e7eb !important;
-  color: #9ca3af !important;
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
   cursor: not-allowed;
 }
 
@@ -289,9 +292,9 @@
   height: 38px;
   padding: 0 18px;
   border-radius: 9999px;
-  background-color: #ffffff !important;
-  color: #374151 !important;
-  border: 1px solid #d1d5db !important;
+  background-color: #fef2f2 !important;
+  color: #cb1c22 !important;
+  border: 1px solid #fecaca !important;
   font-size: 13.5px;
   font-weight: 500;
   display: inline-flex;
@@ -306,9 +309,35 @@
 }
 
 .pd-btn-secondary:hover {
-  border-color: #cb1c22 !important;
-  color: #cb1c22 !important;
-  background-color: #fffafa !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
+  background-color: #fee2e2 !important;
+}
+
+.pd-btn-cancel {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background-color: #ffffff !important;
+  color: #4b5563 !important;
+  border: 1px solid #e2e8f0 !important;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-btn-cancel:hover:not(:disabled) {
+  border-color: #cbd5e1 !important;
+  color: #111827 !important;
+  background-color: #f8fafc !important;
 }
 
 /* Sticky Bottom Bar (flat border, zero heavy shadow) */
@@ -408,17 +437,17 @@
   font-size: 12.5px;
   font-weight: 600;
   color: #cb1c22 !important;
-  background-color: #ffffff !important;
-  border: 1px solid rgba(203, 28, 34, 0.4) !important;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 
 .pd-dir-pill:hover {
-  color: #ffffff !important;
-  background-color: #cb1c22 !important;
-  border-color: #cb1c22 !important;
+  color: #b2181e !important;
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
 }
 
 .pd-select-store-btn {

@@ -323,11 +323,15 @@ const ForgotPasswordModal = () => {
                       disabled={timeLeft > 0}
                       loading={loading}
                       onClick={handleResendCode}
+                      className="shadow-none!"
                       style={{
                         height: 48,
                         borderRadius: 8,
                         fontSize: 14,
                         fontWeight: 500,
+                        backgroundColor: timeLeft > 0 ? '#f8fafc' : '#fef2f2',
+                        borderColor: timeLeft > 0 ? '#e2e8f0' : '#fecaca',
+                        color: timeLeft > 0 ? '#94a3b8' : '#cb1c22',
                       }}
                     >
                       Gửi lại mã

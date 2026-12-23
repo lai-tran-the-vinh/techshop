@@ -352,7 +352,7 @@ function Comments({
                     type="button"
                     disabled={submitting}
                     onClick={() => setComment('')}
-                    className="pd-btn-secondary h-[34px]! px-[14px]! text-[13px]! rounded-[8px]!"
+                    className="pd-btn-cancel"
                   >
                     Hủy
                   </button>
@@ -497,7 +497,7 @@ function Comments({
                             <button
                               type="button"
                               onClick={() => toggleReplyInput(review._id)}
-                              className="pd-btn-secondary h-[30px]! px-[12px]! text-[12.5px]! rounded-[7px]!"
+                              className="pd-btn-cancel h-[30px]! px-[12px]! text-[12.5px]! rounded-[7px]!"
                             >
                               Hủy
                             </button>

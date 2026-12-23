@@ -847,7 +847,7 @@ const UserManagement = () => {
                     </span>
                     <Button
                       size="small"
-                      className="adm-btn-row"
+                      className="adm-btn-soft is-sm"
                       icon={<HiOutlinePlus size={14} />}
                       onClick={() => add({ addressDetail: '', default: false })}
                     >

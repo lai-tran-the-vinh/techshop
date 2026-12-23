@@ -691,7 +691,7 @@ function ListProducts(properties) {
                     </Typography.Text>
                     <Button
                       onClick={handleFilterReset}
-                      className="w-200! h-40! rounded-full! mt-20!"
+                      className="w-200! h-40! rounded-full! mt-20! bg-[#fef2f2]! border-[#fecaca]! text-[#cb1c22]! hover:bg-[#fee2e2]! hover:border-[#fca5a5]! hover:text-[#b2181e]! font-medium! shadow-none!"
                     >
                       Xóa bộ lọc
                     </Button>

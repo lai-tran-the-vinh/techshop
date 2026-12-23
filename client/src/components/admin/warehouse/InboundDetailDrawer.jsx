@@ -463,7 +463,7 @@ const InboundDetailDrawer = ({
       width={620}
       extra={
         <Button
-          className="adm-btn-default"
+          className="adm-btn-soft"
           style={{ height: 34 }}
           icon={<HiOutlinePrinter size={16} />}
           onClick={handlePrint}
