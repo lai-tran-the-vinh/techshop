@@ -1,6 +1,6 @@
 import { useAppContext } from '@contexts';
 import { ListProducts } from '@components/products';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigationType, useParams } from 'react-router-dom';
 import Categories from '@services/categories';
 import { callFetchProducts } from '@services/apis';
@@ -17,15 +17,27 @@ const DEFAULT_FILTER = {
   priceRange: null,
 };
 
-const getBrandKey = (brand) => {
-  if (!brand || brand === 'Tất cả') return '';
-  return typeof brand === 'object' ? brand._id || brand.name || '' : brand;
+const getEffectivePrice = (product) => {
+  const basePrice = Number(product?.variants?.[0]?.price) || 0;
+  const discount = Number(product?.discount) || 0;
+  return Math.max(0, basePrice - (basePrice * discount) / 100);
+};
+
+const isSameBrand = (a, b) => {
+  if (!a || !b) return false;
+  if (typeof a === 'object' && typeof b === 'object') {
+    if (a._id && b._id) return a._id === b._id;
+    return (a.name || '').toLowerCase() === (b.name || '').toLowerCase();
+  }
+  const nameA = typeof a === 'object' ? a.name : a;
+  const nameB = typeof b === 'object' ? b.name : b;
+  return (nameA || '').toLowerCase() === (nameB || '').toLowerCase();
 };
 
 const extractFacets = (productList = []) => {
   const uniqueBrands = Object.values(
     productList.reduce((acc, product) => {
-      if (product.brand && product.brand._id) {
+      if (product?.brand?._id) {
         acc[product.brand._id] = product.brand;
       }
       return acc;
@@ -33,11 +45,11 @@ const extractFacets = (productList = []) => {
   );
   const allRams = productList.flatMap(
     (product) =>
-      product.variants?.map((v) => v.memory?.ram).filter(Boolean) || [],
+      product?.variants?.map((v) => v?.memory?.ram).filter(Boolean) || [],
   );
   const allStorages = productList.flatMap(
     (product) =>
-      product.variants?.map((v) => v.memory?.storage).filter(Boolean) || [],
+      product?.variants?.map((v) => v?.memory?.storage).filter(Boolean) || [],
   );
   return {
     brands: uniqueBrands,
@@ -68,7 +80,11 @@ function ProductsListContent({ id }) {
     () => initialSaved?.productType ?? 'phone',
   );
 
-  const brandKey = getBrandKey(currentBrand);
+  const { data: allCategories = [] } = useQuery({
+    queryKey: queryKeys.homeCategories,
+    queryFn: async () => (await Categories.getAll()) || [],
+    staleTime: STALE_TIME.CATALOG,
+  });
 
   const {
     data: category = null,
@@ -89,114 +105,95 @@ function ProductsListContent({ id }) {
     isPending: isProductsPending,
     isError: isProductsError,
   } = useQuery({
-    queryKey: queryKeys.categoryProducts(id, currentPage, brandKey),
+    queryKey: queryKeys.categoryProducts(id, 1, ''),
     queryFn: async () => {
-      const response = await callFetchProducts(
-        currentPage,
-        10,
-        category.name,
-        currentBrand,
-      );
+      const response = await callFetchProducts(1, 100, category.name, '');
       return response?.data?.data?.result || [];
     },
     enabled: Boolean(category?.name),
     staleTime: STALE_TIME.PRODUCTS,
   });
 
-  const initialFacets = extractFacets(products);
-  const [rams, setRams] = useState(
-    () => initialSaved?.rams ?? initialFacets.rams,
-  );
-  const [brands, setBrands] = useState(
-    () => initialSaved?.brands ?? initialFacets.brands,
-  );
-  const [storages, setStorages] = useState(
-    () => initialSaved?.storages ?? initialFacets.storages,
-  );
+  const facets = useMemo(() => extractFacets(products), [products]);
 
   const loading =
     isCategoryPending || (Boolean(category?.name) && isProductsPending);
-  const filteredProducts = products.filter((product) => {
-    if (currentBrand && currentBrand !== 'Tất cả') {
-      if (product.brand.name !== currentBrand.name) {
-        return false;
-      }
-    }
 
-    let matchPrice = true;
-    const realPrice =
-      product?.variants?.[0]?.price -
-      product?.variants?.[0]?.price * (product?.discount / 100);
-    if (filter.price && Array.isArray(filter.price)) {
-      const [minPrice, maxPrice] = filter.price;
-      matchPrice = realPrice >= minPrice && realPrice <= maxPrice;
-    }
-    if (filter.priceRange && Array.isArray(filter.priceRange)) {
-      const [minPrice, maxPrice] = filter.priceRange;
-      matchPrice = realPrice >= minPrice && realPrice <= maxPrice;
-    }
-
-    const matchesFilter = (product, key, value) => {
-      const data =
-        product.variants?.[0]?.memory?.[key] ?? product?.attributes?.[key];
-
-      if (typeof data === 'boolean') {
-        if (typeof value === 'boolean') {
-          return data === value;
-        }
-        if (typeof value.label === 'boolean') {
-          return data === value.label;
-        }
-        if (typeof value.label === 'string') {
-          return data === (value.label.trim().toLowerCase() === 'true');
+  const sortedAndFilteredProducts = useMemo(() => {
+    const filtered = products.filter((product) => {
+      if (currentBrand && currentBrand !== 'Tất cả') {
+        if (!isSameBrand(product?.brand, currentBrand)) {
+          return false;
         }
       }
 
-      return (
-        data &&
-        data
-          ?.toString()
+      const realPrice = getEffectivePrice(product);
+      let matchPrice = true;
+
+      if (Array.isArray(filter.price)) {
+        const [minPrice, maxPrice] = filter.price;
+        matchPrice = realPrice >= minPrice && realPrice <= maxPrice;
+      } else if (Array.isArray(filter.priceRange)) {
+        const [minPrice, maxPrice] = filter.priceRange;
+        matchPrice = realPrice >= minPrice && realPrice <= maxPrice;
+      }
+
+      if (!matchPrice) return false;
+
+      const matchesFilter = (key, value) => {
+        const targetLabel = value?.label;
+        if (targetLabel === undefined || targetLabel === null) return true;
+
+        if (key === 'ram' || key === 'storage') {
+          const normalizedTarget = String(targetLabel).trim().toLowerCase();
+          return Boolean(
+            product?.variants?.some((variant) => {
+              const memVal = variant?.memory?.[key];
+              return (
+                memVal !== undefined &&
+                memVal !== null &&
+                String(memVal).trim().toLowerCase() === normalizedTarget
+              );
+            }),
+          );
+        }
+
+        const data = product?.attributes?.[key];
+
+        if (typeof data === 'boolean') {
+          if (typeof targetLabel === 'boolean') return data === targetLabel;
+          if (typeof targetLabel === 'string') {
+            return data === (targetLabel.trim().toLowerCase() === 'true');
+          }
+        }
+
+        if (data === undefined || data === null) return false;
+
+        return String(data)
+          .trim()
           .toLowerCase()
-          .includes(value.label?.trim().toLowerCase())
+          .includes(String(targetLabel).trim().toLowerCase());
+      };
+
+      const activeKeys = Object.keys(filter).filter(
+        (key) => filter[key] && key !== 'price' && key !== 'priceRange',
       );
-    };
 
-    const keys = Object.keys(filter).filter(
-      (key) => filter[key] && key !== 'price' && key !== 'priceRange',
-    );
-
-    const allOtherFiltersMatch = keys.every((key) => {
-      return matchesFilter(product, key, filter[key]);
+      return activeKeys.every((key) => matchesFilter(key, filter[key]));
     });
 
-    return matchPrice && allOtherFiltersMatch;
-  });
-
-  const sortedAndFilteredProducts = [...filteredProducts].sort((a, b) => {
     if (sort === 1) {
-      const priceA =
-        a.variants[0].price - a.variants[0].price * (a.discount / 100);
-      const priceB =
-        b.variants[0].price - b.variants[0].price * (b.discount / 100);
-      return priceA - priceB;
-    } else if (sort === 2) {
-      const priceA =
-        a.variants[0].price - a.variants[0].price * (a.discount / 100);
-      const priceB =
-        b.variants[0].price - b.variants[0].price * (b.discount / 100);
-      return priceB - priceA;
+      return [...filtered].sort(
+        (a, b) => getEffectivePrice(a) - getEffectivePrice(b),
+      );
     }
-    return 0;
-  });
-
-  useEffect(() => {
-    if (products.length > 0 && brands.length === 0) {
-      const facets = extractFacets(products);
-      setBrands(facets.brands);
-      setRams(facets.rams);
-      setStorages(facets.storages);
+    if (sort === 2) {
+      return [...filtered].sort(
+        (a, b) => getEffectivePrice(b) - getEffectivePrice(a),
+      );
     }
-  }, [products, brands.length]);
+    return filtered;
+  }, [products, currentBrand, filter, sort]);
 
   useEffect(() => {
     savePageState(location.key, {
@@ -205,21 +202,8 @@ function ProductsListContent({ id }) {
       currentPage,
       currentBrand,
       productType,
-      brands,
-      rams,
-      storages,
     });
-  }, [
-    location.key,
-    sort,
-    filter,
-    currentPage,
-    currentBrand,
-    productType,
-    brands,
-    rams,
-    storages,
-  ]);
+  }, [location.key, sort, filter, currentPage, currentBrand, productType]);
 
   useEffect(() => {
     if (isCategoryError) {
@@ -234,26 +218,27 @@ function ProductsListContent({ id }) {
   }, [isProductsError]);
 
   useEffect(() => {
-    document.title = category?.name ? category.name : 'Danh mục sản phẩm';
+    document.title = category?.name ? `${category.name} | TechShop` : 'Danh mục sản phẩm';
   }, [category?.name]);
+
   if (loading) {
     return (
-      <div className="w-full h-[calc(100vh-60px)] flex justify-center items-center">
+      <div className="w-full min-h-[calc(100vh-80px)] flex justify-center items-center">
         <Spin size="large" />
       </div>
     );
   }
+
   return (
-    <div className="w-full mt-10">
+    <div className="w-full">
       <ListProducts
-        rams={rams}
+        rams={facets.rams}
         sort={sort}
-        brands={brands}
+        brands={facets.brands}
         filter={filter}
         setSort={setSort}
-        // loading={loading}
         products={products}
-        storages={storages}
+        storages={facets.storages}
         setFilter={setFilter}
         title={category?.name}
         currentPage={currentPage}
@@ -264,6 +249,8 @@ function ProductsListContent({ id }) {
         productType={productType}
         setProductType={setProductType}
         categoryConfig={category}
+        allCategories={allCategories}
+        currentCategoryId={id}
       />
     </div>
   );

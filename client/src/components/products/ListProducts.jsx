@@ -1,707 +1,837 @@
+import { useMemo, useState } from 'react';
+import { Drawer, Pagination, Slider } from 'antd';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Col,
-  Row,
-  Flex,
-  Space,
-  Image,
-  Button,
-  Skeleton,
-  Typography,
-  Pagination,
-  Checkbox,
-  Slider,
-  Collapse,
-  Segmented,
-  Spin,
-} from 'antd';
-import { useSearchParams } from 'react-router-dom';
-import { useEffect } from 'react';
-import { callFetchBrands } from '@/services/apis';
-import { RotateCcw } from 'lucide-react';
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlineArrowPath,
+  HiOutlineChevronDown,
+  HiOutlineChevronRight,
+  HiOutlineXMark,
+} from 'react-icons/hi2';
 import CardProduct from './Card';
-import { BsFilter } from 'react-icons/bs';
+import '@styles/category-list.css';
 
-const { Title, Text } = Typography;
-const { Panel } = Collapse;
+const PRICE_RANGES = [
+  { label: 'Dưới 2 triệu', value: [0, 2000000] },
+  { label: '2 – 4 triệu', value: [2000000, 4000000] },
+  { label: '4 – 7 triệu', value: [4000000, 7000000] },
+  { label: '7 – 13 triệu', value: [7000000, 13000000] },
+  { label: '13 – 20 triệu', value: [13000000, 20000000] },
+  { label: '20 – 30 triệu', value: [20000000, 30000000] },
+  { label: 'Trên 30 triệu', value: [30000000, 100000000] },
+];
+
+const SORT_OPTIONS = [
+  { key: null, label: 'Nổi bật' },
+  { key: 1, label: 'Giá thấp đến cao' },
+  { key: 2, label: 'Giá cao đến thấp' },
+];
+
+const SLIDER_MIN = 0;
+const SLIDER_MAX = 100000000;
+
+const DEFAULT_FILTER = {
+  price: null,
+  color: null,
+  ram: null,
+  storage: null,
+  priceRange: null,
+};
+
+const formatVnd = (amount) =>
+  new Intl.NumberFormat('vi-VN', {
+    style: 'decimal',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+const isSameBrand = (a, b) => {
+  if (!a || !b) return false;
+  if (typeof a === 'object' && typeof b === 'object') {
+    if (a._id && b._id) return a._id === b._id;
+    return (a.name || '').toLowerCase() === (b.name || '').toLowerCase();
+  }
+  const nameA = typeof a === 'object' ? a.name : a;
+  const nameB = typeof b === 'object' ? b.name : b;
+  return (nameA || '').toLowerCase() === (nameB || '').toLowerCase();
+};
+
+const isSamePriceTuple = (a, b) =>
+  Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1];
+
+function FilterSection({ title, isOpen, onToggle, children }) {
+  return (
+    <div className="cat-filter-section">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="cat-filter-toggle"
+        aria-expanded={isOpen}
+      >
+        <span className="cat-filter-title">{title}</span>
+        <HiOutlineChevronDown
+          size={15}
+          className={`text-[#6b7280] shrink-0 transition-transform duration-150 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+      {isOpen && <div className="px-[18px] pb-[14px]">{children}</div>}
+    </div>
+  );
+}
 
 function ListProducts(properties) {
   const {
-    brands,
+    brands = [],
     sort,
-    filter,
+    filter = DEFAULT_FILTER,
     setSort,
-    loading,
+    loading = false,
     setFilter,
-    products,
+    products = [],
     title,
     currentBrand,
     setCurrentBrand,
-    filteredProducts,
+    filteredProducts = [],
     categoryConfig,
+    allCategories = [],
+    currentCategoryId,
   } = properties;
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const _page = parseInt(searchParams.get('_page') || '1');
-  const _limit = parseInt(searchParams.get('_limit') || '8');
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [openSections, setOpenSections] = useState({
+    price: true,
+    ram: true,
+    storage: true,
+  });
 
-  const priceRange = [
-    { label: 'Dưới 2 triệu', value: [0, 2000000] },
-    { label: 'Từ 2 - 4 triệu', value: [2000000, 4000000] },
-    { label: 'Từ 4 - 7 triệu', value: [4000000, 7000000] },
-    { label: 'Từ 7 - 13 triệu', value: [7000000, 13000000] },
-    { label: 'Từ 13 - 20 triệu', value: [13000000, 20000000] },
-    { label: 'từ 20 - 30 triệu', value: [20000000, 30000000] },
-    { label: 'Trên 30 triệu', value: [30000000, 100000000] },
-  ];
-  const sliderPriceRange = { maxPrice: 100000000, minPrice: 0 };
+  const categoryTitle =
+    (typeof title === 'string' ? title : title?.name) ||
+    categoryConfig?.name ||
+    'Danh mục sản phẩm';
 
-  const fetchBranches = async () => {
-    try {
-      const res = await callFetchBrands();
-      setAllBrands(res.data.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  const categoryDescription =
+    categoryConfig?.description?.trim() ||
+    `Tổng hợp các sản phẩm ${categoryTitle.toLowerCase()} chính hãng, đa dạng cấu hình và bảo hành uy tín tại TechShop.`;
 
-  // useEffect(() => {
-  //   fetchBranches();
-  // }, []);
+  const siblingCategories = useMemo(
+    () =>
+      (Array.isArray(allCategories) ? allCategories : []).filter(
+        (cat) => cat?._id && cat?.name && cat?.isActive !== false,
+      ),
+    [allCategories],
+  );
 
-  const startIndex = (_page - 1) * _limit;
-  const endIndex = startIndex + _limit;
-  const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
+  const _page = Math.max(1, parseInt(searchParams.get('_page') || '1', 10));
+  const _limit = Math.max(1, parseInt(searchParams.get('_limit') || '12', 10));
 
-  const handleBrandClick = (brand) => {
-    if (brand === 'Tất cả') {
-      setCurrentBrand('');
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / _limit));
+  const safePage = Math.min(_page, totalPages);
+  const startIndex = (safePage - 1) * _limit;
+  const paginatedProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + _limit,
+  );
+
+  const resetPageParam = () => {
+    if (_page !== 1) {
       setSearchParams(
         { _page: '1', _limit: _limit.toString() },
         { replace: true, preventScrollReset: true },
       );
-      return;
     }
-    setCurrentBrand(brand);
-    setSearchParams(
-      { _page: '1', _limit: _limit.toString() },
-      { replace: true, preventScrollReset: true },
-    );
+  };
+
+  const toggleSection = (key, defaultOpen = false) => {
+    setOpenSections((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? defaultOpen),
+    }));
+  };
+
+  const handleBrandClick = (brand) => {
+    if (brand === 'Tất cả' || isSameBrand(brand, currentBrand)) {
+      setCurrentBrand('');
+    } else {
+      setCurrentBrand(brand);
+    }
+    resetPageParam();
   };
 
   const handleFilterReset = () => {
-    setFilter({});
+    setFilter({ ...DEFAULT_FILTER });
     setCurrentBrand('');
     setSort(null);
-
-    setSearchParams(
-      { _page: '1', _limit: _limit.toString() },
-      { replace: true, preventScrollReset: true },
-    );
+    resetPageParam();
   };
 
   const handleSortChange = (value) => {
     setSort(value);
-    setSearchParams(
-      { _page: '1', _limit: _limit.toString() },
-      { replace: true, preventScrollReset: true },
-    );
+    resetPageParam();
+  };
+
+  const handlePriceBracketClick = (rangeValue) => {
+    setFilter((prev) => ({
+      ...prev,
+      price: isSamePriceTuple(prev.price, rangeValue) ? null : rangeValue,
+      priceRange: null,
+    }));
+    resetPageParam();
+  };
+
+  const handleClearPrice = () => {
+    setFilter((prev) => ({
+      ...prev,
+      price: null,
+      priceRange: null,
+    }));
+    resetPageParam();
   };
 
   const handlePriceRangeChange = (value) => {
+    const isFullRange = value[0] === SLIDER_MIN && value[1] === SLIDER_MAX;
     setFilter((prev) => ({
       ...prev,
-      priceRange: value,
+      priceRange: isFullRange ? null : value,
       price: null,
     }));
-    setSearchParams(
-      { _page: '1', _limit: _limit.toString() },
-      { replace: true, preventScrollReset: true },
-    );
+    resetPageParam();
+  };
+
+  const handleToggleFilterValue = (filterType, value) => {
+    setFilter((prev) => {
+      const currentVal = prev[filterType]?.label;
+      const isSame =
+        typeof currentVal === 'string' && typeof value === 'string'
+          ? currentVal.trim().toLowerCase() === value.trim().toLowerCase()
+          : currentVal === value;
+      return {
+        ...prev,
+        [filterType]: isSame ? null : { label: value },
+      };
+    });
+    resetPageParam();
   };
 
   const handlePaginationChange = (page, pageSize) => {
-    setSearchParams({
-      _page: page.toString(),
-      _limit: pageSize.toString(),
-    });
-  };
-
-  const handleFilterChange = (filterType, value, checked) => {
-    setFilter((prev) => ({
-      ...prev,
-      [filterType]: checked ? { label: value } : null,
-    }));
-
     setSearchParams(
-      { _page: '1', _limit: _limit.toString() },
-      { replace: true, preventScrollReset: true },
+      { _page: page.toString(), _limit: pageSize.toString() },
+      { preventScrollReset: false },
     );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const formatCurrency = (amount, locale = 'vi-VN', currency = 'VND') => {
-    return new Intl.NumberFormat(locale, {
-      style: 'decimal',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  // Kiểm tra xem có sản phẩm nào có memory không
-  const hasMemoryProducts = products.some((product) =>
-    product?.variants?.some(
-      (variant) => variant?.memory?.ram || variant?.memory?.storage,
-    ),
-  );
-
-  const getDynamicOptions = () => {
-    const options = {};
-    categoryConfig?.configFields?.extraFields?.forEach((field) => {
-      const values = [
-        ...new Set(
-          products.map((p) => p?.attributes?.[field.name]).filter(Boolean),
-        ),
-      ];
-      if (values.length > 0) {
-        options[field.name] = values;
-      }
-    });
-    return options;
-  };
-
-  const getMemoryOptions = () => {
-    const ramOptions = new Set();
-    const storageOptions = new Set();
+  const memoryOptions = useMemo(() => {
+    const ramMap = new Map();
+    const storageMap = new Map();
 
     products.forEach((product) => {
-      if (product.variants && Array.isArray(product.variants)) {
-        product.variants.forEach((variant) => {
-          const ram = variant.memory?.ram;
-          if (ram) {
-            ramOptions.add(ram);
+      if (!Array.isArray(product?.variants)) return;
+      product.variants.forEach((variant) => {
+        const ram = variant?.memory?.ram;
+        if (ram && typeof ram === 'string') {
+          const norm = ram.trim().toLowerCase();
+          if (norm && !ramMap.has(norm)) {
+            ramMap.set(norm, ram.trim().toUpperCase());
           }
+        }
+        const storage = variant?.memory?.storage;
+        if (storage && typeof storage === 'string') {
+          const norm = storage.trim().toLowerCase();
+          if (norm && !storageMap.has(norm)) {
+            storageMap.set(norm, storage.trim().toUpperCase());
+          }
+        }
+      });
+    });
 
-          const storage = variant.memory?.storage;
-          if (storage) {
-            storageOptions.add(storage);
-          }
+    const sortBySize = (a, b) => {
+      const numA = parseFloat(a) || 0;
+      const numB = parseFloat(b) || 0;
+      const mulA = a.includes('TB') ? 1024 : 1;
+      const mulB = b.includes('TB') ? 1024 : 1;
+      return numA * mulA - numB * mulB;
+    };
+
+    return {
+      ram: Array.from(ramMap.values()).sort(sortBySize),
+      storage: Array.from(storageMap.values()).sort(sortBySize),
+    };
+  }, [products]);
+
+  const filterableExtraFields = useMemo(() => {
+    const fields =
+      categoryConfig?.configFields?.extraFields?.filter(
+        (field) => field.filterable,
+      ) || [];
+
+    return fields
+      .map((field) => {
+        const values = [
+          ...new Set(
+            products
+              .map((p) => p?.attributes?.[field.name])
+              .filter((v) => v !== undefined && v !== null && v !== ''),
+          ),
+        ];
+        return { field, values };
+      })
+      .filter((item) => item.values.length > 0);
+  }, [categoryConfig, products]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+
+    if (currentBrand && currentBrand !== 'Tất cả') {
+      const brandLabel =
+        typeof currentBrand === 'object' ? currentBrand.name : currentBrand;
+      if (brandLabel) {
+        chips.push({
+          key: 'brand',
+          label: `Hãng: ${brandLabel}`,
+          onRemove: () => {
+            setCurrentBrand('');
+            resetPageParam();
+          },
+        });
+      }
+    }
+
+    if (Array.isArray(filter.price)) {
+      const matched = PRICE_RANGES.find((r) =>
+        isSamePriceTuple(r.value, filter.price),
+      );
+      chips.push({
+        key: 'price',
+        label: matched
+          ? matched.label
+          : `${formatVnd(filter.price[0])}đ – ${formatVnd(filter.price[1])}đ`,
+        onRemove: handleClearPrice,
+      });
+    } else if (Array.isArray(filter.priceRange)) {
+      chips.push({
+        key: 'priceRange',
+        label: `${formatVnd(filter.priceRange[0])}đ – ${formatVnd(filter.priceRange[1])}đ`,
+        onRemove: handleClearPrice,
+      });
+    }
+
+    if (filter.ram?.label) {
+      chips.push({
+        key: 'ram',
+        label: `RAM: ${String(filter.ram.label).toUpperCase()}`,
+        onRemove: () => handleToggleFilterValue('ram', filter.ram.label),
+      });
+    }
+
+    if (filter.storage?.label) {
+      chips.push({
+        key: 'storage',
+        label: `Dung lượng: ${String(filter.storage.label).toUpperCase()}`,
+        onRemove: () =>
+          handleToggleFilterValue('storage', filter.storage.label),
+      });
+    }
+
+    filterableExtraFields.forEach(({ field }) => {
+      const val = filter[field.name]?.label;
+      if (val !== undefined && val !== null) {
+        const displayVal =
+          typeof val === 'boolean' ? (val ? 'Có' : 'Không') : String(val);
+        chips.push({
+          key: `extra-${field.name}`,
+          label: `${field.label}: ${displayVal}`,
+          onRemove: () => handleToggleFilterValue(field.name, val),
         });
       }
     });
-    return {
-      ram: Array.from(ramOptions)
-        .filter(Boolean) // Loại bỏ null/undefined
-        .sort((a, b) => parseFloat(a) - parseFloat(b)),
-      storage: Array.from(storageOptions)
-        .filter(Boolean) // Loại bỏ null/undefined
-        .sort((a, b) => parseFloat(a) - parseFloat(b)),
-    };
-  };
 
-  const dynamicOptions = getDynamicOptions();
-  const memoryOptions = hasMemoryProducts
-    ? getMemoryOptions()
-    : { ram: [], storage: [] };
+    return chips;
+  }, [currentBrand, filter, filterableExtraFields]);
 
-  const uniqueRams = Array.from(
-    new Set(memoryOptions.ram.map((r) => r.toLowerCase())),
-  );
-  const uniqueStorages = Array.from(
-    new Set(memoryOptions.storage.map((s) => s.toLowerCase())),
-  );
-  return (
-    <div className="min-h-screen w-full">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-2">
-        <Title level={3} className="mb-0! text-gray-800 font-extrabold!">
-          {title?.name}
-        </Title>
-      </div>
+  const hasActiveFilters = activeFilterChips.length > 0;
+  const sliderValues = Array.isArray(filter.priceRange)
+    ? filter.priceRange
+    : [SLIDER_MIN, SLIDER_MAX];
+  const isAllPriceSelected = !filter.price && !filter.priceRange;
 
-      <Row gutter={[10, 10]} className="mb-6 flex-wrap">
-        <Col xs={24} sm={6}>
-          <Button
-            size="large"
-            type="default"
-            className="h-[50px]! w-full mb-2 sm:mb-0"
-            onClick={() => handleBrandClick('Tất cả')}
+  const renderFilterSections = () => (
+    <>
+      <FilterSection
+        title="Mức giá"
+        isOpen={openSections.price ?? true}
+        onToggle={() => toggleSection('price', true)}
+      >
+        <div className="grid grid-cols-2 gap-[6px]">
+          <button
+            type="button"
+            onClick={handleClearPrice}
+            className={`cat-filter-chip ${
+              isAllPriceSelected ? 'is-selected' : ''
+            }`}
           >
             Tất cả
-          </Button>
-        </Col>
-        {brands.map((brand, index) => (
-          <Col xs={12} sm={6} md={6} lg={4} key={index}>
-            <Button
-              size="large"
-              type="default"
-              onClick={() => handleBrandClick(brand)}
-              className={`
-                w-full h-[50px]! 
-                flex items-center justify-center 
-                transition-all duration-300 ease-in-out
-                hover:shadow-lg hover:scale-105
-                ${brand === currentBrand ? 'border-1! border-primary!' : 'border border-gray-300'}
-              `}
-            >
-              {brand?.logo ? (
-                <div className="flex items-center justify-center w-full h-full p-2">
-                  <img
-                    src={brand?.logo}
-                    alt={brand.name}
-                    className="max-w-full max-h-full object-contain"
-                  />
-                </div>
-              ) : (
-                <span className="text-sm font-medium text-center px-2">
-                  {brand.name}
-                </span>
-              )}
-            </Button>
-          </Col>
-        ))}
-      </Row>
+          </button>
 
-      <Row gutter={[10, 10]}>
-        <Col xs={24} md={24} lg={8} xl={6}>
-          <div className="bg-white rounded-lg py-10 px-16 sticky top-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-5">
-                <BsFilter className="w-16! h-16!" />
-                <Text
-                  level={3}
-                  className="text-lg! font-semibold! text-gray-800!"
-                >
-                  Bộ lọc tìm kiếm
-                </Text>
-              </div>
+          {PRICE_RANGES.map((range) => {
+            const selected = isSamePriceTuple(filter.price, range.value);
+            return (
               <button
-                onClick={handleFilterReset}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                type="button"
+                key={range.label}
+                onClick={() => handlePriceBracketClick(range.value)}
+                className={`cat-filter-chip ${selected ? 'is-selected' : ''}`}
               >
-                <RotateCcw className="w-13 h-13" />
-                Làm mới
+                {range.label}
               </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-[12px] pt-[11px] border-t border-[#f1f5f9]">
+          <div className="text-[12px] font-medium text-[#6b7280] mb-[4px]">
+            Khoảng giá tùy chọn
+          </div>
+          <div className="cat-price-slider px-[6px]">
+            <Slider
+              range
+              min={SLIDER_MIN}
+              max={SLIDER_MAX}
+              value={sliderValues}
+              step={500000}
+              onChange={handlePriceRangeChange}
+              tooltip={{
+                formatter: (value) => `${formatVnd(value)}đ`,
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between text-[11.5px] text-[#6b7280] mt-[4px] tabular-nums">
+            <span>{formatVnd(sliderValues[0])}đ</span>
+            <span>{formatVnd(sliderValues[1])}đ</span>
+          </div>
+        </div>
+      </FilterSection>
+
+      {memoryOptions.ram.length > 0 && (
+        <FilterSection
+          title="RAM"
+          isOpen={openSections.ram ?? true}
+          onToggle={() => toggleSection('ram', true)}
+        >
+          <div className="flex flex-wrap gap-[6px]">
+            {memoryOptions.ram.map((ramLabel) => {
+              const selected =
+                filter.ram?.label?.toString().trim().toLowerCase() ===
+                ramLabel.toLowerCase();
+              return (
+                <button
+                  type="button"
+                  key={ramLabel}
+                  onClick={() => handleToggleFilterValue('ram', ramLabel)}
+                  className={`cat-filter-chip is-spec ${
+                    selected ? 'is-selected' : ''
+                  }`}
+                >
+                  {ramLabel}
+                </button>
+              );
+            })}
+          </div>
+        </FilterSection>
+      )}
+
+      {memoryOptions.storage.length > 0 && (
+        <FilterSection
+          title="Dung lượng"
+          isOpen={openSections.storage ?? true}
+          onToggle={() => toggleSection('storage', true)}
+        >
+          <div className="flex flex-wrap gap-[6px]">
+            {memoryOptions.storage.map((storageLabel) => {
+              const selected =
+                filter.storage?.label?.toString().trim().toLowerCase() ===
+                storageLabel.toLowerCase();
+              return (
+                <button
+                  type="button"
+                  key={storageLabel}
+                  onClick={() =>
+                    handleToggleFilterValue('storage', storageLabel)
+                  }
+                  className={`cat-filter-chip is-spec ${
+                    selected ? 'is-selected' : ''
+                  }`}
+                >
+                  {storageLabel}
+                </button>
+              );
+            })}
+          </div>
+        </FilterSection>
+      )}
+
+      {filterableExtraFields.map(({ field, values }) => {
+        const useRows = values.some(
+          (v) => typeof v === 'string' && v.length > 20,
+        );
+        return (
+          <FilterSection
+            key={field.name}
+            title={field.label}
+            isOpen={openSections[field.name] ?? false}
+            onToggle={() => toggleSection(field.name, false)}
+          >
+            {useRows ? (
+              <div className="flex flex-col gap-[6px]">
+                {values.map((value) => {
+                  const selected = filter[field.name]?.label === value;
+                  const label =
+                    typeof value === 'boolean'
+                      ? value
+                        ? 'Có'
+                        : 'Không'
+                      : String(value);
+                  return (
+                    <button
+                      type="button"
+                      key={String(value)}
+                      onClick={() => handleToggleFilterValue(field.name, value)}
+                      className={`cat-option-row ${
+                        selected ? 'is-selected' : ''
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-[6px]">
+                {values.map((value) => {
+                  const selected = filter[field.name]?.label === value;
+                  const label =
+                    typeof value === 'boolean'
+                      ? value
+                        ? 'Có'
+                        : 'Không'
+                      : String(value);
+                  return (
+                    <button
+                      type="button"
+                      key={String(value)}
+                      onClick={() => handleToggleFilterValue(field.name, value)}
+                      className={`cat-filter-chip px-[12px]! ${
+                        selected ? 'is-selected' : ''
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </FilterSection>
+        );
+      })}
+    </>
+  );
+
+  return (
+    <div className="cat-page w-full pb-[40px]">
+      {/* Breadcrumb */}
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-[6px] text-[13px] text-[#6b7280] py-[12px] px-[12px] sm:px-0 overflow-x-auto whitespace-nowrap"
+      >
+        <Link to="/" className="cat-breadcrumb-link">
+          Trang chủ
+        </Link>
+        <HiOutlineChevronRight
+          size={13}
+          className="text-[#9ca3af] shrink-0"
+        />
+        <span className="text-[#111827] font-medium truncate">
+          {categoryTitle}
+        </span>
+      </nav>
+
+      {/* Unified Cohesive Catalog Surface */}
+      <div className="cat-shell">
+        {/* Top Category Header Band */}
+        <header className="px-[16px] sm:px-[22px] pt-[18px] pb-[16px] border-b border-[#e5e7eb]">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-[12px]">
+            <div className="min-w-0">
+              <h1 className="cat-page-title">{categoryTitle}</h1>
+              <p className="cat-page-desc">{categoryDescription}</p>
             </div>
 
-            <div className="mb-6">
-              <div className="grid grid-cols-2 gap-8">
-                {brands.slice(0, 6).map((brand, index) => (
-                  <Button
-                    key={index}
-                    size="small"
-                    type={currentBrand === brand ? 'primary' : 'default'}
+            {siblingCategories.length > 1 && (
+              <nav
+                aria-label="Danh mục khác"
+                className="flex items-center gap-[6px] flex-wrap shrink-0"
+              >
+                {siblingCategories.map((cat) => {
+                  const isCurrent =
+                    cat._id === (currentCategoryId || categoryConfig?._id);
+                  return (
+                    <Link
+                      key={cat._id}
+                      to={`/product/all/${cat._id}`}
+                      className={`cat-sibling-tab ${
+                        isCurrent ? 'is-active' : ''
+                      }`}
+                    >
+                      {cat.name}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
+
+          {brands.length > 0 && (
+            <div className="mt-[14px] pt-[14px] border-t border-[#f1f5f9] flex flex-wrap items-center gap-[8px]">
+              <span className="text-[12.5px] font-medium text-[#6b7280] mr-[2px]">
+                Thương hiệu:
+              </span>
+              <button
+                type="button"
+                onClick={() => handleBrandClick('Tất cả')}
+                className={`cat-brand-chip ${!currentBrand ? 'is-active' : ''}`}
+              >
+                Tất cả
+              </button>
+
+              {brands.map((brand) => {
+                const selected = isSameBrand(brand, currentBrand);
+                return (
+                  <button
+                    type="button"
+                    key={brand._id || brand.name}
+                    title={brand.name}
                     onClick={() => handleBrandClick(brand)}
-                    className="text-[16px]! p-8! h-[40px]! rounded-[5px]!"
+                    className={`cat-brand-chip ${selected ? 'is-active' : ''}`}
                   >
-                    {brand.name}
-                  </Button>
-                ))}
+                    {brand?.logo ? (
+                      <img
+                        src={brand.logo}
+                        alt={brand.name}
+                        className="h-[17px] max-w-[80px] object-contain block"
+                      />
+                    ) : (
+                      <span>{brand.name}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </header>
+
+        {/* Integrated Two-Column Split Body */}
+        <div className="cat-split">
+          {/* Desktop Left Filter Column */}
+          <aside className="cat-sidebar-pane">
+            <div className="cat-sidebar-sticky">
+              <div className="px-[18px] h-[48px] shrink-0 border-b border-[#f1f5f9] flex items-center justify-between gap-[8px]">
+                <div className="flex items-center gap-[7px]">
+                  <HiOutlineAdjustmentsHorizontal
+                    size={16}
+                    className="text-[#4b5563] shrink-0"
+                  />
+                  <span className="text-[15px] font-medium text-[#111827]">
+                    Bộ lọc
+                  </span>
+                </div>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={handleFilterReset}
+                    className="cat-reset-btn"
+                  >
+                    <HiOutlineArrowPath size={13} />
+                    <span>Đặt lại</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="cat-sidebar-scroll">
+                {renderFilterSections()}
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Catalog Results Column */}
+          <section className="cat-results-pane">
+            {/* Integrated Sort & Count Subheader (aligned 48px with Filter header) */}
+            <div className="px-[16px] sm:px-[20px] min-h-[48px] py-[8px] border-b border-[#f1f5f9] flex flex-wrap items-center justify-between gap-[10px]">
+              <div className="flex items-center gap-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setMobileFilterOpen(true)}
+                  className={`cat-mobile-filter-btn ${
+                    hasActiveFilters ? 'has-filters' : ''
+                  }`}
+                >
+                  <HiOutlineAdjustmentsHorizontal size={15} />
+                  <span>Bộ lọc</span>
+                  {hasActiveFilters && (
+                    <span className="tabular-nums">
+                      ({activeFilterChips.length})
+                    </span>
+                  )}
+                </button>
+
+                <span className="text-[13.5px] text-[#6b7280] tabular-nums">
+                  Hiển thị{' '}
+                  <strong className="font-semibold text-[#111827]">
+                    {filteredProducts.length}
+                  </strong>{' '}
+                  sản phẩm
+                </span>
+              </div>
+
+              <div className="flex items-center gap-[6px] flex-wrap">
+                <span className="hidden sm:inline text-[12.5px] text-[#6b7280] mr-[2px]">
+                  Sắp xếp:
+                </span>
+                {SORT_OPTIONS.map((option) => {
+                  const isActive = (sort ?? null) === option.key;
+                  return (
+                    <button
+                      type="button"
+                      key={option.label}
+                      onClick={() => handleSortChange(option.key)}
+                      className={`cat-sort-btn ${isActive ? 'is-active' : ''}`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <Collapse
-              defaultActiveKey={['price']}
-              bordered={false}
-              className="bg-white!"
-            >
-              <Panel
-                header={
-                  <span className="text-gray-900 font-medium text-base">
-                    Giá
+            {/* Active Filters Strip */}
+            {hasActiveFilters && (
+              <div className="px-[16px] sm:px-[20px] py-[9px] bg-[#fafafa] border-b border-[#f1f5f9] flex flex-wrap items-center gap-[6px]">
+                {activeFilterChips.map((chip) => (
+                  <span key={chip.key} className="cat-active-tag">
+                    <span>{chip.label}</span>
+                    <button
+                      type="button"
+                      onClick={chip.onRemove}
+                      aria-label={`Bỏ lọc ${chip.label}`}
+                      className="cat-active-tag-close"
+                    >
+                      <HiOutlineXMark size={13} />
+                    </button>
                   </span>
-                }
-                key="price"
-                className="!p-0 !bg-transparent !rounded-none"
-              >
-                <div className="px-6 pb-6 space-y-4">
-                  <div className="flex items-center">
-                    <Checkbox
-                      checked={
-                        filter.price === null && filter.priceRange === null
-                      }
-                      onChange={() => {
-                        setFilter((prev) => ({
-                          ...prev,
-                          price: null,
-                          priceRange: null,
-                        }));
-                        setSearchParams({
-                          _page: '1',
-                          _limit: _limit.toString(),
-                        });
-                      }}
-                    >
-                      <Text className="text-gray-600 text-sm font-normal">
-                        Tất cả
-                      </Text>
-                    </Checkbox>
-                  </div>
-
-                  {priceRange.map((range, index) => (
-                    <div key={index} className="flex items-center">
-                      <Checkbox
-                        checked={
-                          JSON.stringify(filter.price) ===
-                          JSON.stringify(range.value)
-                        }
-                        value={range.value}
-                        onChange={() => {
-                          setFilter((prev) => ({
-                            ...prev,
-                            price:
-                              JSON.stringify(prev.price) ===
-                              JSON.stringify(range.value)
-                                ? null
-                                : range.value,
-                            priceRange: null,
-                          }));
-                          setSearchParams({
-                            _page: '1',
-                            _limit: _limit.toString(),
-                          });
-                        }}
-                        className="hover:!border-blue-500 focus:!border-blue-500"
-                      >
-                        <Text className="text-gray-600 text-sm font-normal">
-                          {range.label}
-                        </Text>
-                      </Checkbox>
-                    </div>
-                  ))}
-
-                  <div className="pt-4 border-t border-gray-100">
-                    <Text className="text-gray-700 text-sm font-medium mb-4 block">
-                      Hoặc nhập khoảng giá phù hợp:
-                    </Text>
-                    <div className="mb-4">
-                      <Slider
-                        range
-                        min={sliderPriceRange.minPrice}
-                        max={sliderPriceRange.maxPrice}
-                        defaultValue={[
-                          sliderPriceRange.minPrice,
-                          sliderPriceRange.maxPrice,
-                        ]}
-                        value={
-                          filter.priceRange || [
-                            sliderPriceRange.minPrice,
-                            sliderPriceRange.maxPrice,
-                          ]
-                        }
-                        step={100000}
-                        onChange={handlePriceRangeChange}
-                        tooltip={{
-                          formatter: (value) => formatCurrency(value) + ' vnđ',
-                        }}
-                        className="!mb-0"
-                      />
-                    </div>
-                    <div className="flex justify-between text-xs text-gray-500 mt-3">
-                      <span className="bg-gray-50 px-2 py-1 rounded-md">
-                        {formatCurrency(
-                          filter.priceRange?.[0] || sliderPriceRange.minPrice,
-                        )}{' '}
-                        vnđ
-                      </span>
-                      <span className="bg-gray-50 px-2 py-1 rounded-md">
-                        {formatCurrency(
-                          filter.priceRange?.[1] || sliderPriceRange.maxPrice,
-                        )}{' '}
-                        vnđ
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Panel>
-
-              {/* Bộ lọc RAM */}
-              {hasMemoryProducts && memoryOptions.ram.length > 0 && (
-                <Panel
-                  header={
-                    <span className="text-gray-900 font-medium text-base">
-                      RAM
-                    </span>
-                  }
-                  key="ram"
-                  className="!p-0 !bg-transparent !rounded-none !mt-2"
+                ))}
+                <button
+                  type="button"
+                  onClick={handleFilterReset}
+                  className="cat-reset-btn ml-[2px]"
                 >
-                  <div className="px-6 pb-6 space-y-4">
-                    <div className="flex items-center">
-                      <Checkbox
-                        checked={filter.ram === null}
-                        onChange={() => {
-                          setFilter((prev) => ({
-                            ...prev,
-                            ram: null,
-                          }));
-                          setSearchParams({
-                            _page: '1',
-                            _limit: _limit.toString(),
-                          });
-                        }}
-                        className="hover:!border-blue-500 focus:!border-blue-500"
-                      >
-                        <Text className="text-gray-600 text-sm font-normal">
-                          Tất cả
-                        </Text>
-                      </Checkbox>
-                    </div>
-
-                    {uniqueRams.map((ramValue, index) => {
-                      const lowerRam = ramValue.toLowerCase();
-                      return (
-                        <div key={index} className="flex items-center">
-                          <Checkbox
-                            checked={
-                              filter.ram?.label.toLowerCase() === lowerRam
-                            }
-                            onChange={(e) =>
-                              handleFilterChange(
-                                'ram',
-                                ramValue,
-                                e.target.checked,
-                              )
-                            }
-                            className="hover:!border-blue-500 focus:!border-blue-500"
-                          >
-                            <Text className="text-gray-600 text-sm font-normal">
-                              {ramValue.toUpperCase()}
-                            </Text>
-                          </Checkbox>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Panel>
-              )}
-
-              {/* Bộ lọc Storage */}
-              {hasMemoryProducts && memoryOptions.storage.length > 0 && (
-                <Panel
-                  header={
-                    <span className="text-gray-900 font-medium text-base">
-                      Dung lượng
-                    </span>
-                  }
-                  key="storage"
-                  className="!p-0 !bg-transparent !rounded-none !mt-2"
-                >
-                  <div className="px-6 pb-6 space-y-4">
-                    <div className="flex items-center">
-                      <Checkbox
-                        checked={filter.storage === null}
-                        onChange={() => {
-                          setFilter((prev) => ({
-                            ...prev,
-                            storage: null,
-                          }));
-                          setSearchParams({
-                            _page: '1',
-                            _limit: _limit.toString(),
-                          });
-                        }}
-                      >
-                        <Text className="text-gray-600! text-sm! font-normal!">
-                          Tất cả
-                        </Text>
-                      </Checkbox>
-                    </div>
-
-                    {uniqueStorages.map((storageValue, index) => (
-                      <div key={index} className="flex items-center">
-                        <Checkbox
-                          checked={filter.storage?.label === storageValue}
-                          onChange={(e) =>
-                            handleFilterChange(
-                              'storage',
-                              storageValue,
-                              e.target.checked,
-                            )
-                          }
-                        >
-                          <Text className="text-gray-600! text-sm! font-normal!">
-                            {storageValue.toUpperCase()}
-                          </Text>
-                        </Checkbox>
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              )}
-              {categoryConfig?.configFields?.extraFields
-                ?.filter((field) => field.filterable)
-                ?.map(
-                  (field) =>
-                    dynamicOptions[field.name]?.length > 0 && (
-                      <Panel
-                        header={
-                          <span className="text-gray-900 font-medium text-base">
-                            {field.label}
-                          </span>
-                        }
-                        key={field.name}
-                        className="!p-0 !bg-transparent !rounded-none !mt-2"
-                      >
-                        <div className="px-6 pb-6 space-y-4">
-                          {dynamicOptions[field.name].map((value, index) => (
-                            <div key={value} className="flex items-center">
-                              <Checkbox
-                                checked={filter[field.name]?.label === value}
-                                onChange={(e) =>
-                                  handleFilterChange(
-                                    field.name,
-                                    value,
-                                    e.target.checked,
-                                  )
-                                }
-                                className="hover:!border-blue-500 focus:!border-blue-500"
-                              >
-                                <Text className="text-gray-600 text-sm font-normal">
-                                  {typeof value === 'boolean'
-                                    ? value
-                                      ? 'Có'
-                                      : 'Không'
-                                    : value}
-                                </Text>
-                              </Checkbox>
-                            </div>
-                          ))}
-                        </div>
-                      </Panel>
-                    ),
-                )}
-            </Collapse>
-          </div>
-        </Col>
-
-        <Col xs={24} md={24} lg={16} xl={18}>
-          <div className="bg-white rounded-lg md:p-4 mb-6">
-            <Flex vertical className="md:items-center! md:p-4! gap-2!">
-              <Flex
-                justify="space-between"
-                align="center"
-                wrap="wrap"
-                className="w-full! px-10!"
-                gap={16}
-              >
-                <Text className="text-gray-600">
-                  Tìm thấy{' '}
-                  <span className="font-semibold text-primary">
-                    {filteredProducts.length}
-                  </span>{' '}
-                  sản phẩm
-                </Text>
-
-                <Space.Compact>
-                  <Segmented
-                    className="p-6! mb-10!"
-                    value={
-                      sort === 1
-                        ? 'Giá tăng dần'
-                        : sort === 2
-                          ? 'Giá giảm dần'
-                          : 'Nổi bật'
-                    }
-                    options={['Nổi bật', 'Giá tăng dần', 'Giá giảm dần']}
-                    onChange={(value) => {
-                      switch (value) {
-                        case 'Nổi bật':
-                          handleSortChange(null);
-                          break;
-                        case 'Giá tăng dần':
-                          handleSortChange(1);
-                          break;
-                        case 'Giá giảm dần':
-                          handleSortChange(2);
-                          break;
-
-                        default:
-                          break;
-                      }
-                    }}
-                  />
-                </Space.Compact>
-              </Flex>
-              <div className="mb-8 w-full p-10">
-                {loading ? (
-                  <Row gutter={[16, 16]}>
-                    {Array.from({ length: 8 }).map((_, index) => (
-                      <Col key={index} xs={12} sm={8} md={6} lg={6}>
-                        <Skeleton.Input
-                          active
-                          className="w-full h-80 rounded-lg"
-                        />
-                      </Col>
-                    ))}
-                  </Row>
-                ) : paginatedProducts.length > 0 ? (
-                  <>
-                    <Row gutter={[10, 10]} className="">
-                      {paginatedProducts.map((product, index) => (
-                        <Col key={index} xs={24} sm={12} lg={12} xl={8} xxl={6}>
-                          <CardProduct product={product} loading={loading} />
-                        </Col>
-                      ))}
-                    </Row>
-                    {filteredProducts.length > 0 && (
-                      <div className="bg-white rounded-lg shadow-none p-2 md:p-4 w-full md:w-[50%] mx-auto mt-10">
-                        <Flex justify="center">
-                          <Pagination
-                            total={filteredProducts.length}
-                            current={_page}
-                            pageSize={_limit}
-                            onChange={handlePaginationChange}
-                            onShowSizeChange={handlePaginationChange}
-                            showTotal={(total, range) =>
-                              `${range[0]}-${range[1]} của ${total} sản phẩm`
-                            }
-                          />
-                        </Flex>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  // <div className="bg-white rounded-lg shadow-sm p-12 text-center">
-                  //   <Empty
-                  //     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  //     description={
-                  //       <Text className="text-gray-500">
-                  //         Không tìm thấy sản phẩm nào phù hợp với bộ lọc của bạn
-                  //       </Text>
-                  //     }
-                  //   />
-                  //   <Button
-                  //     type="primary"
-                  //     onClick={handleFilterReset}
-                  //     className="mt-4"
-                  //   >
-                  //     Đặt lại bộ lọc
-                  //   </Button>
-                  // </div>
-                  <Flex vertical justify="center" align="center">
-                    <div className="w-250 h-200 flex items-center justify-center mx-auto">
-                      <Image
-                        preview={false}
-                        src="https://fptshop.com.vn/img/empty_state.png?w=640&q=75"
-                      />
-                    </div>
-                    <Typography.Title level={3} className="mb-10!">
-                      Không có sản phẩm nào phù hợp
-                    </Typography.Title>
-                    <Typography.Text>
-                      Hãy thử điều chỉnh bộ lọc để tìm thấy sản phẩm phù hợp
-                    </Typography.Text>
-                    <Button
-                      onClick={handleFilterReset}
-                      className="w-200! h-40! rounded-full! mt-20! bg-[#fef2f2]! border-[#fecaca]! text-[#cb1c22]! hover:bg-[#fee2e2]! hover:border-[#fca5a5]! hover:text-[#b2181e]! font-medium! shadow-none!"
-                    >
-                      Xóa bộ lọc
-                    </Button>
-                  </Flex>
-                )}
+                  Xóa tất cả
+                </button>
               </div>
-            </Flex>
+            )}
+
+            {/* Product Grid Area */}
+            <div className="p-[16px] sm:p-[20px] flex-1 flex flex-col">
+              {loading ? (
+                <div className="cat-product-grid">
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="bg-[#f9fafb] border border-[#edf0f3] rounded-[10px] h-[300px] animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : paginatedProducts.length > 0 ? (
+                <>
+                  <div className="cat-product-grid">
+                    {paginatedProducts.map((product) => (
+                      <CardProduct
+                        key={product._id || product.name}
+                        product={product}
+                        loading={false}
+                      />
+                    ))}
+                  </div>
+
+                  {filteredProducts.length > _limit && (
+                    <div className="cat-pagination mt-[22px] pt-[16px] border-t border-[#f1f5f9] flex justify-center">
+                      <Pagination
+                        total={filteredProducts.length}
+                        current={safePage}
+                        pageSize={_limit}
+                        showSizeChanger={false}
+                        onChange={handlePaginationChange}
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center py-[56px] px-[20px] text-center">
+                  <p className="m-0 text-[15px] font-medium text-[#111827]">
+                    Không tìm thấy sản phẩm phù hợp
+                  </p>
+                  {hasActiveFilters ? (
+                    <>
+                      <p className="m-0 mt-[5px] text-[13.5px] text-[#6b7280]">
+                        Thử bỏ bớt điều kiện lọc hoặc điều chỉnh lại khoảng giá.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleFilterReset}
+                        className="cat-btn-soft-primary mt-[16px]"
+                      >
+                        Xóa bộ lọc
+                      </button>
+                    </>
+                  ) : (
+                    <p className="m-0 mt-[5px] text-[13.5px] text-[#6b7280]">
+                      Danh mục này hiện chưa có sản phẩm nào.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Mobile Filter Drawer */}
+      <Drawer
+        title={
+          <div className="flex items-center justify-between pr-[8px]">
+            <span className="text-[15px] font-semibold text-[#111827]">
+              Bộ lọc
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleFilterReset}
+                className="cat-reset-btn"
+              >
+                <HiOutlineArrowPath size={13} />
+                <span>Đặt lại</span>
+              </button>
+            )}
           </div>
-        </Col>
-      </Row>
+        }
+        placement="left"
+        width={300}
+        open={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        rootClassName="cat-filter-drawer"
+      >
+        {renderFilterSections()}
+      </Drawer>
     </div>
   );
 }

@@ -1,0 +1,566 @@
+/* ==========================================================================
+   TechShop Category / Product Listing — Cohesive Flat Retail UI (#cb1c22)
+   Loaded after antd/dist/reset.css so native controls stay exact.
+   ========================================================================== */
+
+.cat-page {
+  font-family: 'Inter', sans-serif;
+}
+
+/* Breadcrumb (aligned with ProductDetail) */
+.cat-breadcrumb-link {
+  color: #6b7280 !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease;
+}
+
+.cat-breadcrumb-link:hover {
+  color: #cb1c22 !important;
+}
+
+/* Unified White Catalog Sheet (clip preserves rounded corners without breaking sticky) */
+.cat-shell {
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  overflow: clip;
+}
+
+@media (min-width: 640px) {
+  .cat-shell {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+}
+
+/* Category Title & Description */
+.cat-page-title {
+  margin: 0 !important;
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.015em !important;
+  color: #111827 !important;
+}
+
+@media (min-width: 640px) {
+  .cat-page-title {
+    font-size: 24px !important;
+  }
+}
+
+.cat-page-desc {
+  margin: 4px 0 0 !important;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #6b7280;
+  max-width: 680px;
+}
+
+/* Sibling Category Navigation Tabs */
+.cat-sibling-tab {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  color: #4b5563 !important;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cat-sibling-tab:hover {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #111827 !important;
+}
+
+.cat-sibling-tab.is-active {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #cb1c22 !important;
+}
+
+/* Compact Brand Filter Chips */
+.cat-brand-chip {
+  height: 34px;
+  min-width: 66px;
+  padding: 0 13px;
+  border-radius: 7px;
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  color: #374151 !important;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cat-brand-chip:hover {
+  border-color: #9ca3af !important;
+  color: #111827 !important;
+}
+
+.cat-brand-chip.is-active {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+  color: #cb1c22 !important;
+}
+
+/* Integrated Split Layout inside Unified Sheet */
+.cat-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .cat-split {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .cat-split {
+    grid-template-columns: 276px minmax(0, 1fr);
+  }
+}
+
+/* Left Filter Column (full-height hairline divider + sticky independent scroll) */
+.cat-sidebar-pane {
+  display: none;
+  border-right: 1px solid #eef0f3;
+  background-color: #ffffff;
+}
+
+@media (min-width: 1024px) {
+  .cat-sidebar-pane {
+    display: block;
+  }
+}
+
+.cat-sidebar-sticky {
+  position: sticky;
+  top: 78px;
+  max-height: clamp(420px, calc(100vh - 200px), 620px);
+  display: flex;
+  flex-direction: column;
+}
+
+.cat-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.cat-sidebar-scroll:hover {
+  scrollbar-color: #d1d5db transparent;
+}
+
+.cat-sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.cat-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cat-sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.cat-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+}
+
+.cat-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
+}
+
+/* Right Results Column */
+.cat-results-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Reset Link */
+.cat-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #cb1c22 !important;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.cat-reset-btn:hover {
+  opacity: 0.78;
+}
+
+/* Collapsible Filter Sections */
+.cat-filter-section + .cat-filter-section {
+  border-top: 1px solid #f1f5f9;
+}
+
+.cat-filter-toggle {
+  width: 100%;
+  padding: 12px 18px !important;
+  background: transparent !important;
+  border: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cat-filter-toggle:hover .cat-filter-title {
+  color: #cb1c22;
+}
+
+.cat-filter-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #1f2937;
+  transition: color 0.15s ease;
+}
+
+/* Unified Filter Chips (Price Grid, RAM, Storage, Dynamic Specs) */
+.cat-filter-chip {
+  height: 31px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background-color: #f9fafb !important;
+  border: 1px solid #e5e7eb !important;
+  color: #374151 !important;
+  font-size: 12.5px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cat-filter-chip.is-spec {
+  padding: 0 12px;
+}
+
+.cat-filter-chip:hover {
+  background-color: #ffffff !important;
+  border-color: #9ca3af !important;
+  color: #111827 !important;
+}
+
+.cat-filter-chip.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+  color: #cb1c22 !important;
+  font-weight: 500;
+}
+
+/* Full-width Selectable Row for Long Extra Attribute Values */
+.cat-option-row {
+  width: 100%;
+  padding: 6px 10px !important;
+  border-radius: 7px;
+  background-color: #f9fafb !important;
+  border: 1px solid #e5e7eb !important;
+  color: #374151 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cat-option-row:hover {
+  background-color: #ffffff !important;
+  border-color: #9ca3af !important;
+  color: #111827 !important;
+}
+
+.cat-option-row.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+  color: #cb1c22 !important;
+}
+
+/* Price Range Slider Overrides (crisp & proportional) */
+.cat-price-slider .ant-slider {
+  margin: 4px 0 !important;
+  padding-block: 5px !important;
+  height: 13px !important;
+}
+
+.cat-price-slider .ant-slider-rail {
+  background-color: #e5e7eb !important;
+  height: 3px !important;
+  border-radius: 9999px !important;
+}
+
+.cat-price-slider .ant-slider-track {
+  background-color: #cb1c22 !important;
+  height: 3px !important;
+  border-radius: 9999px !important;
+}
+
+.cat-price-slider .ant-slider:hover .ant-slider-track {
+  background-color: #a6161b !important;
+}
+
+.cat-price-slider .ant-slider-handle {
+  width: 12px !important;
+  height: 12px !important;
+  inset-block-start: 0.5px !important;
+}
+
+.cat-price-slider .ant-slider-handle::before {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.cat-price-slider .ant-slider-handle::after {
+  width: 12px !important;
+  height: 12px !important;
+  inset-block-start: 0 !important;
+  inset-inline-start: 0 !important;
+  box-shadow: 0 0 0 1.5px #cb1c22 !important;
+  background-color: #ffffff !important;
+}
+
+.cat-price-slider .ant-slider-handle:hover::after,
+.cat-price-slider .ant-slider-handle:focus::after,
+.cat-price-slider .ant-slider-handle-dragging::after {
+  width: 12px !important;
+  height: 12px !important;
+  inset-block-start: 0 !important;
+  inset-inline-start: 0 !important;
+  box-shadow: 0 0 0 2.5px #cb1c22 !important;
+}
+
+/* Sort Buttons inside Integrated Toolbar */
+.cat-sort-btn {
+  height: 31px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background-color: #f8fafc !important;
+  border: 1px solid #e5e7eb !important;
+  color: #4b5563 !important;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cat-sort-btn:hover {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #111827 !important;
+}
+
+.cat-sort-btn.is-active {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #cb1c22 !important;
+}
+
+/* Mobile Filter Trigger (strictly hidden on lg+) */
+.cat-mobile-filter-btn {
+  height: 31px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  color: #374151 !important;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+@media (min-width: 1024px) {
+  .cat-mobile-filter-btn {
+    display: none !important;
+  }
+}
+
+.cat-mobile-filter-btn.has-filters {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #cb1c22 !important;
+}
+
+/* Active Filter Removable Tag */
+.cat-active-tag {
+  height: 27px;
+  padding: 0 8px 0 10px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cat-active-tag-close {
+  padding: 1px !important;
+  background: transparent !important;
+  border: none !important;
+  color: #9ca3af !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.cat-active-tag-close:hover {
+  color: #cb1c22 !important;
+}
+
+/* Product Grid inside Unified Catalog Surface */
+.cat-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .cat-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .cat-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Subtle hairline product cards inside the white catalog sheet */
+.cat-product-grid .product-card.ant-card {
+  border: 1px solid #edf0f3 !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+  transition: border-color 0.18s ease !important;
+}
+
+.cat-product-grid .product-card.ant-card:hover {
+  border-color: #cbd5e1 !important;
+}
+
+/* Soft Primary Button (Empty State Reset) */
+.cat-btn-soft-primary {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #cb1c22 !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cat-btn-soft-primary:hover {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
+}
+
+/* Pagination Polish */
+.cat-pagination .ant-pagination-item {
+  border-radius: 8px !important;
+  border-color: #e5e7eb !important;
+  background-color: #ffffff !important;
+}
+
+.cat-pagination .ant-pagination-item-active {
+  border-color: #cb1c22 !important;
+  background-color: #fef2f2 !important;
+}
+
+.cat-pagination .ant-pagination-item-active a {
+  color: #cb1c22 !important;
+  font-weight: 600 !important;
+}
+
+.cat-pagination .ant-pagination-prev .ant-pagination-item-link,
+.cat-pagination .ant-pagination-next .ant-pagination-item-link {
+  border-radius: 8px !important;
+  border-color: #e5e7eb !important;
+  background-color: #ffffff !important;
+}
+
+/* Mobile Filter Drawer */
+.cat-filter-drawer .ant-drawer-header {
+  padding: 14px 16px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.cat-filter-drawer .ant-drawer-body {
+  padding: 0 !important;
+  background-color: #ffffff !important;
+}
