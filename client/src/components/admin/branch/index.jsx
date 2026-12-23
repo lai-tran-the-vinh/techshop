@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Modal, Form, Input, Select, Row, Col, InputNumber } from 'antd';
-import { LuStore, LuMapPin } from 'react-icons/lu';
+import {
+  HiOutlineBuildingStorefront,
+  HiOutlineMapPin,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import {
   callCreateBranch,
   callFetchUsers,
@@ -124,7 +128,7 @@ const ModalBranch = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuStore size={15} />
+                <HiOutlineBuildingStorefront size={17} />
                 Thông tin chi nhánh
               </span>
             </div>
@@ -191,6 +195,7 @@ const ModalBranch = (props) => {
                 >
                   <Select
                     placeholder="Tìm và chọn quản lý"
+                    suffixIcon={<HiOutlineChevronDown size={15} />}
                     showSearch
                     optionFilterProp="label"
                     filterOption={(input, option) =>
@@ -220,7 +225,10 @@ const ModalBranch = (props) => {
                     { required: true, message: 'Vui lòng chọn trạng thái' },
                   ]}
                 >
-                  <Select>
+                  <Select
+                    placeholder="Chọn trạng thái"
+                    suffixIcon={<HiOutlineChevronDown size={15} />}
+                  >
                     <Select.Option value={true}>Hoạt động</Select.Option>
                     <Select.Option value={false}>Ngưng hoạt động</Select.Option>
                   </Select>
@@ -232,7 +240,7 @@ const ModalBranch = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuMapPin size={15} />
+                <HiOutlineMapPin size={17} />
                 Tọa độ bản đồ
               </span>
             </div>

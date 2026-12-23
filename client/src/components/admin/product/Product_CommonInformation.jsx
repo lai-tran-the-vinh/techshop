@@ -1,6 +1,7 @@
 import { useEffect, useCallback } from 'react';
 import { Editor } from '@components/app';
-import { Input, Select, Typography, Row, Col, Form, Switch } from 'antd';
+import { Input, InputNumber, Select, Row, Col, Form, Switch } from 'antd';
+import { HiOutlineChevronDown } from 'react-icons/hi2';
 import Files from '@services/files';
 import { useAppContext } from '@/contexts';
 
@@ -42,29 +43,28 @@ function CommonInformation({
 
   return (
     <>
-      <div className="text-[14px] font-semibold text-[#111827] mb-12">
+      <div className="text-[14.5px] font-semibold text-[#111827] mb-14">
         Thông tin cơ bản
       </div>
 
       <Row gutter={[16, 0]}>
-        <Col xs={24} md={12} lg={6}>
-          <Form.Item name="name" label="Tên sản phẩm">
-            <Input placeholder="Nhập tên sản phẩm" />
+        <Col xs={24} md={12} lg={7}>
+          <Form.Item
+            name="name"
+            label="Tên sản phẩm"
+            rules={[{ required: true, message: 'Vui lòng nhập tên sản phẩm' }]}
+          >
+            <Input placeholder="VD: iPhone 16 Pro Max" />
           </Form.Item>
         </Col>
 
-        <Col xs={24} md={12} lg={6}>
-          <Form.Item name="discount" label="Giảm giá (%)">
-            <Input
-              type="number"
-              min={0}
-              placeholder="Nhập phần trăm giảm giá"
-            />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12} lg={6}>
-          <Form.Item name="category" label="Thể loại">
-            <Select placeholder="Chọn thể loại" onChange={onCategoryChange}>
+        <Col xs={24} md={12} lg={5}>
+          <Form.Item name="category" label="Danh mục">
+            <Select
+              placeholder="Chọn danh mục"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
+              onChange={onCategoryChange}
+            >
               {categories.map((category) => (
                 <Option key={category._id} value={category._id}>
                   {category.name}
@@ -74,9 +74,12 @@ function CommonInformation({
           </Form.Item>
         </Col>
 
-        <Col xs={24} md={12} lg={6}>
+        <Col xs={24} md={12} lg={5}>
           <Form.Item name="brand" label="Thương hiệu">
-            <Select placeholder="Chọn thương hiệu">
+            <Select
+              placeholder="Chọn thương hiệu"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
+            >
               {brands.map((brand) => (
                 <Option key={brand._id} value={brand._id}>
                   {brand.name}
@@ -86,14 +89,30 @@ function CommonInformation({
           </Form.Item>
         </Col>
 
-        <Col xs={24} md={12} lg={6}>
-          <Form.Item name="isActive" label="Trạng thái" valuePropName="checked">
-            <Switch />
+        <Col xs={24} md={12} lg={4}>
+          <Form.Item name="discount" label="Giảm giá">
+            <InputNumber
+              min={0}
+              max={100}
+              placeholder="VD: 10"
+              addonAfter="%"
+              style={{ width: '100%' }}
+            />
+          </Form.Item>
+        </Col>
+
+        <Col xs={24} md={12} lg={3}>
+          <Form.Item
+            name="isActive"
+            label="Trạng thái"
+            valuePropName="checked"
+          >
+            <Switch checkedChildren="Đang bán" unCheckedChildren="Tạm ẩn" />
           </Form.Item>
         </Col>
       </Row>
 
-      <Form.Item name="description" label="Mô tả" className="mt-6">
+      <Form.Item name="description" label="Mô tả sản phẩm" className="mb-0! mt-4">
         <Editor
           product={product}
           setProduct={(val) => form.setFieldValue('description', val)}

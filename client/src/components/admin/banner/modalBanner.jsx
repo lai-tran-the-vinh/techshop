@@ -11,7 +11,14 @@ import {
   InputNumber,
   Switch,
 } from 'antd';
-import { LuPlus, LuImage, LuCalendar } from 'react-icons/lu';
+import {
+  HiOutlinePlus,
+  HiOutlinePhoto,
+  HiOutlineCalendarDays,
+  HiOutlineChevronDown,
+  HiOutlineEye,
+  HiOutlineTrash,
+} from 'react-icons/hi2';
 import dayjs from 'dayjs';
 import { callCreateBanners, callUpdateBanners } from '@/services/apis';
 import { BannerPosition, BannerPositionLabels } from '@/pages/admin/banner';
@@ -143,7 +150,7 @@ const ModalBanner = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuImage size={15} />
+                <HiOutlinePhoto size={17} />
                 Nội dung & Hình ảnh
               </span>
             </div>
@@ -166,7 +173,10 @@ const ModalBanner = (props) => {
                   label="Vị trí hiển thị"
                   rules={[{ required: true, message: 'Vui lòng chọn vị trí' }]}
                 >
-                  <Select placeholder="Chọn vị trí">
+                  <Select
+                    placeholder="Chọn vị trí"
+                    suffixIcon={<HiOutlineChevronDown size={15} />}
+                  >
                     {Object.values(BannerPosition).map((item) => (
                       <Option key={item} value={item}>
                         {BannerPositionLabels[item] || item}
@@ -206,10 +216,14 @@ const ModalBanner = (props) => {
                 onChange={({ fileList }) => handleChange({ fileList })}
                 beforeUpload={beforeUpload}
                 maxCount={1}
+                showUploadList={{
+                  previewIcon: <HiOutlineEye size={15} />,
+                  removeIcon: <HiOutlineTrash size={15} />,
+                }}
               >
                 {image.length >= 1 ? null : (
                   <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                    <LuPlus size={18} />
+                    <HiOutlinePlus size={18} />
                     <span className="text-[12px]">Tải ảnh</span>
                   </div>
                 )}
@@ -220,7 +234,7 @@ const ModalBanner = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuCalendar size={15} />
+                <HiOutlineCalendarDays size={17} />
                 Lịch hiển thị & Trạng thái
               </span>
             </div>
@@ -235,7 +249,12 @@ const ModalBanner = (props) => {
                     { required: true, message: 'Vui lòng nhập độ ưu tiên' },
                   ]}
                 >
-                  <InputNumber min={1} max={100} style={{ width: '100%' }} />
+                  <InputNumber
+                    min={1}
+                    max={100}
+                    placeholder="VD: 1"
+                    style={{ width: '100%' }}
+                  />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={7}>
@@ -251,6 +270,7 @@ const ModalBanner = (props) => {
                     style={{ width: '100%' }}
                     format="DD/MM/YYYY"
                     placeholder="Chọn ngày"
+                    suffixIcon={<HiOutlineCalendarDays size={15} />}
                   />
                 </Form.Item>
               </Col>
@@ -267,6 +287,7 @@ const ModalBanner = (props) => {
                     style={{ width: '100%' }}
                     format="DD/MM/YYYY"
                     placeholder="Chọn ngày"
+                    suffixIcon={<HiOutlineCalendarDays size={15} />}
                   />
                 </Form.Item>
               </Col>

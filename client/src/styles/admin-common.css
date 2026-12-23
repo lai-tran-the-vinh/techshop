@@ -63,7 +63,7 @@
   border-color: #cb1c22 !important;
   color: #ffffff !important;
   font-weight: 500 !important;
-  box-shadow: 0 1px 2px rgba(203, 28, 34, 0.14) !important;
+  box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -141,7 +141,7 @@
   border-color: #dc2626 !important;
   color: #ffffff !important;
   font-weight: 500 !important;
-  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.14) !important;
+  box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -252,14 +252,15 @@
 
 .adm-kpi-card {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
-  padding: 15px 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .adm-kpi-card.is-clickable {
@@ -267,8 +268,9 @@
 }
 
 .adm-kpi-card.is-clickable:hover {
-  border-color: #d0d5dd;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
+  border-color: #cbd5e1;
+  background: #fafafa;
+  box-shadow: none !important;
 }
 
 .adm-kpi-card.is-active {
@@ -348,16 +350,18 @@
 /* Unified Workspace Panel */
 .adm-panel {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   overflow: hidden;
+  box-shadow: none !important;
 }
 
 .adm-panel-padded {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
-  padding: 18px 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 20px 22px;
+  box-shadow: none !important;
 }
 
 .adm-panel-head {
@@ -735,6 +739,16 @@
   height: 32px !important;
   border-radius: 8px !important;
   color: #64748b !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.adm-modal .ant-modal-close-x,
+.adm-drawer .ant-drawer-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 .adm-modal .ant-modal-close:hover {
@@ -768,7 +782,7 @@
 }
 
 .adm-modal.is-subtle-body .ant-modal-body {
-  background: #f8fafc;
+  background: #ffffff;
 }
 
 .adm-modal .ant-modal-footer {
@@ -795,9 +809,10 @@
 
 .adm-modal-section {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   padding: 16px 18px;
+  box-shadow: none !important;
 }
 
 .adm-modal-section.is-flush {
@@ -881,7 +896,8 @@
   gap: 6px;
 }
 
-/* Unified Form Controls inside Modals */
+/* Unified Form Controls across ALL Admin Pages & Modals */
+.adm-page .ant-form-item,
 .adm-modal .ant-form-item {
   margin-bottom: 14px;
 }
@@ -891,10 +907,12 @@
   margin-bottom: 0;
 }
 
+.adm-page .ant-form-item-label,
 .adm-modal .ant-form-item-label {
   padding-bottom: 6px !important;
 }
 
+.adm-page .ant-form-item-label > label,
 .adm-modal .ant-form-item-label > label {
   font-size: 13px !important;
   font-weight: 500 !important;
@@ -902,6 +920,10 @@
   height: auto !important;
 }
 
+.adm-page .ant-form .ant-input:not(textarea),
+.adm-page .ant-form .ant-input-affix-wrapper,
+.adm-page .ant-form .ant-input-number,
+.adm-page .ant-form .ant-picker,
 .adm-modal .ant-input:not(textarea),
 .adm-modal .ant-input-affix-wrapper,
 .adm-modal .ant-input-number,
@@ -910,33 +932,40 @@
   border-radius: 8px !important;
   border-color: #e2e8f0 !important;
   font-size: 13.5px !important;
+  box-shadow: none !important;
 }
 
+.adm-page .ant-form .ant-input-affix-wrapper .ant-input,
 .adm-modal .ant-input-affix-wrapper .ant-input {
   height: auto !important;
   border: none !important;
   box-shadow: none !important;
 }
 
+.adm-page .ant-form .ant-input-number .ant-input-number-input-wrap,
+.adm-page .ant-form .ant-input-number .ant-input-number-input,
 .adm-modal .ant-input-number .ant-input-number-input-wrap,
 .adm-modal .ant-input-number .ant-input-number-input {
   height: 36px !important;
   line-height: 36px !important;
 }
 
+.adm-page .ant-form .ant-input-number-group-wrapper,
 .adm-modal .ant-input-number-group-wrapper {
   width: 100%;
 }
 
+.adm-page .ant-form .ant-input-number-group-wrapper .ant-input-number,
 .adm-modal .ant-input-number-group-wrapper .ant-input-number {
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
 }
 
+.adm-page .ant-form .ant-input-number-group-addon,
 .adm-modal .ant-input-number-group-addon {
   height: 38px !important;
   border-color: #e2e8f0 !important;
-  background: #f8fafc !important;
+  background: #fafafa !important;
   color: #475569 !important;
   font-size: 13px !important;
   font-weight: 500 !important;
@@ -944,33 +973,51 @@
   border-bottom-right-radius: 8px !important;
 }
 
+.adm-page .ant-form textarea.ant-input,
 .adm-modal textarea.ant-input {
   border-radius: 8px !important;
   border-color: #e2e8f0 !important;
   font-size: 13.5px !important;
   padding: 8px 12px !important;
+  box-shadow: none !important;
 }
 
+.adm-page .ant-form .ant-select-single,
 .adm-modal .ant-select-single {
   height: 38px !important;
 }
 
+.adm-page .ant-form .ant-select-single .ant-select-selector,
 .adm-modal .ant-select-single .ant-select-selector {
   height: 38px !important;
   border-radius: 8px !important;
   border-color: #e2e8f0 !important;
   align-items: center !important;
   font-size: 13.5px !important;
+  box-shadow: none !important;
 }
 
+.adm-page .ant-form .ant-select-multiple .ant-select-selector,
 .adm-modal .ant-select-multiple .ant-select-selector {
   min-height: 38px !important;
   border-radius: 8px !important;
   border-color: #e2e8f0 !important;
   padding: 3px 8px !important;
   font-size: 13.5px !important;
+  box-shadow: none !important;
 }
 
+.adm-page .ant-color-picker-trigger {
+  height: 38px !important;
+  border-radius: 8px !important;
+  border-color: #e2e8f0 !important;
+  justify-content: flex-start !important;
+  padding: 0 10px !important;
+  box-shadow: none !important;
+}
+
+.adm-page .ant-form .ant-input-prefix,
+.adm-page .ant-form .ant-input-suffix,
 .adm-modal .ant-input-prefix,
 .adm-modal .ant-input-suffix {
   display: inline-flex !important;
@@ -978,12 +1025,72 @@
   color: #94a3b8;
 }
 
+.adm-page .ant-switch-checked,
 .adm-modal .ant-switch-checked {
   background: #16a34a !important;
 }
 
+.adm-page .ant-switch-checked:hover:not(.ant-switch-disabled),
 .adm-modal .ant-switch-checked:hover:not(.ant-switch-disabled) {
   background: #15803d !important;
+}
+
+/* Flat Ant Card & Segmented inside Admin */
+.adm-page .ant-card {
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  background: #ffffff !important;
+}
+
+.adm-page .ant-segmented {
+  background: #f3f4f6 !important;
+  padding: 3px !important;
+  border-radius: 8px !important;
+}
+
+.adm-page .ant-segmented-item-selected {
+  box-shadow: none !important;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px !important;
+}
+
+.adm-page .ant-upload-wrapper .ant-upload-drag {
+  background: #ffffff !important;
+  border: 1px dashed #d1d5db !important;
+  border-radius: 10px !important;
+}
+
+.adm-page .ant-upload-wrapper .ant-upload-drag:hover {
+  border-color: #9ca3af !important;
+}
+
+/* Subtle Variant / Nested Form Group (Flat Bordered) */
+.adm-sub-box {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.adm-sub-box-head {
+  padding: 11px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adm-sub-box-body {
+  padding: 16px;
+}
+
+.adm-color-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: #ffffff;
 }
 
 .adm-modal .ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload.ant-upload-select,
@@ -1028,7 +1135,7 @@
 
 .adm-drawer .ant-drawer-body {
   padding: 18px 22px !important;
-  background: #f8fafc !important;
+  background: #ffffff !important;
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
 }

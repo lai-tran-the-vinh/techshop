@@ -1,5 +1,4 @@
 import React from 'react';
-import { HeartFilled } from '@ant-design/icons';
 import { Row, Col, Typography, Flex, Divider, Layout, Image } from 'antd';
 import { useLocation } from 'react-router-dom';
 

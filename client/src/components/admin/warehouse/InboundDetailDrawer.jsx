@@ -1,6 +1,12 @@
 import React from 'react';
 import { Drawer, Button, Typography, Table } from 'antd';
-import { LuPrinter, LuFileText, LuPackage } from 'react-icons/lu';
+import {
+  HiOutlinePrinter,
+  HiOutlineDocumentText,
+  HiOutlineCube,
+  HiOutlineClipboardDocument,
+  HiOutlineCheck,
+} from 'react-icons/hi2';
 
 const { Text } = Typography;
 
@@ -459,7 +465,7 @@ const InboundDetailDrawer = ({
         <Button
           className="adm-btn-default"
           style={{ height: 34 }}
-          icon={<LuPrinter size={15} />}
+          icon={<HiOutlinePrinter size={16} />}
           onClick={handlePrint}
           disabled={!selectedInboundDetail}
         >
@@ -472,7 +478,7 @@ const InboundDetailDrawer = ({
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuFileText size={15} />
+                <HiOutlineDocumentText size={17} />
                 Thông tin phiếu
               </span>
             </div>
@@ -481,7 +487,17 @@ const InboundDetailDrawer = ({
                 <span className="adm-kv-label">Mã phiếu</span>
                 <span className="adm-kv-val">
                   <Text
-                    copyable={{ text: selectedInboundDetail._id }}
+                    copyable={{
+                      text: selectedInboundDetail._id,
+                      icon: [
+                        <HiOutlineClipboardDocument key="copy" size={14} />,
+                        <HiOutlineCheck
+                          key="copied"
+                          size={14}
+                          style={{ color: '#059669' }}
+                        />,
+                      ],
+                    }}
                     className="font-mono text-[12.5px] text-[#111827]!"
                   >
                     #{selectedInboundDetail._id?.slice(-8).toUpperCase()}
@@ -529,7 +545,7 @@ const InboundDetailDrawer = ({
             <div className="adm-modal-section-head">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuPackage size={15} />
+                  <HiOutlineCube size={17} />
                   Chi tiết phiên bản ({selectedInboundDetail.variants?.length || 0})
                 </span>
               </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Modal, Button, Spin, message, Tooltip } from 'antd';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { EnvironmentOutlined, AimOutlined } from '@ant-design/icons';
+import { HiOutlineViewfinderCircle } from 'react-icons/hi2';
 
 const GEOAPIFY_PUBLIC_KEY = import.meta.env.VITE_REACT_APP_GEOAPIFY_PUBLIC_KEY;
 
@@ -212,7 +212,7 @@ const MapPickerModal = ({ open, onClose, onLocationSelect }) => {
         <Tooltip title="Tìm vị trí hiện tại của tôi">
           <Button
             shape="circle"
-            icon={<AimOutlined />}
+            icon={<HiOutlineViewfinderCircle size={18} />}
             onClick={handleGoToMyLocation}
             loading={loadingLocation}
             style={{

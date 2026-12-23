@@ -26,18 +26,20 @@ import {
 } from 'antd';
 import { UserAvatar } from '@/components/app';
 import {
-  LuUser,
-  LuPencil,
-  LuRefreshCw,
-  LuSearch,
-  LuEye,
-  LuMail,
-  LuPlus,
-  LuTrash2,
-  LuMapPin,
-  LuPhone,
-  LuTag,
-} from 'react-icons/lu';
+  HiOutlineUser,
+  HiOutlinePencilSquare,
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+  HiOutlineEnvelope,
+  HiOutlinePlus,
+  HiOutlineTrash,
+  HiOutlineMapPin,
+  HiOutlinePhone,
+  HiOutlineTag,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import { callFetchUsers } from '@/services/apis';
 
 import { useAppContext } from '@/contexts';
@@ -372,7 +374,7 @@ const UserManagement = () => {
             <Tooltip title="Xem chi tiết">
               <Button
                 className="adm-btn-icon"
-                icon={<LuEye size={15} />}
+                icon={<HiOutlineEye size={16} />}
                 onClick={() => {
                   setPreviewUser(record);
                   setPreviewVisible(true);
@@ -381,7 +383,7 @@ const UserManagement = () => {
             </Tooltip>
             <Button
               className="adm-btn-row"
-              icon={<LuPencil size={13} />}
+              icon={<HiOutlinePencilSquare size={14} />}
               onClick={() => {
                 setSelectedUser(record);
                 setOpenModal(true);
@@ -417,8 +419,8 @@ const UserManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={usersFetching ? 'animate-spin' : ''}
               />
             }
@@ -429,7 +431,7 @@ const UserManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={handleCreateUser}
           >
             Thêm người dùng
@@ -442,7 +444,7 @@ const UserManagement = () => {
           <div className="adm-toolbar-left">
             <Input
               placeholder="Tìm tên, email, số điện thoại..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -451,6 +453,7 @@ const UserManagement = () => {
 
             <Select
               placeholder="Tất cả trạng thái"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               value={filters.status || undefined}
               onChange={(value) =>
@@ -474,7 +477,6 @@ const UserManagement = () => {
         <Table
           className="adm-table"
           scroll={{ x: 860 }}
-          loading={usersFetching}
           rowKey={(record) => record._id}
           dataSource={filteredUsers}
           columns={columns}
@@ -558,7 +560,7 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuUser size={15} />
+                  <HiOutlineUser size={17} />
                   Thông tin cá nhân
                 </span>
               </div>
@@ -615,7 +617,7 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuMapPin size={15} />
+                  <HiOutlineMapPin size={17} />
                   Địa chỉ ({previewUser.addresses?.length || 0})
                 </span>
               </div>
@@ -696,7 +698,7 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuUser size={15} />
+                  <HiOutlineUser size={17} />
                   Thông tin cơ bản
                 </span>
               </div>
@@ -716,7 +718,7 @@ const UserManagement = () => {
                   >
                     <Input
                       placeholder="Nhập họ và tên"
-                      prefix={<LuUser size={14} />}
+                      prefix={<HiOutlineUser size={15} />}
                     />
                   </Form.Item>
                 </Col>
@@ -731,7 +733,7 @@ const UserManagement = () => {
                   >
                     <Input
                       placeholder="example@email.com"
-                      prefix={<LuMail size={14} />}
+                      prefix={<HiOutlineEnvelope size={15} />}
                     />
                   </Form.Item>
                 </Col>
@@ -754,7 +756,11 @@ const UserManagement = () => {
                     label="Giới tính"
                     className={selectedUser ? 'mb-0!' : undefined}
                   >
-                    <Select placeholder="Chọn giới tính" allowClear>
+                    <Select
+                      placeholder="Chọn giới tính"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
+                    >
                       <Option value="male">Nam</Option>
                       <Option value="female">Nữ</Option>
                       <Option value="other">Khác</Option>
@@ -769,7 +775,7 @@ const UserManagement = () => {
                   >
                     <Input
                       placeholder="Nhập số điện thoại"
-                      prefix={<LuPhone size={14} />}
+                      prefix={<HiOutlinePhone size={15} />}
                     />
                   </Form.Item>
                 </Col>
@@ -790,7 +796,16 @@ const UserManagement = () => {
                         },
                       ]}
                     >
-                      <Input.Password placeholder="Nhập mật khẩu" />
+                      <Input.Password
+                        placeholder="Nhập mật khẩu"
+                        iconRender={(visible) =>
+                          visible ? (
+                            <HiOutlineEye size={16} />
+                          ) : (
+                            <HiOutlineEyeSlash size={16} />
+                          )
+                        }
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12}>
@@ -816,7 +831,16 @@ const UserManagement = () => {
                         }),
                       ]}
                     >
-                      <Input.Password placeholder="Nhập lại mật khẩu" />
+                      <Input.Password
+                        placeholder="Nhập lại mật khẩu"
+                        iconRender={(visible) =>
+                          visible ? (
+                            <HiOutlineEye size={16} />
+                          ) : (
+                            <HiOutlineEyeSlash size={16} />
+                          )
+                        }
+                      />
                     </Form.Item>
                   </Col>
                 </Row>
@@ -829,13 +853,13 @@ const UserManagement = () => {
                 <div className="adm-modal-section">
                   <div className="adm-modal-section-title">
                     <span className="adm-modal-section-title-left">
-                      <LuMapPin size={15} />
+                      <HiOutlineMapPin size={17} />
                       Địa chỉ ({fields.length})
                     </span>
                     <Button
                       size="small"
                       className="adm-btn-row"
-                      icon={<LuPlus size={13} />}
+                      icon={<HiOutlinePlus size={14} />}
                       onClick={() => add({ addressDetail: '', default: false })}
                     >
                       Thêm địa chỉ
@@ -860,7 +884,7 @@ const UserManagement = () => {
                             </span>
                             <Button
                               className="adm-btn-icon is-danger"
-                              icon={<LuTrash2 size={14} />}
+                              icon={<HiOutlineTrash size={15} />}
                               onClick={() => remove(name)}
                             />
                           </div>
@@ -923,7 +947,7 @@ const UserManagement = () => {
                                         communes: [],
                                       }));
                                     }}
-                                    prefix={<LuMapPin size={14} />}
+                                    prefix={<HiOutlineMapPin size={15} />}
                                     style={{
                                       cursor: 'pointer',
                                       backgroundColor: '#ffffff',
@@ -1084,7 +1108,7 @@ const UserManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuTag size={15} />
+                  <HiOutlineTag size={17} />
                   Phân loại & Trạng thái
                 </span>
               </div>
@@ -1096,7 +1120,11 @@ const UserManagement = () => {
                     label="Loại người dùng"
                     className="mb-0!"
                   >
-                    <Select placeholder="Chọn loại người dùng" allowClear>
+                    <Select
+                      placeholder="Chọn loại người dùng"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
+                    >
                       <Option value="GUEST">Khách (GUEST)</Option>
                       <Option value="NEW">Khách hàng mới (NEW)</Option>
                       <Option value="MEMBER">Thành viên (MEMBER)</Option>

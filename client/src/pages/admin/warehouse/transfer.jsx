@@ -14,17 +14,18 @@ import {
   Spin,
 } from 'antd';
 import {
-  LuPlus,
-  LuTrash2,
-  LuEye,
-  LuPrinter,
-  LuCheck,
-  LuRefreshCw,
-  LuArrowLeftRight,
-  LuPackage,
-  LuSlidersHorizontal,
-  LuFileText,
-} from 'react-icons/lu';
+  HiOutlinePlus,
+  HiOutlineTrash,
+  HiOutlineEye,
+  HiOutlinePrinter,
+  HiOutlineCheck,
+  HiOutlineArrowPath,
+  HiOutlineArrowsRightLeft,
+  HiOutlineCube,
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlineDocumentText,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import dayjs from 'dayjs';
 import ModalSearchProduct from '@/components/admin/warehouse/modalSearchProduct';
 import { useAppContext } from '@/contexts';
@@ -421,7 +422,7 @@ const WarehouseTransferManagement = () => {
       render: (_, record) => (
         <Button
           className="adm-btn-row"
-          icon={<LuEye size={14} />}
+          icon={<HiOutlineEye size={15} />}
           onClick={() => handleViewTransfer(record)}
         >
           Chi tiết
@@ -482,8 +483,8 @@ const WarehouseTransferManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={transfersFetching ? 'animate-spin' : ''}
               />
             }
@@ -497,7 +498,7 @@ const WarehouseTransferManagement = () => {
             disabled={
               !hasPermission(permissions, Subjects.Transfer, Actions.Create)
             }
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={handleAddTransfer}
           >
             Tạo phiếu chuyển
@@ -510,7 +511,6 @@ const WarehouseTransferManagement = () => {
           className="adm-table"
           columns={columns}
           dataSource={transfers}
-          loading={transfersFetching}
           rowKey="_id"
           pagination={{
             pageSize: 10,
@@ -570,7 +570,7 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuArrowLeftRight size={15} />
+                  <HiOutlineArrowsRightLeft size={17} />
                   Kho xuất & Kho nhập
                 </span>
               </div>
@@ -586,6 +586,7 @@ const WarehouseTransferManagement = () => {
                   >
                     <Select
                       placeholder="Chọn kho xuất"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
                       onChange={(value) => setFromWarehouse(value)}
                     >
                       {warehouses.map((warehouse) => (
@@ -607,6 +608,7 @@ const WarehouseTransferManagement = () => {
                   >
                     <Select
                       placeholder="Chọn kho nhập"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
                       onChange={(value) => setToWarehouse(value)}
                     >
                       {warehouses
@@ -625,7 +627,7 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuPackage size={15} />
+                  <HiOutlineCube size={17} />
                   Thêm sản phẩm vào phiếu
                 </span>
               </div>
@@ -634,6 +636,7 @@ const WarehouseTransferManagement = () => {
                   <Form.Item label="Sản phẩm" name="productId">
                     <Select
                       showSearch
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
                       placeholder={
                         fromWarehouse
                           ? 'Chọn sản phẩm trong kho xuất'
@@ -658,6 +661,7 @@ const WarehouseTransferManagement = () => {
                   <Form.Item name="variantId" label="Phiên bản">
                     <Select
                       placeholder="Chọn phiên bản"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
                       disabled={!selectedProduct}
                     >
                       {selectedProduct?.variants?.map((variant) => (
@@ -703,7 +707,7 @@ const WarehouseTransferManagement = () => {
                   <Button
                     type="primary"
                     className="adm-btn-primary w-full"
-                    icon={<LuPlus size={15} />}
+                    icon={<HiOutlinePlus size={16} />}
                     onClick={handleAddItem}
                   >
                     Thêm vào phiếu
@@ -716,7 +720,7 @@ const WarehouseTransferManagement = () => {
               <div className="adm-modal-section-head">
                 <div className="adm-modal-section-title">
                   <span className="adm-modal-section-title-left">
-                    <LuPackage size={15} />
+                    <HiOutlineCube size={17} />
                     Danh sách sản phẩm ({items.length})
                   </span>
                 </div>
@@ -778,7 +782,7 @@ const WarehouseTransferManagement = () => {
                       render: (_, __, index) => (
                         <Button
                           className="adm-btn-icon is-danger"
-                          icon={<LuTrash2 size={14} />}
+                          icon={<HiOutlineTrash size={15} />}
                           onClick={() => removeItem(index)}
                         />
                       ),
@@ -836,7 +840,7 @@ const WarehouseTransferManagement = () => {
               type="primary"
               className="adm-btn-primary"
               style={{ height: 36 }}
-              icon={<LuPrinter size={15} />}
+              icon={<HiOutlinePrinter size={16} />}
               onClick={() => handlePrint(viewingTransfer)}
             >
               In phiếu
@@ -858,7 +862,7 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuFileText size={15} />
+                  <HiOutlineDocumentText size={17} />
                   Thông tin phiếu chuyển
                 </span>
               </div>
@@ -933,7 +937,7 @@ const WarehouseTransferManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuSlidersHorizontal size={15} />
+                  <HiOutlineAdjustmentsHorizontal size={17} />
                   Xử lý trạng thái phiếu
                 </span>
               </div>
@@ -945,6 +949,7 @@ const WarehouseTransferManagement = () => {
                     value={newStatus}
                     onChange={(value) => setNewStatus(value)}
                     placeholder="Chọn trạng thái mới"
+                    suffixIcon={<HiOutlineChevronDown size={15} />}
                   >
                     {availableOptions.map((option) => (
                       <Option
@@ -961,7 +966,7 @@ const WarehouseTransferManagement = () => {
                   <Button
                     type="primary"
                     className="adm-btn-primary w-full"
-                    icon={<LuCheck size={14} />}
+                    icon={<HiOutlineCheck size={15} />}
                     loading={statusLoading}
                     onClick={handleUpdateStatus}
                     disabled={
@@ -1002,7 +1007,7 @@ const WarehouseTransferManagement = () => {
               <div className="adm-modal-section-head">
                 <div className="adm-modal-section-title">
                   <span className="adm-modal-section-title-left">
-                    <LuPackage size={15} />
+                    <HiOutlineCube size={17} />
                     Danh sách sản phẩm ({viewingTransfer.items?.length || 0})
                   </span>
                 </div>

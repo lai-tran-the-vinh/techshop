@@ -60,15 +60,18 @@ export class DashboardService {
   ): Promise<Dashboard> {
     const today = new Date();
     const dateKey = this.getDateKey(today, period);
-    const existingStats = await this.dashboardModel.findOne({
-      date: dateKey,
-      period: period,
-    });
+    const { start, end } = this.getDateRange(period, today);
+    const existingStats = await this.dashboardModel
+      .findOne({
+        period: period,
+        date: { $gte: start, $lt: end },
+      })
+      .sort({ lastUpdated: -1 });
 
     if (existingStats) {
       return await this.dashboardModel.findByIdAndUpdate(
         existingStats._id,
-        { ...data, lastUpdated: new Date() },
+        { ...data, date: dateKey, period, lastUpdated: new Date() },
         { new: true },
       );
     } else {
@@ -84,12 +87,14 @@ export class DashboardService {
   async getStats(period: string, date?: Date): Promise<Dashboard> {
     try {
       const targetDate = date || new Date();
-      const dateKey = this.getDateKey(targetDate, period);
+      const { start, end } = this.getDateRange(period, targetDate);
 
-      const stats = await this.dashboardModel.findOne({
-        date: dateKey,
-        period: period,
-      });
+      const stats = await this.dashboardModel
+        .findOne({
+          period: period,
+          date: { $gte: start, $lt: end },
+        })
+        .sort({ lastUpdated: -1 });
 
       return stats;
     } catch (error) {
@@ -414,7 +419,7 @@ export class DashboardService {
   private async aggregateDataFromRange(
     start: Date,
     end: Date,
-    period: string,
+    period: 'daily' | 'weekly' | 'monthly' | 'yearly',
   ): Promise<CreateDashboardStatsDto> {
     try {
       // Tối ưu query với populate có điều kiện
@@ -573,7 +578,7 @@ export class DashboardService {
 
       return {
         date: start,
-        period: 'daily',
+        period,
         totalRevenue,
         totalProfit,
         totalOrders,
@@ -590,10 +595,13 @@ export class DashboardService {
     }
   }
 
-  private getEmptyStats(date: Date, period: string): CreateDashboardStatsDto {
+  private getEmptyStats(
+    date: Date,
+    period: 'daily' | 'weekly' | 'monthly' | 'yearly',
+  ): CreateDashboardStatsDto {
     return {
       date,
-      period: 'daily',
+      period,
       totalRevenue: 0,
       totalProfit: 0,
       totalOrders: 0,

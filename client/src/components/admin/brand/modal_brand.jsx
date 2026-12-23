@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Form, Input, message, Upload } from 'antd';
-import { LuPlus } from 'react-icons/lu';
+import {
+  HiOutlinePlus,
+  HiOutlineEye,
+  HiOutlineTrash,
+} from 'react-icons/hi2';
 import { callCreateBrand, callUpdateBrand } from '@/services/apis';
 import Files from '@/services/files';
 
@@ -162,10 +166,14 @@ const ModalBrand = (props) => {
               onChange={({ fileList }) => setLogoImage(fileList)}
               fileList={logoImage}
               customRequest={({ onSuccess }) => onSuccess('ok')}
+              showUploadList={{
+                previewIcon: <HiOutlineEye size={15} />,
+                removeIcon: <HiOutlineTrash size={15} />,
+              }}
             >
               {logoImage.length >= 1 ? null : (
                 <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                  <LuPlus size={18} />
+                  <HiOutlinePlus size={18} />
                   <span className="text-[12px]">Tải logo</span>
                 </div>
               )}

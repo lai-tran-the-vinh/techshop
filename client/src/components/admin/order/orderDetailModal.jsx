@@ -1,18 +1,19 @@
 import { formatCurrency } from '@/helpers';
 import {
-  LuMapPin,
-  LuUser,
-  LuCircleCheck,
-  LuCircleX,
-  LuCircleAlert,
-  LuFileText,
-  LuShoppingBag,
-  LuSlidersHorizontal,
-  LuImage,
-  LuCopy,
-  LuCheck,
-  LuCalendar,
-} from 'react-icons/lu';
+  HiOutlineMapPin,
+  HiOutlineUser,
+  HiOutlineCheckCircle,
+  HiOutlineXCircle,
+  HiOutlineExclamationCircle,
+  HiOutlineDocumentText,
+  HiOutlineShoppingBag,
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlinePhoto,
+  HiOutlineClipboardDocument,
+  HiOutlineCheck,
+  HiOutlineCalendarDays,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import {
   Modal,
   Button,
@@ -255,7 +256,7 @@ const OrderDetailsModal = ({
             </span>
           </div>
           <span className="aod-header-sub">
-            <LuCalendar size={12} />
+            <HiOutlineCalendarDays size={13} />
             Đặt lúc {dayjs(editableOrder.createdAt).format('DD/MM/YYYY · HH:mm')}
           </span>
         </div>
@@ -307,7 +308,7 @@ const OrderDetailsModal = ({
                     <Button
                       type="primary"
                       size="small"
-                      icon={<LuCircleCheck size={14} />}
+                      icon={<HiOutlineCheckCircle size={15} />}
                       onClick={() => onConfirmReturn('approved')}
                       loading={loading}
                     >
@@ -316,7 +317,7 @@ const OrderDetailsModal = ({
                     <Button
                       danger
                       size="small"
-                      icon={<LuCircleX size={14} />}
+                      icon={<HiOutlineXCircle size={15} />}
                       onClick={() => onConfirmReturn('rejected')}
                       loading={loading}
                     >
@@ -327,7 +328,7 @@ const OrderDetailsModal = ({
               }
               type="warning"
               showIcon
-              icon={<LuCircleAlert size={16} />}
+              icon={<HiOutlineExclamationCircle size={17} />}
               style={{ borderRadius: 10 }}
             />
           )}
@@ -336,7 +337,7 @@ const OrderDetailsModal = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-14">
           <div className="aod-section-card">
             <div className="aod-section-title">
-              <LuFileText size={15} style={{ color: '#64748b' }} />
+              <HiOutlineDocumentText size={17} style={{ color: '#64748b' }} />
               Thông tin đơn hàng
             </div>
             <div className="aod-info-row">
@@ -356,9 +357,9 @@ const OrderDetailsModal = ({
                     }
                   >
                     {copiedKey === 'id' ? (
-                      <LuCheck size={13} style={{ color: '#059669' }} />
+                      <HiOutlineCheck size={14} style={{ color: '#059669' }} />
                     ) : (
-                      <LuCopy size={13} />
+                      <HiOutlineClipboardDocument size={14} />
                     )}
                   </button>
                 </Tooltip>
@@ -386,7 +387,7 @@ const OrderDetailsModal = ({
 
           <div className="aod-section-card">
             <div className="aod-section-title">
-              <LuUser size={15} style={{ color: '#64748b' }} />
+              <HiOutlineUser size={17} style={{ color: '#64748b' }} />
               Khách hàng & Giao nhận
             </div>
             <div className="aod-info-row">
@@ -417,9 +418,9 @@ const OrderDetailsModal = ({
                       }
                     >
                       {copiedKey === 'phone' ? (
-                        <LuCheck size={13} style={{ color: '#059669' }} />
+                        <HiOutlineCheck size={14} style={{ color: '#059669' }} />
                       ) : (
-                        <LuCopy size={13} />
+                        <HiOutlineClipboardDocument size={14} />
                       )}
                     </button>
                   </Tooltip>
@@ -437,7 +438,7 @@ const OrderDetailsModal = ({
             </div>
             <div className="aod-info-row">
               <span className="aod-info-label">
-                <LuMapPin size={13} />
+                <HiOutlineMapPin size={14} />
                 Địa chỉ giao
               </span>
               <span className="aod-info-val">
@@ -450,13 +451,15 @@ const OrderDetailsModal = ({
         {/* Status Management */}
         <div className="aod-section-card">
           <div className="aod-section-title">
-            <LuSlidersHorizontal size={15} style={{ color: '#64748b' }} />
+            <HiOutlineAdjustmentsHorizontal size={17} style={{ color: '#64748b' }} />
             Xử lý trạng thái đơn hàng
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-14 items-end">
             <div>
               <div className="aod-field-label">Trạng thái đơn hàng</div>
               <Select
+                placeholder="Chọn trạng thái"
+                suffixIcon={<HiOutlineChevronDown size={15} />}
                 value={editableOrder.status}
                 className="w-full aod-select-height"
                 disabled={nextStatuses.length === 0}
@@ -491,7 +494,7 @@ const OrderDetailsModal = ({
         <div className="aod-section-card is-flush">
           <div className="aod-section-head">
             <div className="aod-section-title">
-              <LuShoppingBag size={15} style={{ color: '#64748b' }} />
+              <HiOutlineShoppingBag size={17} style={{ color: '#64748b' }} />
               Sản phẩm đặt hàng
             </div>
             <span className="aod-count-badge">{totalUnits} sản phẩm</span>
@@ -521,7 +524,7 @@ const OrderDetailsModal = ({
                             alt={item.product?.name || 'Sản phẩm'}
                           />
                         ) : (
-                          <LuImage
+                          <HiOutlinePhoto
                             size={16}
                             className="ao-item-thumb-placeholder"
                           />

@@ -1,7 +1,14 @@
 import { useAppContext } from '@/contexts';
 import { callCreateCategory, callUpdateCategory } from '@/services/apis';
 import Files from '@/services/files';
-import { LuPlus, LuTrash2, LuLayoutGrid, LuSlidersHorizontal } from 'react-icons/lu';
+import {
+  HiOutlinePlus,
+  HiOutlineTrash,
+  HiOutlineSquares2X2,
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlineChevronDown,
+  HiOutlineEye,
+} from 'react-icons/hi2';
 import {
   Button,
   Checkbox,
@@ -172,7 +179,7 @@ const ModalCategory = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuLayoutGrid size={15} />
+                <HiOutlineSquares2X2 size={17} />
                 Thông tin danh mục
               </span>
             </div>
@@ -213,10 +220,14 @@ const ModalCategory = (props) => {
                     onChange={({ fileList }) => setLogoImage(fileList)}
                     fileList={logoImage}
                     customRequest={({ onSuccess }) => onSuccess('ok')}
+                    showUploadList={{
+                      previewIcon: <HiOutlineEye size={15} />,
+                      removeIcon: <HiOutlineTrash size={15} />,
+                    }}
                   >
                     {logoImage.length >= 1 ? null : (
                       <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                        <LuPlus size={18} />
+                        <HiOutlinePlus size={18} />
                         <span className="text-[12px]">Tải logo</span>
                       </div>
                     )}
@@ -239,7 +250,7 @@ const ModalCategory = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuSlidersHorizontal size={15} />
+                <HiOutlineAdjustmentsHorizontal size={17} />
                 Nhóm thông số hiển thị
               </span>
             </div>
@@ -284,13 +295,13 @@ const ModalCategory = (props) => {
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuSlidersHorizontal size={15} />
+                <HiOutlineAdjustmentsHorizontal size={17} />
                 Trường thông số bổ sung ({extraFields.length})
               </span>
               <Button
                 size="small"
                 className="adm-btn-row"
-                icon={<LuPlus size={13} />}
+                icon={<HiOutlinePlus size={14} />}
                 onClick={() =>
                   setExtraFields([
                     ...extraFields,
@@ -339,6 +350,7 @@ const ModalCategory = (props) => {
                       <Col xs={12} sm={8} md={4}>
                         <Select
                           placeholder="Kiểu"
+                          suffixIcon={<HiOutlineChevronDown size={15} />}
                           value={field.type}
                           style={{ width: '100%' }}
                           onChange={(value) => {
@@ -352,6 +364,7 @@ const ModalCategory = (props) => {
                       <Col xs={12} sm={8} md={5}>
                         <Select
                           placeholder="Thuộc nhóm"
+                          suffixIcon={<HiOutlineChevronDown size={15} />}
                           value={field.group}
                           style={{ width: '100%' }}
                           onChange={(value) => {
@@ -380,7 +393,7 @@ const ModalCategory = (props) => {
                       <Col xs={8} sm={3} md={2} className="text-right">
                         <Button
                           className="adm-btn-icon is-danger"
-                          icon={<LuTrash2 size={14} />}
+                          icon={<HiOutlineTrash size={15} />}
                           onClick={() => {
                             const updated = extraFields.filter((_, i) => i !== index);
                             setExtraFields(updated);

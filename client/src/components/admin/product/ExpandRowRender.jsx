@@ -1,6 +1,6 @@
 import { Descriptions } from 'antd';
 import { formatCurrency } from '@/helpers';
-import { LuImage } from 'react-icons/lu';
+import { HiOutlinePhoto } from 'react-icons/hi2';
 export const ExpandedRowRender = ({ record }) => {
   const groupNameMapping = {
     specifications: 'Thông số kỹ thuật',
@@ -168,7 +168,7 @@ export const ExpandedRowRender = ({ record }) => {
   const fieldGroups = createFieldGroups();
 
   return (
-    <div className="bg-[#f8fafc] rounded-lg p-14 flex flex-col gap-14">
+    <div className="bg-white border border-[#e5e7eb] rounded-lg p-14 flex flex-col gap-14">
       {record.variants?.length > 0 && (
         <div>
           <div className="text-[13px] font-semibold text-[#111827] mb-10">
@@ -186,7 +186,7 @@ export const ExpandedRowRender = ({ record }) => {
                     {thumb ? (
                       <img src={thumb} alt={variant.name} />
                     ) : (
-                      <LuImage size={18} className="text-[#cbd5e1]" />
+                      <HiOutlinePhoto size={18} className="text-[#cbd5e1]" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1 flex flex-col gap-4">

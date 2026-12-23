@@ -14,16 +14,19 @@ import {
   Select,
   Empty,
   Tooltip,
+  Spin,
 } from 'antd';
 import {
-  LuPlus,
-  LuPencil,
-  LuTrash2,
-  LuSearch,
-  LuRefreshCw,
-  LuShield,
-  LuClock,
-} from 'react-icons/lu';
+  HiOutlinePlus,
+  HiOutlinePencilSquare,
+  HiOutlineTrash,
+  HiOutlineMagnifyingGlass,
+  HiOutlineArrowPath,
+  HiOutlineShieldCheck,
+  HiOutlineClock,
+  HiOutlineChevronDown,
+  HiOutlineExclamationCircle,
+} from 'react-icons/hi2';
 import Policy from '@/services/policy';
 import { formatCurrency } from '@/helpers';
 import { callFetchCategories } from '@/services/apis';
@@ -215,13 +218,19 @@ const WarrantyPolicyManagement = () => {
         <div className="inline-flex items-center gap-6">
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => handleEdit(record)}
           >
             Sửa
           </Button>
           <Popconfirm
             title="Xóa chính sách bảo hành này?"
+            icon={
+              <HiOutlineExclamationCircle
+                size={17}
+                style={{ color: '#d97706', marginRight: 6 }}
+              />
+            }
             onConfirm={() => handleDelete(record._id)}
             okText="Xóa"
             cancelText="Hủy"
@@ -230,7 +239,7 @@ const WarrantyPolicyManagement = () => {
             <Tooltip title="Xóa">
               <Button
                 className="adm-btn-icon is-danger"
-                icon={<LuTrash2 size={15} />}
+                icon={<HiOutlineTrash size={16} />}
               />
             </Tooltip>
           </Popconfirm>
@@ -238,6 +247,14 @@ const WarrantyPolicyManagement = () => {
       ),
     },
   ];
+
+  if (isLoading) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -252,8 +269,8 @@ const WarrantyPolicyManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -264,7 +281,7 @@ const WarrantyPolicyManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={handleAdd}
           >
             Thêm chính sách
@@ -278,7 +295,7 @@ const WarrantyPolicyManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm theo tên hoặc mô tả..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -296,7 +313,6 @@ const WarrantyPolicyManagement = () => {
           className="adm-table"
           columns={columns}
           dataSource={filteredData}
-          loading={isLoading || isFetching || submitting}
           rowKey="_id"
           pagination={{ pageSize: 10 }}
           scroll={{ x: 920 }}
@@ -348,7 +364,7 @@ const WarrantyPolicyManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuShield size={15} />
+                  <HiOutlineShieldCheck size={17} />
                   Thông tin chính sách
                 </span>
               </div>
@@ -385,6 +401,7 @@ const WarrantyPolicyManagement = () => {
                 <Select
                   mode="multiple"
                   placeholder="Chọn danh mục áp dụng"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
                   allowClear
                   optionFilterProp="children"
                 >
@@ -400,7 +417,7 @@ const WarrantyPolicyManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuClock size={15} />
+                  <HiOutlineClock size={17} />
                   Thời hạn & Chi phí
                 </span>
               </div>
@@ -447,6 +464,7 @@ const WarrantyPolicyManagement = () => {
                     <InputNumber
                       min={0}
                       className="w-full"
+                      placeholder="0 (miễn phí)"
                       formatter={(value) =>
                         `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
                       }

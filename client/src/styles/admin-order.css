@@ -70,7 +70,7 @@
   border-color: #cb1c22 !important;
   color: #ffffff !important;
   font-weight: 500 !important;
-  box-shadow: 0 1px 2px rgba(203, 28, 34, 0.16) !important;
+  box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
@@ -104,13 +104,14 @@
 
 .ao-kpi-card {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   padding: 15px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   min-width: 0;
 }
 
@@ -119,14 +120,15 @@
 }
 
 .ao-kpi-card.is-clickable:hover {
-  border-color: #d0d5dd;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
+  border-color: #cbd5e1;
+  background: #fafafa;
+  box-shadow: none !important;
 }
 
 .ao-kpi-card.is-active {
   border-color: #cb1c22;
   background: #fffafa;
-  box-shadow: 0 0 0 1px rgba(203, 28, 34, 0.12);
+  box-shadow: none !important;
 }
 
 .ao-kpi-top {
@@ -220,9 +222,10 @@
 /* Main Workspace Panel */
 .ao-panel {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   overflow: hidden;
+  box-shadow: none !important;
 }
 
 /* Status Tabs */
@@ -853,7 +856,7 @@
   padding: 18px 22px !important;
   max-height: calc(100vh - 175px);
   overflow-y: auto;
-  background: #f8fafc;
+  background: #ffffff;
 }
 
 .aod-modal .ant-modal-footer {
@@ -911,9 +914,10 @@
 
 .aod-section-card {
   background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   padding: 16px 18px;
+  box-shadow: none !important;
 }
 
 .aod-section-card.is-flush {

@@ -14,21 +14,22 @@ import {
 import Inventory from '@/services/inventories';
 import Products from '@/services/products';
 import {
-  LuEye,
-  LuSearch,
-  LuRefreshCw,
-  LuPlus,
-  LuCopy,
-  LuCheck,
-  LuShoppingBag,
-  LuWallet,
-  LuClock,
-  LuCreditCard,
-  LuRotateCcw,
-  LuStore,
-  LuX,
-  LuImage,
-} from 'react-icons/lu';
+  HiOutlineEye,
+  HiOutlineMagnifyingGlass,
+  HiOutlineArrowPath,
+  HiOutlinePlus,
+  HiOutlineClipboardDocument,
+  HiOutlineCheck,
+  HiOutlineShoppingBag,
+  HiOutlineWallet,
+  HiOutlineClock,
+  HiOutlineCreditCard,
+  HiOutlineBuildingStorefront,
+  HiOutlineXMark,
+  HiOutlinePhoto,
+  HiOutlineChevronDown,
+  HiOutlineCalendarDays,
+} from 'react-icons/hi2';
 import {
   Button,
   DatePicker,
@@ -392,7 +393,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
             {filters.branch ? 'Đơn hàng chi nhánh' : 'Tổng đơn hợp lệ'}
           </span>
           <span className="ao-kpi-icon slate">
-            <LuShoppingBag size={16} />
+            <HiOutlineShoppingBag size={17} />
           </span>
         </div>
         <div className="ao-kpi-body">
@@ -407,7 +408,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
         <div className="ao-kpi-top">
           <span className="ao-kpi-label">Tổng doanh thu</span>
           <span className="ao-kpi-icon emerald">
-            <LuWallet size={16} />
+            <HiOutlineWallet size={17} />
           </span>
         </div>
         <div className="ao-kpi-body">
@@ -425,7 +426,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
           <div className="ao-kpi-top">
             <span className="ao-kpi-label">DT {stats.branchName}</span>
             <span className="ao-kpi-icon blue">
-              <LuStore size={16} />
+              <HiOutlineBuildingStorefront size={17} />
             </span>
           </div>
           <div className="ao-kpi-body">
@@ -450,7 +451,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
         <div className="ao-kpi-top">
           <span className="ao-kpi-label">Đơn chờ xử lý</span>
           <span className="ao-kpi-icon amber">
-            <LuClock size={16} />
+            <HiOutlineClock size={17} />
           </span>
         </div>
         <div className="ao-kpi-body">
@@ -465,7 +466,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
         <div className="ao-kpi-top">
           <span className="ao-kpi-label">Chưa thanh toán</span>
           <span className="ao-kpi-icon rose">
-            <LuCreditCard size={16} />
+            <HiOutlineCreditCard size={17} />
           </span>
         </div>
         <div className="ao-kpi-body">
@@ -489,7 +490,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
         <div className="ao-kpi-top">
           <span className="ao-kpi-label">Đơn trả hàng</span>
           <span className="ao-kpi-icon violet">
-            <LuRotateCcw size={16} />
+            <HiOutlineArrowPath size={17} />
           </span>
         </div>
         <div className="ao-kpi-body">
@@ -720,9 +721,9 @@ const OrderManagement = () => {
                   onClick={() => handleCopyOrderId(id)}
                 >
                   {copiedId === id ? (
-                    <LuCheck size={13} style={{ color: '#059669' }} />
+                    <HiOutlineCheck size={14} style={{ color: '#059669' }} />
                   ) : (
-                    <LuCopy size={13} />
+                    <HiOutlineClipboardDocument size={14} />
                   )}
                 </button>
               </Tooltip>
@@ -780,7 +781,7 @@ const OrderManagement = () => {
                           alt={item.product?.name || 'Sản phẩm'}
                         />
                       ) : (
-                        <LuImage
+                        <HiOutlinePhoto
                           size={16}
                           className="ao-item-thumb-placeholder"
                         />
@@ -905,7 +906,7 @@ const OrderManagement = () => {
         render: (_, record) => (
           <Button
             className="ao-btn-detail"
-            icon={<LuEye size={14} />}
+            icon={<HiOutlineEye size={15} />}
             onClick={() => showOrderDetails(record)}
           >
             Chi tiết
@@ -939,8 +940,8 @@ const OrderManagement = () => {
           <Button
             className="ao-btn-refresh"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={ordersFetching ? 'animate-spin' : ''}
               />
             }
@@ -951,7 +952,7 @@ const OrderManagement = () => {
           <Button
             type="primary"
             className="ao-btn-create"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => setIsCreateModalVisible(true)}
           >
             Tạo đơn tại quầy
@@ -1000,7 +1001,7 @@ const OrderManagement = () => {
             <Input
               className="ao-search-input"
               placeholder="Tìm mã đơn, tên khách, SĐT, sản phẩm..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={filters.searchText}
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, searchText: e.target.value }))
@@ -1010,6 +1011,7 @@ const OrderManagement = () => {
 
             <Select
               placeholder="Tất cả chi nhánh"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="ao-filter-select"
               value={filters.branch || undefined}
               onChange={(value) =>
@@ -1028,6 +1030,7 @@ const OrderManagement = () => {
               className="ao-filter-range"
               format="DD/MM/YYYY"
               placeholder={['Từ ngày', 'Đến ngày']}
+              suffixIcon={<HiOutlineCalendarDays size={15} />}
               value={filters.dateRange}
               onChange={(dates) =>
                 setFilters((prev) => ({ ...prev, dateRange: dates }))
@@ -1040,7 +1043,7 @@ const OrderManagement = () => {
               <Button
                 type="text"
                 className="ao-btn-clear"
-                icon={<LuX size={14} />}
+                icon={<HiOutlineXMark size={15} />}
                 onClick={handleClearFilters}
               >
                 Xóa lọc
@@ -1058,7 +1061,6 @@ const OrderManagement = () => {
           className="ao-table"
           columns={columns}
           dataSource={filteredOrders}
-          loading={ordersFetching}
           rowKey="_id"
           pagination={{
             pageSize: 10,

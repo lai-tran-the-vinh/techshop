@@ -9,17 +9,19 @@ import {
   Empty,
   Form,
   Select,
+  Spin,
 } from 'antd';
 import { UserAvatar } from '@/components/app';
 import {
-  LuRefreshCw,
-  LuSearch,
-  LuEye,
-  LuUserCog,
-  LuPlus,
-  LuShield,
-  LuUser,
-} from 'react-icons/lu';
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlineEye,
+  HiOutlineUsers,
+  HiOutlinePlus,
+  HiOutlineShieldCheck,
+  HiOutlineUser,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import {
   callFetchUsers,
   callFetchRoles,
@@ -213,7 +215,7 @@ const UserRoleManagement = () => {
           <Tooltip title="Xem chi tiết">
             <Button
               className="adm-btn-icon"
-              icon={<LuEye size={15} />}
+              icon={<HiOutlineEye size={16} />}
               onClick={() => {
                 setPreviewUser(record);
                 setPreviewVisible(true);
@@ -222,7 +224,7 @@ const UserRoleManagement = () => {
           </Tooltip>
           <Button
             className="adm-btn-row"
-            icon={<LuUserCog size={14} />}
+            icon={<HiOutlineUsers size={15} />}
             onClick={() => {
               setSelectedUser(record);
               setOpenModal(true);
@@ -298,6 +300,14 @@ const UserRoleManagement = () => {
     return allUsers.filter((user) => !usersWithPermissions.includes(user._id));
   };
 
+  if (usersLoading) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
+
   return (
     <div className="adm-page">
       <div className="adm-header">
@@ -311,8 +321,8 @@ const UserRoleManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={loading ? 'animate-spin' : ''}
               />
             }
@@ -323,7 +333,7 @@ const UserRoleManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => setOpenAddUserModal(true)}
           >
             Gán từ danh sách user
@@ -336,7 +346,7 @@ const UserRoleManagement = () => {
           <div className="adm-toolbar-left">
             <Input
               placeholder="Tìm tên, email, vai trò..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -345,6 +355,7 @@ const UserRoleManagement = () => {
 
             <Select
               placeholder="Tất cả vai trò"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               value={filters.role || undefined}
               onChange={(value) => setFilters({ ...filters, role: value || '' })}
@@ -367,7 +378,6 @@ const UserRoleManagement = () => {
 
         <Table
           className="adm-table"
-          loading={loading}
           rowKey={(record) => record._id}
           dataSource={filteredUsers}
           columns={columns}
@@ -446,7 +456,7 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuShield size={15} />
+                  <HiOutlineShieldCheck size={17} />
                   Thông tin phân quyền
                 </span>
               </div>
@@ -552,13 +562,17 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuShield size={15} />
+                  <HiOutlineShieldCheck size={17} />
                   Chi nhánh & Vai trò
                 </span>
               </div>
 
               <Form.Item name="branch" label="Chi nhánh">
-                <Select placeholder="Chọn chi nhánh" allowClear>
+                <Select
+                  placeholder="Chọn chi nhánh"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
+                  allowClear
+                >
                   {branches?.map((branch) => (
                     <Option key={branch._id} value={branch._id}>
                       {branch.name}
@@ -570,6 +584,7 @@ const UserRoleManagement = () => {
               <Form.Item name="roleId" label="Vai trò" className="mb-0!">
                 <Select
                   placeholder="Chọn vai trò"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
                   optionLabelProp="label"
                   allowClear
                 >
@@ -638,7 +653,7 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuUser size={15} />
+                  <HiOutlineUser size={17} />
                   Chọn tài khoản
                 </span>
               </div>
@@ -653,6 +668,7 @@ const UserRoleManagement = () => {
               >
                 <Select
                   placeholder="Tìm và chọn người dùng..."
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
                   showSearch
                   optionLabelProp="label"
                   filterOption={(input, option) =>
@@ -692,7 +708,7 @@ const UserRoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuShield size={15} />
+                  <HiOutlineShieldCheck size={17} />
                   Chi nhánh & Vai trò áp dụng
                 </span>
               </div>
@@ -702,7 +718,10 @@ const UserRoleManagement = () => {
                 label="Chi nhánh"
                 rules={[{ required: true, message: 'Vui lòng chọn chi nhánh' }]}
               >
-                <Select placeholder="Chọn chi nhánh">
+                <Select
+                  placeholder="Chọn chi nhánh"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
+                >
                   {branches?.map((branch) => (
                     <Option key={branch._id} value={branch._id}>
                       {branch.name}
@@ -717,7 +736,11 @@ const UserRoleManagement = () => {
                 className="mb-0!"
                 rules={[{ required: true, message: 'Vui lòng chọn vai trò' }]}
               >
-                <Select placeholder="Chọn vai trò" optionLabelProp="label">
+                <Select
+                  placeholder="Chọn vai trò"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
+                  optionLabelProp="label"
+                >
                   {roles.map((role) => (
                     <Option key={role._id} value={role._id} label={role.name}>
                       <div className="py-4">

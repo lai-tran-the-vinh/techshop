@@ -11,16 +11,16 @@ import {
   Checkbox,
 } from 'antd';
 import {
-  LuSearch,
-  LuRefreshCw,
-  LuPackage,
-  LuWarehouse,
-  LuTriangleAlert,
-  LuCircleX,
-  LuChevronDown,
-  LuChevronRight,
-  LuX,
-} from 'react-icons/lu';
+  HiOutlineMagnifyingGlass,
+  HiOutlineArrowPath,
+  HiOutlineCube,
+  HiOutlineArchiveBox,
+  HiOutlineExclamationTriangle,
+  HiOutlineXCircle,
+  HiOutlineChevronDown,
+  HiOutlineChevronRight,
+  HiOutlineXMark,
+} from 'react-icons/hi2';
 import { callFetchInventories } from '@/services/apis';
 import dayjs from 'dayjs';
 import { useAppContext } from '@/contexts';
@@ -299,8 +299,8 @@ const WarehouseManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -317,7 +317,7 @@ const WarehouseManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Mặt hàng trong kho</span>
             <span className="adm-kpi-icon slate">
-              <LuPackage size={16} />
+              <HiOutlineCube size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.totalProducts}</div>
@@ -328,7 +328,7 @@ const WarehouseManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Tổng số lượng tồn</span>
             <span className="adm-kpi-icon blue">
-              <LuWarehouse size={16} />
+              <HiOutlineArchiveBox size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">
@@ -341,7 +341,7 @@ const WarehouseManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Sắp hết hàng</span>
             <span className="adm-kpi-icon amber">
-              <LuTriangleAlert size={16} />
+              <HiOutlineExclamationTriangle size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.lowStockItems}</div>
@@ -357,7 +357,7 @@ const WarehouseManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Đã hết hàng</span>
             <span className="adm-kpi-icon rose">
-              <LuCircleX size={16} />
+              <HiOutlineXCircle size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.outOfStockItems}</div>
@@ -369,6 +369,7 @@ const WarehouseManagement = () => {
         <Alert
           type="warning"
           showIcon
+          icon={<HiOutlineExclamationTriangle size={18} />}
           closable
           style={{ borderRadius: 10 }}
           message={`Có ${outOfStockProducts.length} phiên bản đã hết hàng`}
@@ -401,7 +402,7 @@ const WarehouseManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm sản phẩm, chi nhánh..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -410,6 +411,7 @@ const WarehouseManagement = () => {
             <Select
               className="adm-select"
               placeholder="Chi nhánh"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               value={selectedBranch}
               onChange={setSelectedBranch}
             >
@@ -434,7 +436,7 @@ const WarehouseManagement = () => {
               <Button
                 type="text"
                 className="adm-btn-clear"
-                icon={<LuX size={14} />}
+                icon={<HiOutlineXMark size={15} />}
                 onClick={() => {
                   setSearchText('');
                   setSelectedBranch('all');
@@ -455,7 +457,6 @@ const WarehouseManagement = () => {
           className="adm-table"
           columns={columns}
           dataSource={filteredData}
-          loading={isFetching}
           rowKey="_id"
           expandable={{
             expandedRowRender,
@@ -467,9 +468,9 @@ const WarehouseManagement = () => {
                 aria-label="Xem biến thể"
               >
                 {expanded ? (
-                  <LuChevronDown size={15} />
+                  <HiOutlineChevronDown size={15} />
                 ) : (
-                  <LuChevronRight size={15} />
+                  <HiOutlineChevronRight size={15} />
                 )}
               </button>
             ),

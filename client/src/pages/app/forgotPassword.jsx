@@ -16,18 +16,15 @@ import {
 } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import {
-  EyeTwoTone,
-  LockOutlined,
-  UserOutlined,
-  CloseOutlined,
-  GoogleOutlined,
-  EyeInvisibleOutlined,
-  MailOutlined,
-  CheckCircleOutlined,
-  ArrowLeftOutlined,
-  SafetyOutlined,
-  KeyOutlined,
-} from '@ant-design/icons';
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+  HiOutlineEnvelope,
+  HiOutlineCheckCircle,
+  HiOutlineArrowLeft,
+  HiOutlineShieldCheck,
+  HiOutlineKey,
+  HiOutlineInformationCircle,
+} from 'react-icons/hi2';
 import { useAppContext } from '@/contexts';
 import UserService from '@/services/users';
 import { set } from 'react-hook-form';
@@ -136,19 +133,19 @@ const ForgotPasswordModal = () => {
   const steps = [
     {
       title: 'Nhập Email',
-      icon: <MailOutlined />,
+      icon: <HiOutlineEnvelope size={20} />,
     },
     {
       title: 'Xác nhận mã',
-      icon: <SafetyOutlined />,
+      icon: <HiOutlineShieldCheck size={20} />,
     },
     {
       title: 'Mật khẩu mới',
-      icon: <KeyOutlined />,
+      icon: <HiOutlineKey size={20} />,
     },
     {
       title: 'Hoàn tất',
-      icon: <CheckCircleOutlined />,
+      icon: <HiOutlineCheckCircle size={20} />,
     },
   ];
 
@@ -160,7 +157,7 @@ const ForgotPasswordModal = () => {
           className="absolute top-8 left-8 cursor-pointer flex items-center gap-2 transition-transform hover:-translate-x-1"
           onClick={handleClose}
         >
-          <ArrowLeftOutlined className="text-xl" />{' '}
+          <HiOutlineArrowLeft size={20} />{' '}
           <span className="text-lg font-medium">Trở về</span>
         </div>
         <div className="max-w-md z-10">
@@ -190,7 +187,7 @@ const ForgotPasswordModal = () => {
           className="absolute top-8 left-8 lg:hidden cursor-pointer flex items-center gap-2 transition-transform hover:-translate-x-1"
           onClick={handleClose}
         >
-          <ArrowLeftOutlined className="text-xl text-gray-500" />{' '}
+          <HiOutlineArrowLeft size={20} className="text-gray-500" />{' '}
           <span className="text-lg font-medium text-gray-500">Trở về</span>
         </div>
         <div className="mx-auto w-full max-w-xl mt-12 lg:mt-auto my-auto">
@@ -379,7 +376,11 @@ const ForgotPasswordModal = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   iconRender={(visible) =>
-                    visible ? <EyeTwoTone /> : <EyeInvisibleOutlined />
+                    visible ? (
+                      <HiOutlineEye size={17} />
+                    ) : (
+                      <HiOutlineEyeSlash size={17} />
+                    )
                   }
                   className="rounded-lg! h-[44px]! px-[14px]! border border-[#e0e0e0]! text-[14px]! placeholder:text-[14px]! hover:border-[#e53935]! focus-within:border-[#e53935]! focus-within:shadow-[0_0_0_2px_rgba(229,57,53,0.1)]! transition-all!"
                 />
@@ -415,7 +416,11 @@ const ForgotPasswordModal = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   iconRender={(visible) =>
-                    visible ? <EyeTwoTone /> : <EyeInvisibleOutlined />
+                    visible ? (
+                      <HiOutlineEye size={17} />
+                    ) : (
+                      <HiOutlineEyeSlash size={17} />
+                    )
                   }
                   className="rounded-lg! h-[44px]! px-[14px]! border border-[#e0e0e0]! text-[14px]! placeholder:text-[14px]! hover:border-[#e53935]! focus-within:border-[#e53935]! focus-within:shadow-[0_0_0_2px_rgba(229,57,53,0.1)]! transition-all!"
                 />
@@ -431,6 +436,7 @@ const ForgotPasswordModal = () => {
                 description="Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường và số."
                 type="info"
                 showIcon
+                icon={<HiOutlineInformationCircle size={18} />}
                 style={{
                   marginBottom: '10px',
                   borderRadius: 8,
@@ -470,8 +476,9 @@ const ForgotPasswordModal = () => {
             <div style={{ textAlign: 'center' }}>
               <Result
                 icon={
-                  <CheckCircleOutlined
-                    style={{ color: '#52c41a', fontSize: 64 }}
+                  <HiOutlineCheckCircle
+                    size={64}
+                    style={{ color: '#52c41a', margin: '0 auto' }}
                   />
                 }
                 title={
@@ -514,7 +521,7 @@ const ForgotPasswordModal = () => {
             <div style={{ textAlign: 'center', marginTop: 24 }}>
               <Button
                 type="link"
-                icon={<ArrowLeftOutlined />}
+                icon={<HiOutlineArrowLeft size={16} />}
                 onClick={() => setCurrentStep(currentStep - 1)}
                 style={{ color: '#e53935', fontWeight: 500 }}
               >

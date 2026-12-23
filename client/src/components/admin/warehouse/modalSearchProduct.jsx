@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, Input, Table, Button, Empty } from 'antd';
-import { LuSearch, LuCheck } from 'react-icons/lu';
+import { HiOutlineMagnifyingGlass, HiOutlineCheck } from 'react-icons/hi2';
 
 const ModalSearchProduct = ({
   productSearchVisible,
@@ -72,7 +72,7 @@ const ModalSearchProduct = ({
       render: (_, record) => (
         <Button
           className="adm-btn-row"
-          icon={<LuCheck size={13} />}
+          icon={<HiOutlineCheck size={14} />}
           onClick={() => handleSelectProduct(record)}
         >
           Chọn
@@ -96,7 +96,7 @@ const ModalSearchProduct = ({
           <div className="p-14 border-b border-[#f1f5f9]">
             <Input
               placeholder="Tìm theo tên sản phẩm..."
-              prefix={<LuSearch size={15} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} />}
               value={productSearchText}
               onChange={(e) => handleProductSearch(e.target.value)}
               allowClear

@@ -10,16 +10,17 @@ import {
   Form,
   Upload,
   Image,
+  Spin,
 } from 'antd';
 import {
-  LuTrash2,
-  LuPencil,
-  LuPlus,
-  LuRefreshCw,
-  LuSearch,
-  LuEye,
-  LuImage,
-} from 'react-icons/lu';
+  HiOutlineTrash,
+  HiOutlinePencilSquare,
+  HiOutlinePlus,
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlineEye,
+  HiOutlinePhoto,
+} from 'react-icons/hi2';
 import {
   callFetchBrands,
   callDeleteBrand,
@@ -228,7 +229,7 @@ const BrandManagement = () => {
             {record.logo ? (
               <img src={record.logo} alt={text} />
             ) : (
-              <LuImage size={16} className="text-[#cbd5e1]" />
+              <HiOutlinePhoto size={17} className="text-[#cbd5e1]" />
             )}
           </div>
           <span className="text-[13.5px] font-medium text-[#111827]">
@@ -273,7 +274,7 @@ const BrandManagement = () => {
           <Tooltip title="Xem chi tiết">
             <Button
               className="adm-btn-icon"
-              icon={<LuEye size={15} />}
+              icon={<HiOutlineEye size={16} />}
               onClick={() => {
                 setSelectedBrand(record);
                 setPreviewVisible(true);
@@ -282,7 +283,7 @@ const BrandManagement = () => {
           </Tooltip>
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => {
               setDataInit(record);
               setOpenModal(true);
@@ -293,7 +294,7 @@ const BrandManagement = () => {
           <Tooltip title="Xóa">
             <Button
               className="adm-btn-icon is-danger"
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -301,6 +302,14 @@ const BrandManagement = () => {
       ),
     },
   ];
+
+  if (isPending) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -336,8 +345,8 @@ const BrandManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -348,7 +357,7 @@ const BrandManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => {
               setDataInit(null);
               setOpenModal(true);
@@ -365,7 +374,7 @@ const BrandManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm tên thương hiệu, mô tả..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -392,7 +401,7 @@ const BrandManagement = () => {
                 size="small"
                 danger
                 type="primary"
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
                 Xóa đã chọn
@@ -403,7 +412,6 @@ const BrandManagement = () => {
 
         <Table
           className="adm-table"
-          loading={isPending || isFetching}
           rowKey={(record) => record._id}
           rowSelection={{
             selectedRowKeys,
@@ -547,10 +555,14 @@ const BrandManagement = () => {
                 beforeUpload={beforeUpload}
                 onRemove={() => setFileList([])}
                 maxCount={1}
+                showUploadList={{
+                  previewIcon: <HiOutlineEye size={15} />,
+                  removeIcon: <HiOutlineTrash size={15} />,
+                }}
               >
                 {fileList.length >= 1 ? null : (
                   <div className="flex flex-col items-center gap-4 text-[#64748b]">
-                    <LuPlus size={18} />
+                    <HiOutlinePlus size={18} />
                     <span className="text-[12px]">Tải logo</span>
                   </div>
                 )}

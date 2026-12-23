@@ -12,17 +12,18 @@ import {
   Form,
   Checkbox,
   Collapse,
+  Spin,
 } from 'antd';
 import {
-  LuTrash2,
-  LuPencil,
-  LuPlus,
-  LuRefreshCw,
-  LuSearch,
-  LuEye,
-  LuShield,
-  LuFileText,
-} from 'react-icons/lu';
+  HiOutlineTrash,
+  HiOutlinePencilSquare,
+  HiOutlinePlus,
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlineEye,
+  HiOutlineShieldCheck,
+  HiOutlineDocumentText,
+} from 'react-icons/hi2';
 import {
   callFetchRoles,
   callDeleteRole,
@@ -263,7 +264,7 @@ const RoleManagement = () => {
           <Tooltip title="Xem chi tiết">
             <Button
               className="adm-btn-icon"
-              icon={<LuEye size={15} />}
+              icon={<HiOutlineEye size={16} />}
               onClick={() => {
                 setSelectedRole(record);
                 setPreviewVisible(true);
@@ -272,7 +273,7 @@ const RoleManagement = () => {
           </Tooltip>
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => {
               setDataInit(record);
               setOpenModal(true);
@@ -283,7 +284,7 @@ const RoleManagement = () => {
           <Tooltip title="Xóa">
             <Button
               className="adm-btn-icon is-danger"
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -294,6 +295,14 @@ const RoleManagement = () => {
 
   const groupedPermissions = groupPermissionsByModule();
   const moduleKeys = Object.keys(groupedPermissions).sort();
+
+  if (rolesLoading || permissionsLoading) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -329,8 +338,8 @@ const RoleManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={rolesFetching ? 'animate-spin' : ''}
               />
             }
@@ -341,7 +350,7 @@ const RoleManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => {
               setDataInit(null);
               setOpenModal(true);
@@ -358,7 +367,7 @@ const RoleManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm tên vai trò, mô tả..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -385,7 +394,7 @@ const RoleManagement = () => {
                 size="small"
                 danger
                 type="primary"
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
                 Xóa đã chọn
@@ -396,7 +405,6 @@ const RoleManagement = () => {
 
         <Table
           className="adm-table"
-          loading={rolesLoading || permissionsLoading || rolesFetching}
           rowKey={(record) => record._id}
           rowSelection={{
             selectedRowKeys,
@@ -454,7 +462,7 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuFileText size={15} />
+                  <HiOutlineDocumentText size={17} />
                   Thông tin vai trò
                 </span>
               </div>
@@ -475,7 +483,7 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuShield size={15} />
+                  <HiOutlineShieldCheck size={17} />
                   Danh sách quyền ({selectedRole.permissions?.length || 0})
                 </span>
               </div>
@@ -534,7 +542,7 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuFileText size={15} />
+                  <HiOutlineDocumentText size={17} />
                   Thông tin vai trò
                 </span>
               </div>
@@ -569,7 +577,7 @@ const RoleManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuShield size={15} />
+                  <HiOutlineShieldCheck size={17} />
                   Quyền hạn theo chức năng
                 </span>
               </div>

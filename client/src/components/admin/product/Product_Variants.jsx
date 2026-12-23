@@ -1,31 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AutoComplete,
   Button,
   Input,
   Upload,
-  Card,
   Row,
   Col,
   Form,
   Image,
   InputNumber,
-  Switch,
-  Select,
   ColorPicker,
 } from 'antd';
-import { LuPlus, LuTrash2, LuUpload } from 'react-icons/lu';
+import {
+  HiOutlinePlus,
+  HiOutlineTrash,
+  HiOutlineArrowUpTray,
+  HiOutlineEye,
+} from 'react-icons/hi2';
 import Dragger from 'antd/es/upload/Dragger';
 import { useAppContext } from '@/contexts';
-
-const { Option } = Select;
 
 function Variants({ product, setProduct, form, setImagesToDelete }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
   const { message } = useAppContext();
 
-  // Predefined options to reduce typing
-  const ramOptions = ['4 GB', '6 GB', '8 GB', '12 GB', '16 GB', '32 GB'];
+  const ramOptions = ['4 GB', '6 GB', '8 GB', '12 GB', '16 GB', '32 GB'].map(
+    (v) => ({ value: v }),
+  );
   const storageOptions = [
     '32 GB',
     '64 GB',
@@ -34,16 +36,15 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
     '512 GB',
     '1 TB',
     '2 TB',
-  ];
+  ].map((v) => ({ value: v }));
 
   useEffect(() => {
     if (product && product.variants && product.variants.length > 0) {
       form?.setFieldsValue({ variants: product.variants });
     } else {
-      // Khởi tạo một biến thể mặc định theo schema
       const defaultVariant = {
         name: '',
-        price: 0,
+        price: undefined,
         color: [
           {
             colorName: '',
@@ -52,11 +53,10 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
           },
         ],
         memory: {
-          ram: '',
-          storage: '',
+          ram: undefined,
+          storage: undefined,
         },
       };
-      // FIX: Phải wrap trong array
       form?.setFieldsValue({ variants: [defaultVariant] });
     }
   }, [product, form]);
@@ -259,301 +259,315 @@ function Variants({ product, setProduct, form, setImagesToDelete }) {
   };
 
   return (
-    <div className="flex flex-col gap-12">
-      <div className="text-[14px] font-semibold text-[#111827]">
+    <div className="flex flex-col gap-14">
+      <div className="text-[14.5px] font-semibold text-[#111827]">
         Phiên bản & màu sắc
       </div>
 
       <Form.List name="variants">
         {(fields, { add, remove }) => (
-          <>
+          <div className="flex flex-col gap-16">
             {fields.map(({ key, name, ...restField }, index) => {
               const variant = form.getFieldValue(['variants', index]) || {};
 
               return (
-                <Card
-                  key={key}
-                  title={`Biến thể ${index + 1}`}
-                  className="mb-6"
-                  extra={
-                    fields.length > 1 && (
+                <div key={key} className="adm-sub-box">
+                  <div className="adm-sub-box-head">
+                    <span className="text-[13.5px] font-semibold text-[#111827]">
+                      Biến thể {index + 1}
+                    </span>
+                    {fields.length > 1 && (
                       <Button
                         type="text"
                         danger
-                        icon={<LuTrash2 size={14} />}
+                        size="small"
+                        icon={<HiOutlineTrash size={15} />}
                         onClick={() => remove(name)}
                       >
                         Xóa biến thể
                       </Button>
-                    )
-                  }
-                >
-                  {/* Basic Info */}
-                  <Row gutter={[16, 0]}>
-                    <Col xs={24} md={12}>
-                      <Form.Item
-                        {...restField}
-                        label="Tên biến thể"
-                        name={[name, 'name']}
-                        rules={[
-                          {
-                            required: true,
-                            message: 'Vui lòng nhập tên biến thể!',
-                          },
-                        ]}
-                      >
-                        <Input placeholder="VD: iPhone 15 Pro Max" />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={12}>
-                      <Form.Item
-                        {...restField}
-                        label="Giá (VNĐ)"
-                        name={[name, 'price']}
-                        rules={[
-                          { required: true, message: 'Vui lòng nhập giá!' },
-                        ]}
-                      >
-                        <InputNumber
-                          placeholder="Nhập giá"
-                          style={{ width: '100%' }}
-                          formatter={(value) =>
-                            `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-                          }
-                          parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
-                          min={0}
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col span={12}>
-                      <Form.Item
-                        {...restField}
-                        label="RAM"
-                        name={[name, 'memory', 'ram']}
-                      >
-                        <Select
-                          placeholder="Chọn hoặc nhập RAM"
-                          showSearch
-                          allowClear
-                          mode="combobox"
-                          style={{ width: '100%' }}
-                        >
-                          {ramOptions.map((ram) => (
-                            <Option key={ram} value={ram}>
-                              {ram}
-                            </Option>
-                          ))}
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                    <Col span={12}>
-                      <Form.Item
-                        {...restField}
-                        label="Bộ nhớ trong"
-                        name={[name, 'memory', 'storage']}
-                      >
-                        <Select
-                          placeholder="Chọn hoặc nhập bộ nhớ"
-                          showSearch
-                          allowClear
-                          mode="combobox"
-                          style={{ width: '100%' }}
-                        >
-                          {storageOptions.map((storage) => (
-                            <Option key={storage} value={storage}>
-                              {storage}
-                            </Option>
-                          ))}
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                  </Row>
-
-                  {/* Colors Section */}
-                  <div className="mt-6">
-                    <h4 className="text-base font-medium mb-4">
-                      Màu sắc và hình ảnh theo màu
-                    </h4>
-                    <Form.List name={[name, 'color']}>
-                      {(
-                        colorFields,
-                        { add: addColor, remove: removeColor },
-                      ) => (
-                        <>
-                          {colorFields.map(
-                            (
-                              {
-                                key: colorKey,
-                                name: colorName,
-                                ...colorRestField
-                              },
-                              colorIndex,
-                            ) => {
-                              const colorData =
-                                variant.color?.[colorIndex] || {};
-
-                              return (
-                                <Card
-                                  key={colorKey}
-                                  size="small"
-                                  className="mb-4"
-                                  title={`Màu ${colorIndex + 1}`}
-                                  extra={
-                                    colorFields.length > 1 && (
-                                      <Button
-                                        type="text"
-                                        danger
-                                        size="small"
-                                        icon={<LuTrash2 size={13} />}
-                                        onClick={() => removeColor(colorName)}
-                                      >
-                                        Xóa màu
-                                      </Button>
-                                    )
-                                  }
-                                >
-                                  <Row gutter={[16, 0]}>
-                                    <Col xs={24} md={12}>
-                                      <Form.Item
-                                        {...colorRestField}
-                                        label="Tên màu"
-                                        name={[colorName, 'colorName']}
-                                      >
-                                        <Input placeholder="VD: Xanh Titan" />
-                                      </Form.Item>
-                                    </Col>
-                                    <Col xs={24} md={12}>
-                                      <Form.Item
-                                        {...colorRestField}
-                                        label="Chọn màu"
-                                        name={[colorName, 'colorHex']}
-                                        rules={[
-                                          {
-                                            required: true,
-                                            message: 'Vui lòng chọn màu!',
-                                          },
-                                        ]}
-                                      >
-                                        <ColorPicker
-                                          defaultValue="#1677ff"
-                                          showText
-                                          allowClear
-                                          className="w-full"
-                                          onChange={(color) =>
-                                            handleColorPickerChange(
-                                              color,
-                                              index,
-                                              colorIndex,
-                                            )
-                                          }
-                                        />
-                                      </Form.Item>
-                                    </Col>
-                                  </Row>
-
-                                  <Form.Item
-                                    {...colorRestField}
-                                    label={`Hình ảnh cho màu ${colorData.colorName || colorIndex + 1}`}
-                                    name={[colorName, 'images']}
-                                  >
-                                    <Dragger
-                                      name="files"
-                                      accept="image/*"
-                                      listType="picture"
-                                      multiple
-                                      onPreview={handlePreview}
-                                      onRemove={(file) =>
-                                        handleImageRemove(
-                                          file,
-                                          index,
-                                          colorIndex,
-                                        )
-                                      }
-                                      beforeUpload={(file) => {
-                                        if (!file.type.startsWith('image/')) {
-                                          message.error('Chỉ hỗ trợ hình ảnh!');
-                                          return Upload.LIST_IGNORE;
-                                        }
-                                        return false;
-                                      }}
-                                      fileList={createFileList(
-                                        colorData.images,
-                                        index,
-                                        colorIndex,
-                                      )}
-                                      onChange={(event) =>
-                                        handleColorImageChange(
-                                          event,
-                                          index,
-                                          colorIndex,
-                                        )
-                                      }
-                                    >
-                                      <div
-                                        className="flex flex-col items-center justify-center"
-                                        style={{ height: '90px' }}
-                                      >
-                                        <LuUpload size={22} className="text-[#94a3b8] mb-6" />
-                                        <span className="text-[#475569] text-[13px]">
-                                          Chọn ảnh cho màu này
-                                        </span>
-                                      </div>
-                                    </Dragger>
-                                  </Form.Item>
-                                </Card>
-                              );
-                            },
-                          )}
-
-                          <Button
-                            type="dashed"
-                            onClick={() =>
-                              addColor({
-                                colorName: '',
-                                colorHex: '#000000',
-                                images: [],
-                              })
-                            }
-                            icon={<LuPlus size={14} />}
-                            className="mb-4! mt-8!"
-                          >
-                            Thêm màu
-                          </Button>
-                        </>
-                      )}
-                    </Form.List>
+                    )}
                   </div>
-                </Card>
+
+                  <div className="adm-sub-box-body">
+                    <Row gutter={[16, 0]}>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          {...restField}
+                          label="Tên biến thể"
+                          name={[name, 'name']}
+                          rules={[
+                            {
+                              required: true,
+                              message: 'Vui lòng nhập tên biến thể',
+                            },
+                          ]}
+                        >
+                          <Input placeholder="VD: iPhone 16 Pro Max 256GB" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          {...restField}
+                          label="Giá bán"
+                          name={[name, 'price']}
+                          rules={[
+                            { required: true, message: 'Vui lòng nhập giá bán' },
+                          ]}
+                        >
+                          <InputNumber
+                            placeholder="VD: 24,990,000"
+                            style={{ width: '100%' }}
+                            addonAfter="₫"
+                            formatter={(value) =>
+                              `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                            }
+                            parser={(value) => value.replace(/\$\s?|(,*)/g, '')}
+                            min={0}
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          {...restField}
+                          label="RAM"
+                          name={[name, 'memory', 'ram']}
+                        >
+                          <AutoComplete
+                            options={ramOptions}
+                            placeholder="Chọn hoặc nhập RAM (VD: 8 GB)"
+                            allowClear
+                            filterOption={(inputValue, option) =>
+                              option.value
+                                .toLowerCase()
+                                .includes(inputValue.toLowerCase())
+                            }
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          {...restField}
+                          label="Bộ nhớ trong"
+                          name={[name, 'memory', 'storage']}
+                        >
+                          <AutoComplete
+                            options={storageOptions}
+                            placeholder="Chọn hoặc nhập bộ nhớ (VD: 256 GB)"
+                            allowClear
+                            filterOption={(inputValue, option) =>
+                              option.value
+                                .toLowerCase()
+                                .includes(inputValue.toLowerCase())
+                            }
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
+                    <div className="mt-10 pt-14 border-t border-[#f1f5f9]">
+                      <div className="text-[13.5px] font-medium text-[#111827] mb-12">
+                        Màu sắc & hình ảnh theo màu
+                      </div>
+                      <Form.List name={[name, 'color']}>
+                        {(
+                          colorFields,
+                          { add: addColor, remove: removeColor },
+                        ) => (
+                          <div className="flex flex-col gap-12">
+                            {colorFields.map(
+                              (
+                                {
+                                  key: colorKey,
+                                  name: colorName,
+                                  ...colorRestField
+                                },
+                                colorIndex,
+                              ) => {
+                                const colorData =
+                                  variant.color?.[colorIndex] || {};
+
+                                return (
+                                  <div
+                                    key={colorKey}
+                                    className="adm-color-item"
+                                  >
+                                    <div className="flex items-center justify-between mb-10">
+                                      <span className="text-[13px] font-medium text-[#374151]">
+                                        Màu {colorIndex + 1}
+                                      </span>
+                                      {colorFields.length > 1 && (
+                                        <Button
+                                          type="text"
+                                          danger
+                                          size="small"
+                                          icon={<HiOutlineTrash size={14} />}
+                                          onClick={() => removeColor(colorName)}
+                                        >
+                                          Xóa màu
+                                        </Button>
+                                      )}
+                                    </div>
+
+                                    <Row gutter={[16, 0]}>
+                                      <Col xs={24} md={12}>
+                                        <Form.Item
+                                          {...colorRestField}
+                                          label="Tên màu"
+                                          name={[colorName, 'colorName']}
+                                        >
+                                          <Input placeholder="VD: Xanh Titan, Đen Nhám..." />
+                                        </Form.Item>
+                                      </Col>
+                                      <Col xs={24} md={12}>
+                                        <Form.Item
+                                          {...colorRestField}
+                                          label="Mã màu"
+                                          name={[colorName, 'colorHex']}
+                                          rules={[
+                                            {
+                                              required: true,
+                                              message: 'Vui lòng chọn mã màu',
+                                            },
+                                          ]}
+                                        >
+                                          <ColorPicker
+                                            defaultValue="#000000"
+                                            showText
+                                            allowClear
+                                            className="w-full"
+                                            onChange={(color) =>
+                                              handleColorPickerChange(
+                                                color,
+                                                index,
+                                                colorIndex,
+                                              )
+                                            }
+                                          />
+                                        </Form.Item>
+                                      </Col>
+                                    </Row>
+
+                                    <Form.Item
+                                      {...colorRestField}
+                                      label={`Hình ảnh cho màu ${colorData.colorName || colorIndex + 1}`}
+                                      name={[colorName, 'images']}
+                                      className="mb-0!"
+                                    >
+                                      <Dragger
+                                        name="files"
+                                        accept="image/*"
+                                        listType="picture"
+                                        multiple
+                                        showUploadList={{
+                                          previewIcon: <HiOutlineEye size={15} />,
+                                          removeIcon: <HiOutlineTrash size={15} />,
+                                        }}
+                                        onPreview={handlePreview}
+                                        onRemove={(file) =>
+                                          handleImageRemove(
+                                            file,
+                                            index,
+                                            colorIndex,
+                                          )
+                                        }
+                                        beforeUpload={(file) => {
+                                          if (!file.type.startsWith('image/')) {
+                                            message.error(
+                                              'Chỉ hỗ trợ tệp hình ảnh',
+                                            );
+                                            return Upload.LIST_IGNORE;
+                                          }
+                                          return false;
+                                        }}
+                                        fileList={createFileList(
+                                          colorData.images,
+                                          index,
+                                          colorIndex,
+                                        )}
+                                        onChange={(event) =>
+                                          handleColorImageChange(
+                                            event,
+                                            index,
+                                            colorIndex,
+                                          )
+                                        }
+                                      >
+                                        <div
+                                          className="flex flex-col items-center justify-center"
+                                          style={{ height: 84 }}
+                                        >
+                                          <HiOutlineArrowUpTray
+                                            size={20}
+                                            className="text-[#94a3b8] mb-6"
+                                          />
+                                          <span className="text-[#475569] text-[13px]">
+                                            Chọn hoặc kéo thả ảnh cho màu này
+                                          </span>
+                                        </div>
+                                      </Dragger>
+                                    </Form.Item>
+                                  </div>
+                                );
+                              },
+                            )}
+
+                            <div>
+                              <Button
+                                type="dashed"
+                                className="adm-btn-default"
+                                style={{
+                                  height: 36,
+                                  borderStyle: 'dashed',
+                                }}
+                                onClick={() =>
+                                  addColor({
+                                    colorName: '',
+                                    colorHex: '#000000',
+                                    images: [],
+                                  })
+                                }
+                                icon={<HiOutlinePlus size={15} />}
+                              >
+                                Thêm màu
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </Form.List>
+                    </div>
+                  </div>
+                </div>
               );
             })}
 
-            <Form.Item>
-              <Button
-                type="dashed"
-                onClick={() =>
-                  add({
-                    name: '',
-                    price: 0,
-                    color: [
-                      {
-                        colorName: '',
-                        colorHex: '#000000',
-                        images: [],
-                      },
-                    ],
-                    memory: {
-                      ram: '',
-                      storage: '',
+            <Button
+              type="dashed"
+              className="adm-btn-default w-full"
+              style={{ borderStyle: 'dashed' }}
+              onClick={() =>
+                add({
+                  name: '',
+                  price: undefined,
+                  color: [
+                    {
+                      colorName: '',
+                      colorHex: '#000000',
+                      images: [],
                     },
-                  })
-                }
-                icon={<LuPlus size={15} />}
-                block
-              >
-                Thêm biến thể mới
-              </Button>
-            </Form.Item>
-          </>
+                  ],
+                  memory: {
+                    ram: undefined,
+                    storage: undefined,
+                  },
+                })
+              }
+              icon={<HiOutlinePlus size={16} />}
+              block
+            >
+              Thêm biến thể mới
+            </Button>
+          </div>
         )}
       </Form.List>
 

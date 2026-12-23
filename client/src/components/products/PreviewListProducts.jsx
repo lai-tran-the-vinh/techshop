@@ -2,7 +2,7 @@ import CardProduct from './Card';
 import Slider from 'react-slick';
 import { useNavigate } from 'react-router-dom';
 import { Typography, Empty, Flex } from 'antd';
-import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi2';
 import { useState } from 'react';
 
 function PreviewListProducts({
@@ -72,7 +72,7 @@ function PreviewListProducts({
           isHovered ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <RightOutlined className="font-bold" />
+        <HiOutlineChevronRight size={20} />
       </button>
     );
   }
@@ -86,7 +86,7 @@ function PreviewListProducts({
           isHovered ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <LeftOutlined className="font-bold!" />
+        <HiOutlineChevronLeft size={20} />
       </button>
     );
   }

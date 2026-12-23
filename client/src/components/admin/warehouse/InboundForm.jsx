@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Form, Row, Col, Select, Input, InputNumber, Button } from 'antd';
-import { LuSearch, LuPlus } from 'react-icons/lu';
+import {
+  HiOutlineMagnifyingGlass,
+  HiOutlinePlus,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
 
@@ -57,7 +61,10 @@ const InboundForm = ({
             label="Chi nhánh"
             rules={[{ required: true, message: 'Vui lòng chọn chi nhánh' }]}
           >
-            <Select placeholder="Chọn chi nhánh">
+            <Select
+              placeholder="Chọn chi nhánh"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
+            >
               {branches.map((branch) => (
                 <Option key={branch._id} value={branch._id}>
                   {branch.name}
@@ -72,12 +79,12 @@ const InboundForm = ({
               <Input type="hidden" />
             </Form.Item>
             <Input
-              placeholder="Nhấn để tìm sản phẩm..."
+              placeholder="Nhấn để chọn sản phẩm..."
               readOnly
               onClick={() => setProductSearchVisible(true)}
               value={selectedProduct?.name || ''}
-              suffix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
-              style={{ cursor: 'pointer', height: 34 }}
+              suffix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
+              style={{ cursor: 'pointer' }}
             />
           </Form.Item>
         </Col>
@@ -92,6 +99,7 @@ const InboundForm = ({
           >
             <Select
               placeholder="Chọn biến thể"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               disabled={!selectedProduct}
               onChange={handleVariantChange}
               value={selectedVariant?._id}
@@ -125,6 +133,7 @@ const InboundForm = ({
           >
             <Select
               placeholder="Chọn màu"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               disabled={!selectedVariant}
               allowClear
             >
@@ -154,8 +163,8 @@ const InboundForm = ({
         </Col>
       </Row>
 
-      <Row gutter={[10, 10]}>
-        <Col span={7}>
+      <Row gutter={[12, 0]} align="bottom">
+        <Col xs={24} sm={7}>
           <Form.Item
             name="quantity"
             label="Số lượng"
@@ -175,10 +184,10 @@ const InboundForm = ({
             />
           </Form.Item>
         </Col>
-        <Col span={9}>
+        <Col xs={24} sm={10}>
           <Form.Item name="cost" label="Giá vốn (tùy chọn)">
             <InputNumber
-              placeholder="Để trống sẽ dùng giá mặc định"
+              placeholder="Để trống dùng giá mặc định"
               formatter={(value) =>
                 `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
               }
@@ -189,26 +198,25 @@ const InboundForm = ({
             />
           </Form.Item>
         </Col>
-        <Col span={8} style={{ display: 'flex', alignItems: 'end' }}>
+        <Col xs={24} sm={7}>
           <Form.Item>
             <Button
               type="primary"
               className="adm-btn-primary w-full"
-              style={{ height: 34 }}
-              icon={<LuPlus size={15} />}
+              icon={<HiOutlinePlus size={16} />}
               disabled={
                 !hasPermission(permissions, Subjects.Inventory, Actions.Create)
               }
               onClick={handleAddItem}
             >
-              Thêm
+              Thêm vào phiếu
             </Button>
           </Form.Item>
         </Col>
       </Row>
 
-      <Form.Item name="note" label="Ghi chú">
-        <TextArea placeholder="Ghi chú về phiếu ..." rows={3} />
+      <Form.Item name="note" label="Ghi chú" className="mb-0!">
+        <TextArea placeholder="Nhập ghi chú cho phiếu (nếu có)..." rows={3} />
       </Form.Item>
     </Form>
   );

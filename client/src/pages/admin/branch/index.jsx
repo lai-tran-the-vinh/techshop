@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Modal, Input, message, Tooltip, Spin, Empty } from 'antd';
 import {
-  LuPlus,
-  LuPencil,
-  LuTrash2,
-  LuSearch,
-  LuRefreshCw,
-} from 'react-icons/lu';
+  HiOutlinePlus,
+  HiOutlinePencilSquare,
+  HiOutlineTrash,
+  HiOutlineMagnifyingGlass,
+  HiOutlineArrowPath,
+} from 'react-icons/hi2';
 import { callDeleteBranch, callFetchBranches } from '@/services/apis';
 import ModalBranch from '@/components/admin/branch';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -163,7 +163,7 @@ const BranchManagement = () => {
         <div className="inline-flex items-center gap-6">
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => {
               setDataInit(record);
               setOpenModal(true);
@@ -174,7 +174,7 @@ const BranchManagement = () => {
           <Tooltip title="Xóa">
             <Button
               className="adm-btn-icon is-danger"
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -229,8 +229,8 @@ const BranchManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -241,7 +241,7 @@ const BranchManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => {
               setDataInit(null);
               setOpenModal(true);
@@ -258,7 +258,7 @@ const BranchManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm tên chi nhánh, địa chỉ, SĐT..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -285,7 +285,7 @@ const BranchManagement = () => {
                 size="small"
                 danger
                 type="primary"
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
                 Xóa đã chọn
@@ -298,7 +298,6 @@ const BranchManagement = () => {
           className="adm-table"
           columns={columns}
           dataSource={filteredBranch}
-          loading={isFetching}
           rowKey={(record) => record._id}
           rowSelection={rowSelection}
           pagination={{

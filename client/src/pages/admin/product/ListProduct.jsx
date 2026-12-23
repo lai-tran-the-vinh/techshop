@@ -19,20 +19,20 @@ import {
 } from 'antd';
 import { hasPermission } from '@helpers';
 import {
-  LuSearch,
-  LuPlus,
-  LuPencil,
-  LuTrash2,
-  LuRefreshCw,
-  LuChevronDown,
-  LuChevronRight,
-  LuPackage,
-  LuCircleCheck,
-  LuCircleX,
-  LuTag,
-  LuImage,
-  LuX,
-} from 'react-icons/lu';
+  HiOutlineMagnifyingGlass,
+  HiOutlinePlus,
+  HiOutlinePencilSquare,
+  HiOutlineTrash,
+  HiOutlineArrowPath,
+  HiOutlineChevronDown,
+  HiOutlineChevronRight,
+  HiOutlineCube,
+  HiOutlineCheckCircle,
+  HiOutlineXCircle,
+  HiOutlineTag,
+  HiOutlinePhoto,
+  HiOutlineXMark,
+} from 'react-icons/hi2';
 import {
   callDeleteProduct,
   callFetchBrands,
@@ -204,7 +204,7 @@ function ListProduct() {
               {thumb ? (
                 <img src={thumb} alt={text} />
               ) : (
-                <LuImage size={16} className="text-[#cbd5e1]" />
+                <HiOutlinePhoto size={17} className="text-[#cbd5e1]" />
               )}
             </div>
             <div className="min-w-0">
@@ -276,7 +276,7 @@ function ListProduct() {
             <Button
               className="adm-btn-row"
               disabled={!canUpdateProduct}
-              icon={<LuPencil size={13} />}
+              icon={<HiOutlinePencilSquare size={14} />}
               onClick={() => navigate(`/admin/product/edit/${record._id}`)}
             >
               Sửa
@@ -286,7 +286,7 @@ function ListProduct() {
             <Button
               className="adm-btn-icon is-danger"
               disabled={!canDeleteProduct}
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -343,8 +343,8 @@ function ListProduct() {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={productsFetching ? 'animate-spin' : ''}
               />
             }
@@ -356,7 +356,7 @@ function ListProduct() {
             type="primary"
             className="adm-btn-primary"
             disabled={!canCreateProduct}
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => navigate('/admin/product/add')}
           >
             Thêm sản phẩm
@@ -370,7 +370,7 @@ function ListProduct() {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Tổng sản phẩm</span>
             <span className="adm-kpi-icon slate">
-              <LuPackage size={16} />
+              <HiOutlineCube size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.total}</div>
@@ -381,7 +381,7 @@ function ListProduct() {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Đang bán</span>
             <span className="adm-kpi-icon emerald">
-              <LuCircleCheck size={16} />
+              <HiOutlineCheckCircle size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.active}</div>
@@ -392,7 +392,7 @@ function ListProduct() {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Ngừng bán</span>
             <span className="adm-kpi-icon slate">
-              <LuCircleX size={16} />
+              <HiOutlineXCircle size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.inactive}</div>
@@ -403,7 +403,7 @@ function ListProduct() {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Đang giảm giá</span>
             <span className="adm-kpi-icon rose">
-              <LuTag size={16} />
+              <HiOutlineTag size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.discounted}</div>
@@ -418,7 +418,7 @@ function ListProduct() {
             <Input
               className="adm-search"
               placeholder="Tìm tên sản phẩm..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -426,6 +426,7 @@ function ListProduct() {
 
             <Select
               placeholder="Tất cả danh mục"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               allowClear
               value={filters.category}
@@ -442,6 +443,7 @@ function ListProduct() {
 
             <Select
               placeholder="Tất cả thương hiệu"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               allowClear
               value={filters.brand}
@@ -462,7 +464,7 @@ function ListProduct() {
               <Button
                 type="text"
                 className="adm-btn-clear"
-                icon={<LuX size={14} />}
+                icon={<HiOutlineXMark size={15} />}
                 onClick={handleClearFilters}
               >
                 Xóa lọc
@@ -493,7 +495,7 @@ function ListProduct() {
                 danger
                 type="primary"
                 disabled={!canDeleteProduct}
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
                 style={{ borderRadius: 6 }}
               >
@@ -506,7 +508,6 @@ function ListProduct() {
         <Table
           className="adm-table"
           rowKey="_id"
-          loading={productsFetching}
           rowSelection={rowSelection}
           columns={columns}
           dataSource={filteredProducts}
@@ -523,9 +524,9 @@ function ListProduct() {
                 aria-label="Xem thông số"
               >
                 {expanded ? (
-                  <LuChevronDown size={15} />
+                  <HiOutlineChevronDown size={15} />
                 ) : (
-                  <LuChevronRight size={15} />
+                  <HiOutlineChevronRight size={15} />
                 )}
               </button>
             ),

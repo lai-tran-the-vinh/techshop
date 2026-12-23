@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from 'antd';
-import { LuCheck } from 'react-icons/lu';
+import { HiOutlineCheck } from 'react-icons/hi2';
 
 const InboundSummary = ({
   inboundItems = [],
@@ -40,7 +40,7 @@ const InboundSummary = ({
         <Button
           type="primary"
           className="adm-btn-primary w-full mt-4"
-          icon={<LuCheck size={15} />}
+          icon={<HiOutlineCheck size={16} />}
           onClick={handleSubmitInbound}
           disabled={inboundItems.length === 0}
           loading={loading}

@@ -12,16 +12,18 @@ import {
   Form,
   Select,
   Switch,
+  Spin,
 } from 'antd';
 import {
-  LuTrash2,
-  LuPencil,
-  LuPlus,
-  LuRefreshCw,
-  LuSearch,
-  LuEye,
-  LuX,
-} from 'react-icons/lu';
+  HiOutlineTrash,
+  HiOutlinePencilSquare,
+  HiOutlinePlus,
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlineEye,
+  HiOutlineXMark,
+  HiOutlineChevronDown,
+} from 'react-icons/hi2';
 import {
   callFetchPermission,
   callDeletePermission,
@@ -296,7 +298,7 @@ const PermissionsManagement = () => {
           <Tooltip title="Xem chi tiết">
             <Button
               className="adm-btn-icon"
-              icon={<LuEye size={15} />}
+              icon={<HiOutlineEye size={16} />}
               onClick={() => {
                 setSelectedPermission(record);
                 setPreviewVisible(true);
@@ -305,7 +307,7 @@ const PermissionsManagement = () => {
           </Tooltip>
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => {
               setDataInit(record);
               setOpenModal(true);
@@ -316,7 +318,7 @@ const PermissionsManagement = () => {
           <Tooltip title="Xóa">
             <Button
               className="adm-btn-icon is-danger"
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -324,6 +326,14 @@ const PermissionsManagement = () => {
       ),
     },
   ];
+
+  if (isLoading) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -358,8 +368,8 @@ const PermissionsManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -370,7 +380,7 @@ const PermissionsManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => {
               setDataInit(null);
               setOpenModal(true);
@@ -387,7 +397,7 @@ const PermissionsManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm tên quyền, phân hệ, mô tả..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -396,6 +406,7 @@ const PermissionsManagement = () => {
             <Select
               showSearch
               placeholder="Phân hệ"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               value={filters.module}
               onChange={(value) => setFilters({ ...filters, module: value })}
@@ -410,6 +421,7 @@ const PermissionsManagement = () => {
 
             <Select
               placeholder="Thao tác"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               style={{ minWidth: 135 }}
               value={filters.action}
@@ -425,6 +437,7 @@ const PermissionsManagement = () => {
 
             <Select
               placeholder="Trạng thái"
+              suffixIcon={<HiOutlineChevronDown size={15} />}
               className="adm-select"
               style={{ minWidth: 135 }}
               value={filters.status}
@@ -447,7 +460,7 @@ const PermissionsManagement = () => {
               <Button
                 type="text"
                 className="adm-btn-clear"
-                icon={<LuX size={14} />}
+                icon={<HiOutlineXMark size={15} />}
                 onClick={clearAllFilters}
               >
                 Xóa lọc
@@ -473,7 +486,7 @@ const PermissionsManagement = () => {
                 size="small"
                 danger
                 type="primary"
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
                 Xóa đã chọn
@@ -484,7 +497,6 @@ const PermissionsManagement = () => {
 
         <Table
           className="adm-table"
-          loading={isLoading || isFetching}
           rowKey={(record) => record._id}
           rowSelection={{
             selectedRowKeys,
@@ -650,7 +662,10 @@ const PermissionsManagement = () => {
                     { required: true, message: 'Vui lòng chọn thao tác' },
                   ]}
                 >
-                  <Select placeholder="Chọn thao tác">
+                  <Select
+                    placeholder="Chọn thao tác"
+                    suffixIcon={<HiOutlineChevronDown size={15} />}
+                  >
                     {actionOptions.map((option) => (
                       <Select.Option key={option.value} value={option.value}>
                         {option.label}
@@ -665,7 +680,11 @@ const PermissionsManagement = () => {
                   name="module"
                   rules={[{ required: true, message: 'Vui lòng chọn phân hệ' }]}
                 >
-                  <Select showSearch placeholder="Chọn phân hệ">
+                  <Select
+                    showSearch
+                    placeholder="Chọn phân hệ"
+                    suffixIcon={<HiOutlineChevronDown size={15} />}
+                  >
                     {moduleOptions.map((option) => (
                       <Select.Option key={option.value} value={option.value}>
                         {option.label}

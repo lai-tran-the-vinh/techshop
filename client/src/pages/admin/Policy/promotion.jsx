@@ -16,19 +16,23 @@ import {
   Switch,
   Empty,
   Tooltip,
+  Spin,
 } from 'antd';
 import {
-  LuPlus,
-  LuPencil,
-  LuTrash2,
-  LuSearch,
-  LuRefreshCw,
-  LuGift,
-  LuCircleCheck,
-  LuClock,
-  LuCircleX,
-  LuCreditCard,
-} from 'react-icons/lu';
+  HiOutlinePlus,
+  HiOutlinePencilSquare,
+  HiOutlineTrash,
+  HiOutlineMagnifyingGlass,
+  HiOutlineArrowPath,
+  HiOutlineGift,
+  HiOutlineCheckCircle,
+  HiOutlineClock,
+  HiOutlineXCircle,
+  HiOutlineCreditCard,
+  HiOutlineChevronDown,
+  HiOutlineCalendarDays,
+  HiOutlineExclamationCircle,
+} from 'react-icons/hi2';
 import dayjs from 'dayjs';
 import Policy from '@/services/policy';
 import { callFetchCategories } from '@/services/apis';
@@ -286,7 +290,7 @@ const PromotionManagement = () => {
           )}
           {record.conditions?.payment && (
             <span className="inline-flex items-center gap-4 text-[#64748b]">
-              <LuCreditCard size={12} />
+              <HiOutlineCreditCard size={13} />
               {getPaymentMethodLabel(record.conditions.payment)}
             </span>
           )}
@@ -308,13 +312,19 @@ const PromotionManagement = () => {
         <div className="inline-flex items-center gap-6">
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => handleEdit(record)}
           >
             Sửa
           </Button>
           <Popconfirm
             title="Xóa khuyến mãi này?"
+            icon={
+              <HiOutlineExclamationCircle
+                size={17}
+                style={{ color: '#d97706', marginRight: 6 }}
+              />
+            }
             onConfirm={() => handleDelete(record._id)}
             okText="Xóa"
             cancelText="Hủy"
@@ -323,7 +333,7 @@ const PromotionManagement = () => {
             <Tooltip title="Xóa">
               <Button
                 className="adm-btn-icon is-danger"
-                icon={<LuTrash2 size={15} />}
+                icon={<HiOutlineTrash size={16} />}
               />
             </Tooltip>
           </Popconfirm>
@@ -331,6 +341,14 @@ const PromotionManagement = () => {
       ),
     },
   ];
+
+  if (isLoading) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -345,8 +363,8 @@ const PromotionManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -357,7 +375,7 @@ const PromotionManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={handleAdd}
           >
             Thêm khuyến mãi
@@ -374,7 +392,7 @@ const PromotionManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Tổng khuyến mãi</span>
             <span className="adm-kpi-icon slate">
-              <LuGift size={16} />
+              <HiOutlineGift size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.all}</div>
@@ -390,7 +408,7 @@ const PromotionManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Đang áp dụng</span>
             <span className="adm-kpi-icon emerald">
-              <LuCircleCheck size={16} />
+              <HiOutlineCheckCircle size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.active}</div>
@@ -408,7 +426,7 @@ const PromotionManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Sắp diễn ra</span>
             <span className="adm-kpi-icon blue">
-              <LuClock size={16} />
+              <HiOutlineClock size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.upcoming}</div>
@@ -424,7 +442,7 @@ const PromotionManagement = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Đã hết hạn</span>
             <span className="adm-kpi-icon rose">
-              <LuCircleX size={16} />
+              <HiOutlineXCircle size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">{stats.expired}</div>
@@ -454,7 +472,7 @@ const PromotionManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm kiếm theo tiêu đề khuyến mãi..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -472,7 +490,6 @@ const PromotionManagement = () => {
           className="adm-table"
           columns={columns}
           dataSource={filteredData}
-          loading={isLoading || isFetching || submitting}
           rowKey="_id"
           pagination={{ pageSize: 10 }}
           scroll={{ x: 1020 }}
@@ -529,7 +546,7 @@ const PromotionManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuGift size={15} />
+                  <HiOutlineGift size={17} />
                   Thông tin chương trình
                 </span>
               </div>
@@ -554,7 +571,10 @@ const PromotionManagement = () => {
                       { required: true, message: 'Vui lòng chọn loại' },
                     ]}
                   >
-                    <Select>
+                    <Select
+                      placeholder="Chọn loại giảm giá"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                    >
                       <Option value="percent">Phần trăm (%)</Option>
                       <Option value="fixed">Số tiền cố định (₫)</Option>
                     </Select>
@@ -614,6 +634,7 @@ const PromotionManagement = () => {
                   showTime
                   format="DD/MM/YYYY HH:mm"
                   placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
+                  suffixIcon={<HiOutlineCalendarDays size={15} />}
                   className="w-full"
                 />
               </Form.Item>
@@ -626,6 +647,7 @@ const PromotionManagement = () => {
                 <Select
                   mode="multiple"
                   placeholder="Chọn danh mục áp dụng"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
                   allowClear
                   optionFilterProp="children"
                 >
@@ -641,7 +663,7 @@ const PromotionManagement = () => {
             <div className="adm-modal-section">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuCreditCard size={15} />
+                  <HiOutlineCreditCard size={17} />
                   Điều kiện & Kích hoạt
                 </span>
               </div>
@@ -663,6 +685,7 @@ const PromotionManagement = () => {
                     <InputNumber
                       min={0}
                       className="w-full"
+                      placeholder="VD: 500,000"
                       formatter={(value) =>
                         `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
                       }
@@ -677,7 +700,11 @@ const PromotionManagement = () => {
                     label="Phương thức thanh toán"
                     className="mb-0!"
                   >
-                    <Select placeholder="Tất cả phương thức" allowClear>
+                    <Select
+                      placeholder="Tất cả phương thức"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
+                    >
                       <Option value="CASH">Tiền mặt</Option>
                       <Option value="VNPAY">VNPay</Option>
                       <Option value="BANK">Chuyển khoản</Option>

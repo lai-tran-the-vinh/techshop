@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Modal, Input, message, Image, Tooltip, Empty } from 'antd';
+import { Table, Button, Modal, Input, message, Image, Tooltip, Empty, Spin } from 'antd';
 import {
-  LuPlus,
-  LuPencil,
-  LuTrash2,
-  LuEye,
-  LuSearch,
-  LuRefreshCw,
-} from 'react-icons/lu';
+  HiOutlinePlus,
+  HiOutlinePencilSquare,
+  HiOutlineTrash,
+  HiOutlineEye,
+  HiOutlineMagnifyingGlass,
+  HiOutlineArrowPath,
+} from 'react-icons/hi2';
 import ModalBanner from '@/components/admin/banner/modalBanner';
 import { callDeleteBanners, callFetchBanners } from '@/services/apis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -131,7 +131,7 @@ const BannerManagement = () => {
             borderRadius: 6,
             border: '1px solid #eaecf0',
           }}
-          preview={{ mask: <LuEye size={15} /> }}
+          preview={{ mask: <HiOutlineEye size={16} /> }}
         />
       ),
     },
@@ -233,7 +233,7 @@ const BannerManagement = () => {
         <div className="inline-flex items-center gap-6">
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => {
               setDataInit(record);
               setOpenModal(true);
@@ -244,7 +244,7 @@ const BannerManagement = () => {
           <Tooltip title="Xóa">
             <Button
               className="adm-btn-icon is-danger"
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -252,6 +252,14 @@ const BannerManagement = () => {
       ),
     },
   ];
+
+  if (isPending) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -286,8 +294,8 @@ const BannerManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -298,7 +306,7 @@ const BannerManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => {
               setDataInit(null);
               setOpenModal(true);
@@ -315,7 +323,7 @@ const BannerManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm tiêu đề banner..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -342,7 +350,7 @@ const BannerManagement = () => {
                 size="small"
                 danger
                 type="primary"
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
                 Xóa đã chọn
@@ -360,7 +368,6 @@ const BannerManagement = () => {
             selectedRowKeys,
             onChange: (keys) => setSelectedRowKeys(keys),
           }}
-          loading={isPending || isFetching}
           scroll={{ x: 1080 }}
           pagination={{
             pageSize: 10,

@@ -27,7 +27,7 @@ import {
 import { BsFilter } from 'react-icons/bs';
 import { useAppContext } from '@/contexts';
 import { Content } from 'antd/es/layout/layout';
-import { SearchOutlined, FilterOutlined } from '@ant-design/icons';
+import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { formatCurrency } from '@/helpers';
 import CardProduct from '@/components/products/Card';
 import { useQuery } from '@tanstack/react-query';
@@ -177,7 +177,7 @@ function SearchProductResultContent({ query }) {
         <div className="my-20">
           <Title level={2} className="mb-2! flex! flex-col!  ">
             <span className="flex items-center gap-6">
-              <SearchOutlined className="text-xl! sm:text-2xl   hidden! sm:block!" />
+              <HiOutlineMagnifyingGlass size={22} className="hidden! sm:block!" />
               <span>Kết quả tìm kiếm cho "{query}"</span>
             </span>
           </Title>
@@ -193,7 +193,7 @@ function SearchProductResultContent({ query }) {
           </div>
         ) : result.length === 0 ? (
           <Result
-            icon={<SearchOutlined />}
+            icon={<HiOutlineMagnifyingGlass size={48} className="mx-auto text-[#94a3b8]" />}
             title="Không tìm thấy sản phẩm nào"
             subTitle={`Không có sản phẩm nào phù hợp với từ khóa "${query}"`}
             extra={

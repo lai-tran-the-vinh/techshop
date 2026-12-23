@@ -23,7 +23,13 @@ import {
   message as antMessage,
   notification,
 } from 'antd';
-import { LuUpload, LuArrowLeft } from 'react-icons/lu';
+import {
+  HiOutlineArrowUpTray,
+  HiOutlineArrowLeft,
+  HiOutlineChevronDown,
+  HiOutlineEye,
+  HiOutlineTrash,
+} from 'react-icons/hi2';
 
 const { Dragger } = Upload;
 
@@ -51,7 +57,7 @@ function AddProduct() {
     variants: [
       {
         name: '',
-        price: 0,
+        price: undefined,
         color: [
           {
             colorName: '',
@@ -59,7 +65,7 @@ function AddProduct() {
             images: [],
           },
         ],
-        memory: { ram: '', storage: '' },
+        memory: { ram: undefined, storage: undefined },
 
         weight: 0,
         isActive: true,
@@ -283,29 +289,25 @@ function AddProduct() {
     }
 
     return (
-      <>
-        <div className="flex gap-4 items-center mb-6 relative">
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-gray-800 font-semibold tracking-wide uppercase letter-spacing-0.5 relative whitespace-nowrap">
-              {groupTitles[group] || 'Thông tin bổ sung'}
-            </span>
-          </div>
-          <div className="flex-1 relative">
-            <div className="border-t border-gray-300 opacity-60"></div>
-          </div>
+      <div className="mb-14 last:mb-0">
+        <div className="text-[14px] font-semibold text-[#111827] mb-12">
+          {groupTitles[group] || 'Thông tin bổ sung'}
         </div>
         {chunks.map((pair, index) => (
           <Row key={`${group}-row-${index}`} gutter={16}>
             {pair.map((field) => (
-              <Col span={12} key={`${group}-${field.name}`}>
+              <Col xs={24} md={12} key={`${group}-${field.name}`}>
                 <Form.Item name={[group, field.name]} label={field.label}>
                   {field.type === 'text' || field.type === 'number' ? (
                     <Input
                       type={field.type}
-                      placeholder={`Nhập thông tin ${field.label}`}
+                      placeholder={`Nhập ${field.label.toLowerCase()}`}
                     />
                   ) : field.type === 'select' ? (
                     <Select
+                      placeholder={`Chọn ${field.label.toLowerCase()}`}
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
                       options={(field.options || []).map((o) => ({
                         label: o,
                         value: o,
@@ -313,6 +315,9 @@ function AddProduct() {
                     />
                   ) : field.type === 'checkbox' ? (
                     <Select
+                      placeholder="Chọn Có hoặc Không"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
                       options={[
                         { label: 'Có', value: true },
                         { label: 'Không', value: false },
@@ -324,7 +329,7 @@ function AddProduct() {
             ))}
           </Row>
         ))}
-      </>
+      </div>
     );
   };
 
@@ -334,7 +339,7 @@ function AddProduct() {
         <div className="adm-title-row">
           <Button
             className="adm-btn-back"
-            icon={<LuArrowLeft size={16} />}
+            icon={<HiOutlineArrowLeft size={17} />}
             onClick={() => navigate(-1)}
           />
           <div>
@@ -414,10 +419,12 @@ function AddProduct() {
                 showPreviewIcon: true,
                 showRemoveIcon: true,
                 showDownloadIcon: false,
+                previewIcon: <HiOutlineEye size={15} />,
+                removeIcon: <HiOutlineTrash size={15} />,
               }}
             >
               <div className="flex flex-col items-center justify-center py-20">
-                <LuUpload size={26} className="text-[#94a3b8] mb-8" />
+                <HiOutlineArrowUpTray size={26} className="text-[#94a3b8] mb-8" />
                 <div className="text-[#334155] text-[13.5px] font-medium">
                   Kéo thả hoặc nhấn để chọn ảnh
                 </div>

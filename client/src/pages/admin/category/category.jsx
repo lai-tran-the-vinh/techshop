@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Input, message, Tooltip, Modal, Empty } from 'antd';
+import { Table, Button, Input, message, Tooltip, Modal, Empty, Spin } from 'antd';
 import {
-  LuTrash2,
-  LuPencil,
-  LuPlus,
-  LuRefreshCw,
-  LuSearch,
-  LuImage,
-} from 'react-icons/lu';
+  HiOutlineTrash,
+  HiOutlinePencilSquare,
+  HiOutlinePlus,
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlinePhoto,
+} from 'react-icons/hi2';
 import { callDeleteCategory, callFetchCategories } from '@/services/apis';
 import ModalCategory from '@/components/admin/category';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -103,7 +103,7 @@ const CategoryManagement = () => {
             {record.logo ? (
               <img src={record.logo} alt={text} />
             ) : (
-              <LuImage size={16} className="text-[#cbd5e1]" />
+              <HiOutlinePhoto size={17} className="text-[#cbd5e1]" />
             )}
           </div>
           <span className="text-[13.5px] font-medium text-[#111827]">
@@ -148,7 +148,7 @@ const CategoryManagement = () => {
         <div className="inline-flex items-center gap-6">
           <Button
             className="adm-btn-row"
-            icon={<LuPencil size={13} />}
+            icon={<HiOutlinePencilSquare size={14} />}
             onClick={() => {
               setDataInit(record);
               setOpenModal(true);
@@ -159,7 +159,7 @@ const CategoryManagement = () => {
           <Tooltip title="Xóa">
             <Button
               className="adm-btn-icon is-danger"
-              icon={<LuTrash2 size={15} />}
+              icon={<HiOutlineTrash size={16} />}
               onClick={() => openDeleteConfirm([record._id])}
             />
           </Tooltip>
@@ -172,6 +172,14 @@ const CategoryManagement = () => {
     selectedRowKeys,
     onChange: (selectedKeys) => setSelectedRowKeys(selectedKeys),
   };
+
+  if (isPending) {
+    return (
+      <div className="w-full h-[calc(100vh-140px)] flex justify-center items-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
     <div className="adm-page">
@@ -206,8 +214,8 @@ const CategoryManagement = () => {
           <Button
             className="adm-btn-default"
             icon={
-              <LuRefreshCw
-                size={15}
+              <HiOutlineArrowPath
+                size={16}
                 className={isFetching ? 'animate-spin' : ''}
               />
             }
@@ -218,7 +226,7 @@ const CategoryManagement = () => {
           <Button
             type="primary"
             className="adm-btn-primary"
-            icon={<LuPlus size={16} />}
+            icon={<HiOutlinePlus size={17} />}
             onClick={() => {
               setDataInit(null);
               setOpenModal(true);
@@ -235,7 +243,7 @@ const CategoryManagement = () => {
             <Input
               className="adm-search"
               placeholder="Tìm tên danh mục, mô tả..."
-              prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+              prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -262,7 +270,7 @@ const CategoryManagement = () => {
                 size="small"
                 danger
                 type="primary"
-                icon={<LuTrash2 size={13} />}
+                icon={<HiOutlineTrash size={14} />}
                 onClick={() => openDeleteConfirm(selectedRowKeys)}
               >
                 Xóa đã chọn
@@ -273,7 +281,6 @@ const CategoryManagement = () => {
 
         <Table
           className="adm-table"
-          loading={isPending || isFetching}
           rowKey={(record) => record._id}
           rowSelection={rowSelection}
           dataSource={filteredCategories}

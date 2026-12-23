@@ -23,15 +23,20 @@ import {
   Divider,
 } from 'antd';
 import {
-  LuTrash2,
-  LuPackage,
-  LuEye,
-  LuRefreshCw,
-  LuSearch,
-  LuInbox,
-  LuHistory,
-  LuPackagePlus,
-} from 'react-icons/lu';
+  HiOutlineTrash,
+  HiOutlineCube,
+  HiOutlineEye,
+  HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass,
+  HiOutlineInbox,
+  HiOutlineClock,
+  HiOutlineArchiveBoxArrowDown,
+  HiOutlineChevronDown,
+  HiOutlineCalendarDays,
+  HiOutlineExclamationCircle,
+  HiOutlineClipboardDocument,
+  HiOutlineCheck,
+} from 'react-icons/hi2';
 import {
   callFetchBranches,
   callFetchDetailInbound,
@@ -403,6 +408,7 @@ const WarehouseInbound = () => {
       render: (_, record) => (
         <InputNumber
           min={1}
+          placeholder="Nhập SL"
           value={record.quantity}
           onChange={(value) => handleUpdateQuantity(record.id, value)}
           style={{ width: '100%' }}
@@ -416,6 +422,7 @@ const WarehouseInbound = () => {
       render: (_, record) => (
         <InputNumber
           min={0}
+          placeholder="Nhập giá vốn"
           value={record.cost}
           onChange={(value) => handleUpdateCost(record.id, value)}
           formatter={(value) =>
@@ -444,6 +451,12 @@ const WarehouseInbound = () => {
       render: (_, record) => (
         <Popconfirm
           title="Xóa sản phẩm khỏi danh sách?"
+          icon={
+            <HiOutlineExclamationCircle
+              size={17}
+              style={{ color: '#d97706', marginRight: 6 }}
+            />
+          }
           onConfirm={() => handleRemoveItem(record.id)}
           okText="Xóa"
           cancelText="Hủy"
@@ -451,7 +464,7 @@ const WarehouseInbound = () => {
         >
           <Button
             className="adm-btn-icon is-danger"
-            icon={<LuTrash2 size={15} />}
+            icon={<HiOutlineTrash size={16} />}
           />
         </Popconfirm>
       ),
@@ -466,7 +479,20 @@ const WarehouseInbound = () => {
       width: 130,
       render: (text) => (
         <Tooltip title={text}>
-          <Text strong copyable={{ text: text }}>
+          <Text
+            strong
+            copyable={{
+              text: text,
+              icon: [
+                <HiOutlineClipboardDocument key="copy" size={14} />,
+                <HiOutlineCheck
+                  key="copied"
+                  size={14}
+                  style={{ color: '#059669' }}
+                />,
+              ],
+            }}
+          >
             {text.slice(-8)}
           </Text>
         </Tooltip>
@@ -538,7 +564,7 @@ const WarehouseInbound = () => {
       render: (_, record) => (
         <Button
           className="adm-btn-row"
-          icon={<LuEye size={14} />}
+          icon={<HiOutlineEye size={15} />}
           onClick={() => fetchInboundDetail(record._id)}
           loading={detailLoading}
         >
@@ -586,7 +612,7 @@ const WarehouseInbound = () => {
           <div className="adm-panel h-full">
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">
-                <LuPackagePlus size={16} style={{ color: '#64748b' }} />
+                <HiOutlineArchiveBoxArrowDown size={18} style={{ color: '#64748b' }} />
                 Tạo phiếu nhập kho
               </h2>
             </div>
@@ -619,14 +645,14 @@ const WarehouseInbound = () => {
           <div className="adm-panel flex-1">
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">
-                <LuPackage size={15} style={{ color: '#64748b' }} />
+                <HiOutlineCube size={17} style={{ color: '#64748b' }} />
                 Danh sách chờ nhập ({inboundItems.length})
               </h2>
             </div>
             <div className="p-14" style={{ maxHeight: 330, overflowY: 'auto' }}>
               {inboundItems.length === 0 ? (
                 <div className="py-32 text-center text-[#94a3b8] flex flex-col items-center gap-8">
-                  <LuInbox size={28} />
+                  <HiOutlineInbox size={28} />
                   <span className="text-[13px]">
                     Chưa có sản phẩm nào trong phiếu
                   </span>
@@ -660,7 +686,7 @@ const WarehouseInbound = () => {
                       </span>
                       <Button
                         className="adm-btn-icon is-danger"
-                        icon={<LuTrash2 size={14} />}
+                        icon={<HiOutlineTrash size={15} />}
                         onClick={() => handleRemoveItem(item.id)}
                       />
                     </div>
@@ -692,7 +718,7 @@ const WarehouseInbound = () => {
         <div className="adm-panel">
           <div className="adm-panel-head">
             <h2 className="adm-panel-title">
-              <LuHistory size={16} style={{ color: '#64748b' }} />
+              <HiOutlineClock size={17} style={{ color: '#64748b' }} />
               Lịch sử nhập kho
             </h2>
           </div>
@@ -702,7 +728,7 @@ const WarehouseInbound = () => {
               <Input
                 className="adm-search"
                 placeholder="Tìm tên sản phẩm, chi nhánh, người tạo..."
-                prefix={<LuSearch size={15} style={{ color: '#94a3b8' }} />}
+                prefix={<HiOutlineMagnifyingGlass size={16} style={{ color: '#94a3b8' }} />}
                 value={filters.searchText}
                 onChange={(e) =>
                   setFilters({ ...filters, searchText: e.target.value })
@@ -713,6 +739,7 @@ const WarehouseInbound = () => {
               <Select
                 className="adm-select"
                 placeholder="Tất cả chi nhánh"
+                suffixIcon={<HiOutlineChevronDown size={15} />}
                 value={filters.branch || undefined}
                 onChange={(value) =>
                   setFilters({ ...filters, branch: value || '' })
@@ -730,6 +757,7 @@ const WarehouseInbound = () => {
                 className="adm-range"
                 format="DD/MM/YYYY"
                 placeholder={['Từ ngày', 'Đến ngày']}
+                suffixIcon={<HiOutlineCalendarDays size={15} />}
                 value={filters.dateRange}
                 onChange={(dates) =>
                   setFilters({ ...filters, dateRange: dates })
@@ -741,8 +769,8 @@ const WarehouseInbound = () => {
               <Button
                 className="adm-btn-default"
                 icon={
-                  <LuRefreshCw
-                    size={14}
+                  <HiOutlineArrowPath
+                    size={15}
                     className={historyFetching ? 'animate-spin' : ''}
                   />
                 }
@@ -764,7 +792,6 @@ const WarehouseInbound = () => {
             className="adm-table"
             columns={historyColumns}
             dataSource={filteredInbound}
-            loading={historyFetching}
             rowKey="_id"
             pagination={{ pageSize: 10 }}
             scroll={{ x: 900 }}

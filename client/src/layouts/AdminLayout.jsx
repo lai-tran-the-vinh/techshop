@@ -11,21 +11,23 @@ import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
 import { UserAvatar } from '@/components/app';
 import {
-  LuLayoutDashboard,
-  LuPackage,
-  LuWarehouse,
-  LuShoppingBag,
-  LuStore,
-  LuLayoutGrid,
-  LuTag,
-  LuImage,
-  LuUsers,
-  LuShield,
-  LuBadgeCheck,
-  LuMenu,
-  LuExternalLink,
-  LuLogOut,
-} from 'react-icons/lu';
+  HiOutlineChartPie,
+  HiOutlineCube,
+  HiOutlineArchiveBox,
+  HiOutlineShoppingBag,
+  HiOutlineBuildingStorefront,
+  HiOutlineSquares2X2,
+  HiOutlineTag,
+  HiOutlinePhoto,
+  HiOutlineUsers,
+  HiOutlineShieldCheck,
+  HiOutlineTicket,
+  HiOutlineBars3,
+  HiOutlineArrowTopRightOnSquare,
+  HiOutlineArrowRightOnRectangle,
+  HiOutlineChevronDown,
+  HiOutlineXMark,
+} from 'react-icons/hi2';
 
 const ROUTE_TO_MENU = [
   { prefix: '/admin/dashboard', key: 'dashboard' },
@@ -85,7 +87,7 @@ function AdminLayout() {
       {
         key: 'dashboard',
         label: 'Tổng quan',
-        icon: <LuLayoutDashboard size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineChartPie size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/dashboard');
           setDrawerVisible(false);
@@ -97,7 +99,7 @@ function AdminLayout() {
       items.push({
         key: 'product',
         label: 'Sản phẩm',
-        icon: <LuPackage size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineCube size={19} className="adm-nav-icon" />,
         children: [
           {
             key: 'allproducts',
@@ -127,7 +129,7 @@ function AdminLayout() {
       items.push({
         key: 'inventory',
         label: 'Kho hàng',
-        icon: <LuWarehouse size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineArchiveBox size={19} className="adm-nav-icon" />,
         children: [
           hasPermission(permissions, Subjects.Inventory, Actions.Read) && {
             key: 'allinventory',
@@ -180,7 +182,7 @@ function AdminLayout() {
       items.push({
         key: 'order',
         label: 'Đơn hàng',
-        icon: <LuShoppingBag size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineShoppingBag size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/order');
           setDrawerVisible(false);
@@ -192,7 +194,7 @@ function AdminLayout() {
       items.push({
         key: 'branch',
         label: 'Chi nhánh',
-        icon: <LuStore size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineBuildingStorefront size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/branch/management');
           setDrawerVisible(false);
@@ -204,7 +206,7 @@ function AdminLayout() {
       items.push({
         key: 'category',
         label: 'Danh mục',
-        icon: <LuLayoutGrid size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineSquares2X2 size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/category/management');
           setDrawerVisible(false);
@@ -216,7 +218,7 @@ function AdminLayout() {
       items.push({
         key: 'brand',
         label: 'Thương hiệu',
-        icon: <LuTag size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineTag size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/brand/management');
           setDrawerVisible(false);
@@ -233,7 +235,7 @@ function AdminLayout() {
       items.push({
         key: 'banner',
         label: 'Banner',
-        icon: <LuImage size={17} className="adm-nav-icon" />,
+        icon: <HiOutlinePhoto size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/banner/management');
           setDrawerVisible(false);
@@ -245,7 +247,7 @@ function AdminLayout() {
       items.push({
         key: 'policy',
         label: 'Chính sách',
-        icon: <LuBadgeCheck size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineTicket size={19} className="adm-nav-icon" />,
         children: [
           {
             key: 'warranty',
@@ -271,7 +273,7 @@ function AdminLayout() {
       items.push({
         key: 'user',
         label: 'Người dùng',
-        icon: <LuUsers size={17} className="adm-nav-icon" />,
+        icon: <HiOutlineUsers size={19} className="adm-nav-icon" />,
         onClick: () => {
           navigate('/admin/user/management');
           setDrawerVisible(false);
@@ -282,7 +284,7 @@ function AdminLayout() {
     items.push({
       key: 'permissions',
       label: 'Phân quyền',
-      icon: <LuShield size={17} className="adm-nav-icon" />,
+      icon: <HiOutlineShieldCheck size={19} className="adm-nav-icon" />,
       children: [
         {
           key: 'role',
@@ -367,7 +369,7 @@ function AdminLayout() {
           <>
             <UserAvatar name={user?.name} src={user?.avatar} size={40} />
             <div className="min-w-0 flex-1">
-              <div className="text-[#111827] font-semibold text-[13.5px] leading-snug truncate">
+              <div className="text-[#111827] font-medium text-[13.5px] leading-snug truncate">
                 {user?.name || 'Quản trị viên'}
               </div>
               <div className="text-[#64748b] text-[12px] truncate">
@@ -385,6 +387,12 @@ function AdminLayout() {
           selectedKeys={[activeRoute.key]}
           openKeys={isCollapsedDesktop ? undefined : openKeys}
           onOpenChange={(keys) => setOpenKeys(keys)}
+          expandIcon={({ isOpen }) => (
+            <HiOutlineChevronDown
+              size={14}
+              className={`adm-nav-chevron ${isOpen ? 'is-open' : ''}`}
+            />
+          )}
           className="adm-sider-menu border-none! bg-transparent"
           theme="light"
         />
@@ -403,7 +411,7 @@ function AdminLayout() {
               justifyContent: isCollapsedDesktop ? 'center' : 'flex-start',
             }}
           >
-            <LuExternalLink size={16} />
+            <HiOutlineArrowTopRightOnSquare size={18} />
             {!isCollapsedDesktop && <span>Về trang chủ</span>}
           </Button>
         </Tooltip>
@@ -417,7 +425,7 @@ function AdminLayout() {
               justifyContent: isCollapsedDesktop ? 'center' : 'flex-start',
             }}
           >
-            <LuLogOut size={16} />
+            <HiOutlineArrowRightOnRectangle size={18} />
             {!isCollapsedDesktop && <span>Đăng xuất</span>}
           </Button>
         </Tooltip>
@@ -447,7 +455,7 @@ function AdminLayout() {
           <Button
             type="default"
             className="shadow-none! border-none! bg-transparent! text-white! flex! items-center! justify-center!"
-            icon={<LuMenu size={20} />}
+            icon={<HiOutlineBars3 size={21} />}
             onClick={handleMenuToggle}
             style={{ width: 38, height: 38 }}
           />
@@ -497,7 +505,7 @@ function AdminLayout() {
             onClose={() => setDrawerVisible(false)}
             open={drawerVisible}
             width={260}
-            closeIcon={<span className="text-white text-base font-semibold">✕</span>}
+            closeIcon={<HiOutlineXMark size={20} className="text-white" />}
             classNames={{
               header:
                 'bg-gradient-primary-to-secondary! border-none! h-[56px]! min-h-[56px]! max-h-[56px]! py-0! px-16!',
@@ -519,13 +527,13 @@ function AdminLayout() {
             marginLeft: isMobile ? 0 : collapsed ? 76 : 256,
             transition: 'margin-left 0.2s',
             minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
-            background: '#f8f9fb',
+            background: '#ffffff',
           }}
         >
           <Content
             style={{
-              padding: isMobile ? '14px' : '22px 24px',
-              background: '#f8f9fb',
+              padding: isMobile ? '16px' : '24px 28px',
+              background: '#ffffff',
               minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
               overflowX: 'hidden',
             }}

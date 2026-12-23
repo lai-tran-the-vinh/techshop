@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from 'antd';
-import { LuFileText, LuPackage } from 'react-icons/lu';
+import { HiOutlineDocumentText, HiOutlineCube } from 'react-icons/hi2';
 
 const InboundConfirmModal = ({
   inbound,
@@ -38,7 +38,7 @@ const InboundConfirmModal = ({
           <div className="adm-modal-section">
             <div className="adm-modal-section-title">
               <span className="adm-modal-section-title-left">
-                <LuFileText size={15} />
+                <HiOutlineDocumentText size={17} />
                 Thông tin phiếu {inbound ? 'nhập' : 'xuất'}
               </span>
             </div>
@@ -86,7 +86,7 @@ const InboundConfirmModal = ({
             <div className="adm-modal-section-head">
               <div className="adm-modal-section-title">
                 <span className="adm-modal-section-title-left">
-                  <LuPackage size={15} />
+                  <HiOutlineCube size={17} />
                   Danh sách sản phẩm ({previewData.items.length})
                 </span>
               </div>

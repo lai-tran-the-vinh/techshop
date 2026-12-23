@@ -12,7 +12,13 @@ import {
   Upload,
   message as antMessage,
 } from 'antd';
-import { LuUpload, LuArrowLeft } from 'react-icons/lu';
+import {
+  HiOutlineArrowUpTray,
+  HiOutlineArrowLeft,
+  HiOutlineChevronDown,
+  HiOutlineEye,
+  HiOutlineTrash,
+} from 'react-icons/hi2';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import Files from '@services/files';
@@ -228,7 +234,7 @@ function EditProduct() {
 
   const uploadButton = (
     <div className="flex flex-col items-center justify-center py-16">
-      <LuUpload size={26} className="text-[#94a3b8] mb-8" />
+      <HiOutlineArrowUpTray size={26} className="text-[#94a3b8] mb-8" />
       <div className="text-[#334155] text-[13.5px] font-medium">
         Kéo thả hoặc nhấn để chọn ảnh
       </div>
@@ -247,21 +253,14 @@ function EditProduct() {
     }
     if (fields.length === 0) return null;
     return (
-      <>
-        <div className="flex gap-4 items-center mb-10 relative">
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-primary font-semibold tracking-wide uppercase letter-spacing-0.5 relative">
-              {groupTitles[group] || 'Thông tin bổ sung'}
-            </span>
-          </div>
-          <div className="flex-1 relative">
-            <div className="border-t border-gray-300 opacity-60"></div>
-          </div>
+      <div className="mb-14 last:mb-0">
+        <div className="text-[14px] font-semibold text-[#111827] mb-12">
+          {groupTitles[group] || 'Thông tin bổ sung'}
         </div>
         {chunks.map((pair, index) => (
           <Row key={index} gutter={16}>
             {pair.map((field) => (
-              <Col span={12} key={field.name}>
+              <Col xs={24} md={12} key={field.name}>
                 <Form.Item
                   name={['attributes', field.name]}
                   label={field.label}
@@ -279,10 +278,13 @@ function EditProduct() {
                   {field.type === 'text' || field.type === 'number' ? (
                     <Input
                       type={field.type}
-                      placeholder={`Nhập thông tin ${field.label}`}
+                      placeholder={`Nhập ${field.label.toLowerCase()}`}
                     />
                   ) : field.type === 'select' ? (
                     <Select
+                      placeholder={`Chọn ${field.label.toLowerCase()}`}
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
                       options={(field.options || []).map((o) => ({
                         label: o,
                         value: o,
@@ -290,6 +292,9 @@ function EditProduct() {
                     />
                   ) : field.type === 'checkbox' ? (
                     <Select
+                      placeholder="Chọn Có hoặc Không"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      allowClear
                       options={[
                         { label: 'Có', value: true },
                         { label: 'Không', value: false },
@@ -301,7 +306,7 @@ function EditProduct() {
             ))}
           </Row>
         ))}
-      </>
+      </div>
     );
   };
 
@@ -464,7 +469,7 @@ function EditProduct() {
         <div className="adm-title-row">
           <Button
             className="adm-btn-back"
-            icon={<LuArrowLeft size={16} />}
+            icon={<HiOutlineArrowLeft size={17} />}
             onClick={() => navigate(-1)}
           />
           <div>
@@ -543,6 +548,8 @@ function EditProduct() {
                 showPreviewIcon: true,
                 showRemoveIcon: true,
                 showDownloadIcon: false,
+                previewIcon: <HiOutlineEye size={15} />,
+                removeIcon: <HiOutlineTrash size={15} />,
               }}
             >
               {uploadButton}

@@ -14,16 +14,21 @@ import {
   Space,
   Tag,
   Segmented,
+  Empty,
 } from 'antd';
 import {
-  LuTrendingUp,
-  LuTrendingDown,
-  LuMinus,
-  LuWallet,
-  LuShoppingBag,
-  LuBadgeDollarSign,
-  LuRefreshCw,
-} from 'react-icons/lu';
+  HiOutlineArrowTrendingUp,
+  HiOutlineArrowTrendingDown,
+  HiOutlineMinus,
+  HiOutlineWallet,
+  HiOutlineShoppingBag,
+  HiOutlineCurrencyDollar,
+  HiOutlineArrowPath,
+  HiOutlineChevronDown,
+  HiOutlineCalendarDays,
+  HiOutlineExclamationCircle,
+  HiOutlineExclamationTriangle,
+} from 'react-icons/hi2';
 import {
   Bar,
   PieChart,
@@ -108,9 +113,9 @@ const Dashboard = () => {
     try {
       const response = await axiosInstance.get(
         `/api/v1/dashboard/stats/${period}/current`,
-        { timeout: 3000 },
+        { timeout: 15000 },
       );
-      return response.data?.data || {};
+      return response.data?.data || null;
     } catch (error) {
       console.error(`Error fetching ${period} stats:`, error);
       return null;
@@ -222,11 +227,37 @@ const Dashboard = () => {
   const error = queryError
     ? queryError.message || 'Đã xảy ra lỗi khi tải dữ liệu'
     : null;
-  const currentStats = dashboardData?.allStats?.[selectedPeriod] || null;
+  const rawCurrentStats = dashboardData?.allStats?.[selectedPeriod] || null;
   const comparisonData = dashboardData?.allComparison?.[selectedPeriod] || null;
   const historicalData = dashboardData?.allHistorical?.[selectedPeriod] || [];
   const currentBranchData =
     dashboardData?.allBranchData?.[selectedPeriod] || [];
+
+  const currentStats = useMemo(() => {
+    const hasStatsData =
+      rawCurrentStats &&
+      (rawCurrentStats.totalOrders > 0 ||
+        rawCurrentStats.totalRevenue > 0 ||
+        rawCurrentStats._id);
+    if (hasStatsData) return rawCurrentStats;
+
+    if (!historicalData.length) return rawCurrentStats;
+
+    const now = dayjs();
+    const matched = historicalData.find((item) => {
+      const d = dayjs(item.date);
+      if (selectedPeriod === 'yearly') return d.year() === now.year();
+      if (selectedPeriod === 'monthly') {
+        return d.year() === now.year() && d.month() === now.month();
+      }
+      if (selectedPeriod === 'weekly') {
+        return d.isSame(now, 'week');
+      }
+      return d.isSame(now, 'day');
+    });
+
+    return matched || rawCurrentStats;
+  }, [rawCurrentStats, historicalData, selectedPeriod]);
 
   const handlePeriodChange = (value) => {
     setSelectedPeriod(value);
@@ -248,10 +279,10 @@ const Dashboard = () => {
 
     const color = isPositive ? '#059669' : isNegative ? '#dc2626' : '#64748b';
     const Icon = isPositive
-      ? LuTrendingUp
+      ? HiOutlineArrowTrendingUp
       : isNegative
-        ? LuTrendingDown
-        : LuMinus;
+        ? HiOutlineArrowTrendingDown
+        : HiOutlineMinus;
 
     return (
       <div className="inline-flex items-center gap-6 mt-2">
@@ -358,6 +389,7 @@ const Dashboard = () => {
                 value={activeBranch}
                 onChange={(value) => setSelectedBranch(value)}
                 placeholder="Chọn chi nhánh"
+                suffixIcon={<HiOutlineChevronDown size={15} />}
               >
                 {branch?.map((b) => (
                   <Option key={b._id} value={b._id}>
@@ -396,9 +428,9 @@ const Dashboard = () => {
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '10px',
-                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                      boxShadow: 'none',
                       padding: '10px 12px',
                       fontSize: '13px',
                     }}
@@ -435,70 +467,81 @@ const Dashboard = () => {
               <h2 className="adm-panel-title">Phân bổ theo chi nhánh</h2>
             </div>
             <div className="p-16">
-              <ResponsiveContainer width="100%" height={240}>
-                <PieChart>
-                  <Pie
-                    data={pieChartData}
-                    dataKey="totalRevenue"
-                    nameKey="branchName"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={48}
-                    outerRadius={82}
-                    label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                  >
-                    {pieChartData.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={BRANCH_COLORS[index % BRANCH_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '10px',
-                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
-                      padding: '10px 12px',
-                      fontSize: '13px',
-                    }}
-                    formatter={(value) => [
-                      `${formatCurrency(value)}₫`,
-                      'Doanh thu',
-                    ]}
+              {pieChartData.length === 0 ? (
+                <div className="h-[260px] flex items-center justify-center">
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description="Chưa có dữ liệu doanh thu chi nhánh"
                   />
-                </PieChart>
-              </ResponsiveContainer>
+                </div>
+              ) : (
+                <>
+                  <ResponsiveContainer width="100%" height={240}>
+                    <PieChart>
+                      <Pie
+                        data={pieChartData}
+                        dataKey="totalRevenue"
+                        nameKey="branchName"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={48}
+                        outerRadius={82}
+                        label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                      >
+                        {pieChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={BRANCH_COLORS[index % BRANCH_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: '8px',
+                          boxShadow: 'none',
+                          padding: '10px 12px',
+                          fontSize: '13px',
+                        }}
+                        formatter={(value) => [
+                          `${formatCurrency(value)}₫`,
+                          'Doanh thu',
+                        ]}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
 
-              <div className="mt-12 flex flex-col gap-6">
-                {pieChartData.map((item, index) => (
-                  <div
-                    key={item.branchName}
-                    className="flex items-center justify-between px-8 py-6 rounded-lg text-[13px]"
-                    style={{
-                      backgroundColor:
-                        index % 2 === 0 ? '#f8fafc' : 'transparent',
-                    }}
-                  >
-                    <div className="flex items-center gap-8 min-w-0">
-                      <span
-                        className="w-10 h-10 rounded-full shrink-0"
+                  <div className="mt-12 flex flex-col gap-6">
+                    {pieChartData.map((item, index) => (
+                      <div
+                        key={item.branchName}
+                        className="flex items-center justify-between px-8 py-6 rounded-lg text-[13px]"
                         style={{
                           backgroundColor:
-                            BRANCH_COLORS[index % BRANCH_COLORS.length],
+                            index % 2 === 0 ? '#fafafa' : 'transparent',
                         }}
-                      />
-                      <span className="text-[#334155] font-medium truncate">
-                        {item.branchName}
-                      </span>
-                    </div>
-                    <span className="text-[#111827] font-semibold tabular-nums whitespace-nowrap ml-8">
-                      {formatCurrency(item.totalRevenue)}₫
-                    </span>
+                      >
+                        <div className="flex items-center gap-8 min-w-0">
+                          <span
+                            className="w-10 h-10 rounded-full shrink-0"
+                            style={{
+                              backgroundColor:
+                                BRANCH_COLORS[index % BRANCH_COLORS.length],
+                            }}
+                          />
+                          <span className="text-[#334155] font-medium truncate">
+                            {item.branchName}
+                          </span>
+                        </div>
+                        <span className="text-[#111827] font-semibold tabular-nums whitespace-nowrap ml-8">
+                          {formatCurrency(item.totalRevenue)}₫
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </>
+              )}
             </div>
           </div>
         </Col>
@@ -672,6 +715,7 @@ const Dashboard = () => {
           description={error}
           type="error"
           showIcon
+          icon={<HiOutlineExclamationCircle size={18} />}
           style={{ borderRadius: '8px' }}
           action={
             <Space>
@@ -691,6 +735,7 @@ const Dashboard = () => {
           description={`Dữ liệu cho ${selectedPeriod} chưa được tải`}
           type="warning"
           showIcon
+          icon={<HiOutlineExclamationTriangle size={18} />}
           style={{ borderRadius: '8px' }}
         />
       </div>
@@ -725,8 +770,8 @@ const Dashboard = () => {
             className="adm-btn-default cursor-pointer border"
             style={{ padding: '0 12px', height: 32, fontSize: 13 }}
           >
-            <LuRefreshCw
-              size={14}
+            <HiOutlineArrowPath
+              size={15}
               className={isFetching ? 'animate-spin' : ''}
             />
             <span>Làm mới</span>
@@ -740,7 +785,7 @@ const Dashboard = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Tổng doanh thu</span>
             <span className="adm-kpi-icon emerald">
-              <LuWallet size={16} />
+              <HiOutlineWallet size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">
@@ -757,7 +802,7 @@ const Dashboard = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Tổng đơn hàng</span>
             <span className="adm-kpi-icon slate">
-              <LuShoppingBag size={16} />
+              <HiOutlineShoppingBag size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">
@@ -774,7 +819,7 @@ const Dashboard = () => {
           <div className="adm-kpi-top">
             <span className="adm-kpi-label">Tổng lợi nhuận</span>
             <span className="adm-kpi-icon blue">
-              <LuBadgeDollarSign size={16} />
+              <HiOutlineCurrencyDollar size={17} />
             </span>
           </div>
           <div className="adm-kpi-value">
@@ -804,6 +849,7 @@ const Dashboard = () => {
                 presets={getDatePresets()}
                 format="DD/MM/YYYY"
                 placeholder={['Từ ngày', 'Đến ngày']}
+                suffixIcon={<HiOutlineCalendarDays size={15} />}
                 className="adm-range"
                 allowClear
               />
@@ -847,10 +893,10 @@ const Dashboard = () => {
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '10px',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
                       padding: '10px 12px',
-                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
+                      boxShadow: 'none',
                       fontSize: '13px',
                     }}
                     formatter={(value, name) => {
@@ -917,65 +963,84 @@ const Dashboard = () => {
               <h2 className="adm-panel-title">Phương thức thanh toán</h2>
             </div>
             <div className="p-16">
-              <ResponsiveContainer width="100%" height={270}>
-                <PieChart>
-                  <Pie
-                    data={paymentMethodData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    outerRadius={88}
-                    innerRadius={48}
-                    fill="#2563eb"
-                    dataKey="value"
-                    label={({ percentage }) => `${percentage.toFixed(1)}%`}
-                  >
-                    {paymentMethodData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '10px',
-                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.08)',
-                      fontSize: '13px',
-                    }}
-                    formatter={(value) => [
-                      `${formatCurrency(value)}₫`,
-                      'Giá trị',
-                    ]}
+              {paymentMethodData.length === 0 ? (
+                <div className="h-[340px] flex items-center justify-center">
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description="Chưa có giao dịch trong kỳ này"
                   />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="mt-12 flex flex-col">
-                {paymentMethodData.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between py-8 text-[13px]"
-                    style={{
-                      borderBottom:
-                        index < paymentMethodData.length - 1
-                          ? '1px solid #f1f5f9'
-                          : 'none',
-                    }}
-                  >
-                    <div className="flex items-center gap-8">
-                      <span
-                        className="w-10 h-10 rounded-full shrink-0"
-                        style={{ backgroundColor: item.color }}
+                </div>
+              ) : (
+                <>
+                  <ResponsiveContainer width="100%" height={270}>
+                    <PieChart>
+                      <Pie
+                        data={paymentMethodData}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        outerRadius={88}
+                        innerRadius={48}
+                        fill="#2563eb"
+                        dataKey="value"
+                        label={({ percentage }) => `${percentage.toFixed(1)}%`}
+                      >
+                        {paymentMethodData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: '8px',
+                          boxShadow: 'none',
+                          fontSize: '13px',
+                        }}
+                        formatter={(value) => [
+                          `${formatCurrency(value)}₫`,
+                          'Giá trị',
+                        ]}
                       />
-                      <span className="text-[#334155] font-medium">
-                        {item.name}
-                      </span>
-                    </div>
-                    <span className="text-[#111827] font-semibold tabular-nums">
-                      {formatCurrency(item.value)}₫
-                    </span>
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="mt-12 flex flex-col">
+                    {paymentMethodData.map((item, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between py-8 text-[13px]"
+                        style={{
+                          borderBottom:
+                            index < paymentMethodData.length - 1
+                              ? '1px solid #f1f5f9'
+                              : 'none',
+                        }}
+                      >
+                        <div className="flex items-center gap-8">
+                          <span
+                            className="w-10 h-10 rounded-full shrink-0"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="text-[#334155] font-medium">
+                            {item.name === 'cash'
+                              ? 'Tiền mặt'
+                              : item.name === 'vnpay'
+                                ? 'VNPay'
+                                : item.name === 'momo'
+                                  ? 'Ví MoMo'
+                                  : item.name === 'bank'
+                                    ? 'Chuyển khoản'
+                                    : item.name}
+                          </span>
+                        </div>
+                        <span className="text-[#111827] font-semibold tabular-nums">
+                          {formatCurrency(item.value)}₫
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </>
+              )}
             </div>
           </div>
         </Col>

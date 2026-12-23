@@ -2,17 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
 import {
-  LuShoppingBag,
-  LuPlus,
-  LuMinus,
-  LuTrash2,
-  LuUser,
-  LuPhone,
-  LuCreditCard,
-  LuStore,
-  LuPackage,
-  LuImage,
-} from 'react-icons/lu';
+  HiOutlineShoppingBag,
+  HiOutlinePlus,
+  HiOutlineMinus,
+  HiOutlineTrash,
+  HiOutlineUser,
+  HiOutlinePhone,
+  HiOutlineCreditCard,
+  HiOutlineBuildingStorefront,
+  HiOutlineCube,
+  HiOutlinePhoto,
+  HiOutlineChevronDown,
+  HiOutlineExclamationCircle,
+} from 'react-icons/hi2';
 import {
   InputNumber,
   Modal,
@@ -331,7 +333,7 @@ const CreateOrderModal = ({
             <span className="aod-header-title">Tạo đơn hàng tại quầy</span>
             {currentBranch?.name && (
               <span className="aod-branch-pill">
-                <LuStore size={12} />
+                <HiOutlineBuildingStorefront size={13} />
                 {currentBranch.name}
               </span>
             )}
@@ -365,7 +367,7 @@ const CreateOrderModal = ({
         {/* Section 1: Customer & Payment */}
         <div className="aod-section-card">
           <div className="aod-section-title">
-            <LuUser size={15} style={{ color: '#64748b' }} />
+            <HiOutlineUser size={17} style={{ color: '#64748b' }} />
             Thông tin khách hàng & Thanh toán
           </div>
 
@@ -375,7 +377,7 @@ const CreateOrderModal = ({
               <Input
                 className="aod-input-height"
                 placeholder="VD: Nguyễn Văn A (mặc định Khách lẻ)"
-                prefix={<LuUser size={14} style={{ color: '#94a3b8' }} />}
+                prefix={<HiOutlineUser size={15} style={{ color: '#94a3b8' }} />}
                 value={orderData.name}
                 onChange={(e) =>
                   setOrderData((prev) => ({ ...prev, name: e.target.value }))
@@ -390,7 +392,7 @@ const CreateOrderModal = ({
               <Input
                 className="aod-input-height"
                 placeholder="Nhập số điện thoại"
-                prefix={<LuPhone size={14} style={{ color: '#94a3b8' }} />}
+                prefix={<HiOutlinePhone size={15} style={{ color: '#94a3b8' }} />}
                 value={orderData.phone}
                 onChange={(e) =>
                   setOrderData((prev) => ({ ...prev, phone: e.target.value }))
@@ -400,10 +402,12 @@ const CreateOrderModal = ({
 
             <div>
               <label className="aod-field-label">
-                <LuCreditCard size={13} style={{ color: '#64748b' }} />
+                <HiOutlineCreditCard size={14} style={{ color: '#64748b' }} />
                 Phương thức thanh toán
               </label>
               <Select
+                placeholder="Chọn phương thức"
+                suffixIcon={<HiOutlineChevronDown size={15} />}
                 className="w-full aod-select-height"
                 value={orderData.paymentMethod}
                 onChange={(value) =>
@@ -423,7 +427,7 @@ const CreateOrderModal = ({
         {/* Section 2: Product Picker */}
         <div className="aod-section-card">
           <div className="aod-section-title">
-            <LuPackage size={15} style={{ color: '#64748b' }} />
+            <HiOutlineCube size={17} style={{ color: '#64748b' }} />
             Chọn sản phẩm trong kho chi nhánh
           </div>
 
@@ -436,6 +440,7 @@ const CreateOrderModal = ({
                 showSearch
                 optionFilterProp="label"
                 placeholder="Tìm và chọn sản phẩm..."
+                suffixIcon={<HiOutlineChevronDown size={15} />}
                 className="w-full aod-select-height"
                 value={selectedInventory?.product?._id}
                 onChange={(value) => {
@@ -466,6 +471,7 @@ const CreateOrderModal = ({
               </label>
               <Select
                 placeholder="Chọn phiên bản"
+                suffixIcon={<HiOutlineChevronDown size={15} />}
                 className="w-full aod-select-height"
                 value={selectedVariantId}
                 disabled={!selectedInventory}
@@ -494,6 +500,7 @@ const CreateOrderModal = ({
               </label>
               <Select
                 placeholder="Chọn màu sắc"
+                suffixIcon={<HiOutlineChevronDown size={15} />}
                 className="w-full aod-select-height"
                 value={selectedColor}
                 disabled={!selectedVariantId}
@@ -532,6 +539,7 @@ const CreateOrderModal = ({
               <InputNumber
                 min={1}
                 max={selectedColorInfo?.stock || undefined}
+                placeholder="Nhập SL"
                 className="w-full aod-input-height flex! items-center!"
                 value={quantity}
                 onChange={(value) => setQuantity(value || 1)}
@@ -552,7 +560,7 @@ const CreateOrderModal = ({
             <div className="col-span-12 md:col-span-3">
               <Button
                 className="w-full aoc-btn-add"
-                icon={<LuPlus size={15} />}
+                icon={<HiOutlinePlus size={15} />}
                 onClick={addProductToCart}
                 disabled={
                   !selectedInventory || !selectedVariantId || !selectedColor
@@ -568,7 +576,7 @@ const CreateOrderModal = ({
         <div className="aod-section-card is-flush">
           <div className="aod-section-head">
             <div className="aod-section-title">
-              <LuShoppingBag size={15} style={{ color: '#64748b' }} />
+              <HiOutlineShoppingBag size={17} style={{ color: '#64748b' }} />
               Sản phẩm trong đơn
             </div>
             <span className="aod-count-badge">{totalUnits} sản phẩm</span>
@@ -577,7 +585,7 @@ const CreateOrderModal = ({
           {orderData.items.length === 0 ? (
             <div className="aoc-empty">
               <div className="aoc-empty-icon">
-                <LuShoppingBag size={20} />
+                <HiOutlineShoppingBag size={22} />
               </div>
               <div className="aoc-empty-title">
                 Chưa có sản phẩm nào trong đơn
@@ -607,7 +615,7 @@ const CreateOrderModal = ({
                           {item.thumbnail ? (
                             <img src={item.thumbnail} alt={item.productName} />
                           ) : (
-                            <LuImage
+                            <HiOutlinePhoto
                               size={16}
                               className="ao-item-thumb-placeholder"
                             />
@@ -658,7 +666,7 @@ const CreateOrderModal = ({
                             updateCartItemQuantity(index, item.quantity - 1)
                           }
                         >
-                          <LuMinus size={13} />
+                          <HiOutlineMinus size={13} />
                         </button>
                         <span className="aoc-stepper-val">{item.quantity}</span>
                         <button
@@ -671,7 +679,7 @@ const CreateOrderModal = ({
                             updateCartItemQuantity(index, item.quantity + 1)
                           }
                         >
-                          <LuPlus size={13} />
+                          <HiOutlinePlus size={13} />
                         </button>
                       </div>
                     ),
@@ -692,6 +700,12 @@ const CreateOrderModal = ({
                     render: (_, __, index) => (
                       <Popconfirm
                         title="Xóa sản phẩm khỏi đơn?"
+                        icon={
+                          <HiOutlineExclamationCircle
+                            size={17}
+                            style={{ color: '#d97706', marginRight: 6 }}
+                          />
+                        }
                         onConfirm={() => removeProductFromCart(index)}
                         okText="Xóa"
                         cancelText="Hủy"
@@ -700,7 +714,7 @@ const CreateOrderModal = ({
                         <Button
                           type="text"
                           danger
-                          icon={<LuTrash2 size={15} />}
+                          icon={<HiOutlineTrash size={15} />}
                           size="small"
                         />
                       </Popconfirm>

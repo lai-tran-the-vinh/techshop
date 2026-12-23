@@ -19,7 +19,11 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import CartServices from '@services/carts';
 import { useAppContext } from '@/contexts';
 import React, { useEffect, useState } from 'react';
-import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons';
+import {
+  HiOutlineTrash,
+  HiOutlineMinus,
+  HiOutlinePlus,
+} from 'react-icons/hi2';
 import Recomment from '@/services/recommend';
 import { PreviewListProducts } from '@components/products';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -277,7 +281,7 @@ function Cart() {
         okText="Xóa"
         title={
           <div className="flex items-center gap-8">
-            <DeleteOutlined className="text-red-500" />
+            <HiOutlineTrash size={18} className="text-red-500" />
             <span>Xác nhận xóa</span>
           </div>
         }
@@ -387,7 +391,7 @@ function Cart() {
                     }
                     className="text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <DeleteOutlined className="text-[18px]" />
+                    <HiOutlineTrash size={18} />
                   </button>
                 </div>
 
@@ -472,7 +476,7 @@ function Cart() {
                                   disabled={item.quantity <= 1}
                                   className="w-[32px] h-[32px] flex items-center justify-center text-gray-600 hover:bg-gray-50 disabled:bg-gray-50 disabled:text-gray-300 transition-colors cursor-pointer"
                                 >
-                                  <MinusOutlined className="text-[12px]" />
+                                  <HiOutlineMinus size={14} />
                                 </button>
                                 <input
                                   type="text"
@@ -490,7 +494,7 @@ function Cart() {
                                   }
                                   className="w-[32px] h-[32px] flex items-center justify-center text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
                                 >
-                                  <PlusOutlined className="text-[12px]" />
+                                  <HiOutlinePlus size={14} />
                                 </button>
                               </div>
 
@@ -502,7 +506,7 @@ function Cart() {
                                 }}
                                 className="text-gray-400 hover:text-red-500 transition-colors p-8 cursor-pointer"
                               >
-                                <DeleteOutlined className="text-[18px]" />
+                                <HiOutlineTrash size={18} />
                               </button>
                             </div>
                           </div>

@@ -4,11 +4,7 @@ import { useState, useEffect } from 'react';
 import Categories from '@services/categories';
 import { PreviewListProducts } from '@components/products';
 
-import {
-  ArrowRightOutlined,
-  LeftOutlined,
-  RightOutlined,
-} from '@ant-design/icons';
+import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi2';
 import { useNavigate } from 'react-router-dom';
 import { callFetchBanners } from '@/services/apis';
 import { useAppContext } from '@/contexts';
@@ -101,7 +97,7 @@ function Home() {
       }`}
       aria-label="Next slide"
     >
-      <RightOutlined className="text-lg font-bold" />
+      <HiOutlineChevronRight size={22} />
     </button>
   );
 
@@ -114,7 +110,7 @@ function Home() {
       }`}
       aria-label="Previous slide"
     >
-      <LeftOutlined className="text-lg font-bold" />
+      <HiOutlineChevronLeft size={22} />
     </button>
   );
 
