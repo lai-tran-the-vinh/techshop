@@ -495,9 +495,8 @@ const OrderDetailsModal = ({
           <div className="aod-section-head">
             <div className="aod-section-title">
               <HiOutlineShoppingBag size={17} style={{ color: '#64748b' }} />
-              Sản phẩm đặt hàng
+              Sản phẩm đặt hàng ({totalUnits})
             </div>
-            <span className="aod-count-badge">{totalUnits} sản phẩm</span>
           </div>
 
           <Table

@@ -705,8 +705,7 @@ const WarehouseTransferManagement = () => {
                 </Col>
                 <Col xs={24} sm={6}>
                   <Button
-                    type="primary"
-                    className="adm-btn-primary w-full"
+                    className="adm-btn-soft w-full"
                     icon={<HiOutlinePlus size={16} />}
                     onClick={handleAddItem}
                   >

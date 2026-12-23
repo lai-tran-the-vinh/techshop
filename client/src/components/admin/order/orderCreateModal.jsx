@@ -7,9 +7,6 @@ import {
   HiOutlineMinus,
   HiOutlineTrash,
   HiOutlineUser,
-  HiOutlinePhone,
-  HiOutlineCreditCard,
-  HiOutlineBuildingStorefront,
   HiOutlineCube,
   HiOutlinePhoto,
   HiOutlineChevronDown,
@@ -328,20 +325,16 @@ const CreateOrderModal = ({
     <Modal
       className="aod-modal"
       title={
-        <div className="aod-header-wrap">
-          <div className="aod-header-main">
-            <span className="aod-header-title">Tạo đơn hàng tại quầy</span>
-            {currentBranch?.name && (
-              <span className="aod-branch-pill">
-                <HiOutlineBuildingStorefront size={13} />
-                {currentBranch.name}
-              </span>
-            )}
+        currentBranch?.name ? (
+          <div className="flex items-baseline gap-8 flex-wrap pr-28">
+            <span>Tạo đơn hàng tại quầy</span>
+            <span className="text-[13px] font-normal text-[#64748b]">
+              · {currentBranch.name}
+            </span>
           </div>
-          <span className="aod-header-sub">
-            Lập hóa đơn bán trực tiếp và tự động trừ tồn kho tại chi nhánh
-          </span>
-        </div>
+        ) : (
+          'Tạo đơn hàng tại quầy'
+        )
       }
       open={visible}
       onCancel={handleClose}
@@ -377,7 +370,6 @@ const CreateOrderModal = ({
               <Input
                 className="aod-input-height"
                 placeholder="VD: Nguyễn Văn A (mặc định Khách lẻ)"
-                prefix={<HiOutlineUser size={15} style={{ color: '#94a3b8' }} />}
                 value={orderData.name}
                 onChange={(e) =>
                   setOrderData((prev) => ({ ...prev, name: e.target.value }))
@@ -392,7 +384,6 @@ const CreateOrderModal = ({
               <Input
                 className="aod-input-height"
                 placeholder="Nhập số điện thoại"
-                prefix={<HiOutlinePhone size={15} style={{ color: '#94a3b8' }} />}
                 value={orderData.phone}
                 onChange={(e) =>
                   setOrderData((prev) => ({ ...prev, phone: e.target.value }))
@@ -401,10 +392,7 @@ const CreateOrderModal = ({
             </div>
 
             <div>
-              <label className="aod-field-label">
-                <HiOutlineCreditCard size={14} style={{ color: '#64748b' }} />
-                Phương thức thanh toán
-              </label>
+              <label className="aod-field-label">Phương thức thanh toán</label>
               <Select
                 placeholder="Chọn phương thức"
                 suffixIcon={<HiOutlineChevronDown size={15} />}
@@ -471,6 +459,7 @@ const CreateOrderModal = ({
               </label>
               <Select
                 placeholder="Chọn phiên bản"
+                optionLabelProp="label"
                 suffixIcon={<HiOutlineChevronDown size={15} />}
                 className="w-full aod-select-height"
                 value={selectedVariantId}
@@ -482,7 +471,11 @@ const CreateOrderModal = ({
                 }}
               >
                 {uniqueVariants.map((variant) => (
-                  <Option key={variant.id} value={variant.id}>
+                  <Option
+                    key={variant.id}
+                    value={variant.id}
+                    label={variant.name}
+                  >
                     <div className="flex items-center justify-between gap-8">
                       <span className="truncate">{variant.name}</span>
                       <span className="text-[11.5px] text-[#94a3b8] shrink-0">
@@ -500,6 +493,7 @@ const CreateOrderModal = ({
               </label>
               <Select
                 placeholder="Chọn màu sắc"
+                optionLabelProp="label"
                 suffixIcon={<HiOutlineChevronDown size={15} />}
                 className="w-full aod-select-height"
                 value={selectedColor}
@@ -513,6 +507,7 @@ const CreateOrderModal = ({
                   <Option
                     key={color.colorName}
                     value={color.colorName}
+                    label={color.colorName}
                     disabled={color.stock <= 0}
                   >
                     <div className="flex items-center justify-between gap-8">
@@ -577,9 +572,8 @@ const CreateOrderModal = ({
           <div className="aod-section-head">
             <div className="aod-section-title">
               <HiOutlineShoppingBag size={17} style={{ color: '#64748b' }} />
-              Sản phẩm trong đơn
+              Sản phẩm trong đơn ({totalUnits})
             </div>
-            <span className="aod-count-badge">{totalUnits} sản phẩm</span>
           </div>
 
           {orderData.items.length === 0 ? (

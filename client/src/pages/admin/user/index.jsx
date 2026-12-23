@@ -32,11 +32,9 @@ import {
   HiOutlineMagnifyingGlass,
   HiOutlineEye,
   HiOutlineEyeSlash,
-  HiOutlineEnvelope,
   HiOutlinePlus,
   HiOutlineTrash,
   HiOutlineMapPin,
-  HiOutlinePhone,
   HiOutlineTag,
   HiOutlineChevronDown,
 } from 'react-icons/hi2';
@@ -716,10 +714,7 @@ const UserManagement = () => {
                       { min: 2, message: 'Tên phải có ít nhất 2 ký tự' },
                     ]}
                   >
-                    <Input
-                      placeholder="Nhập họ và tên"
-                      prefix={<HiOutlineUser size={15} />}
-                    />
+                    <Input placeholder="Nhập họ và tên" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={9}>
@@ -731,10 +726,7 @@ const UserManagement = () => {
                       { type: 'email', message: 'Email không hợp lệ' },
                     ]}
                   >
-                    <Input
-                      placeholder="example@email.com"
-                      prefix={<HiOutlineEnvelope size={15} />}
-                    />
+                    <Input placeholder="example@email.com" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={6}>
@@ -773,10 +765,7 @@ const UserManagement = () => {
                     label="Số điện thoại"
                     className={selectedUser ? 'mb-0!' : undefined}
                   >
-                    <Input
-                      placeholder="Nhập số điện thoại"
-                      prefix={<HiOutlinePhone size={15} />}
-                    />
+                    <Input placeholder="Nhập số điện thoại" />
                   </Form.Item>
                 </Col>
               </Row>
@@ -946,7 +935,6 @@ const UserManagement = () => {
                                         communes: [],
                                       }));
                                     }}
-                                    prefix={<HiOutlineMapPin size={15} />}
                                     style={{
                                       cursor: 'pointer',
                                       backgroundColor: '#ffffff',

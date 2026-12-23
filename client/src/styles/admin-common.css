@@ -106,6 +106,33 @@
   background: #f8fafc !important;
 }
 
+.adm-btn-soft {
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 8px !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #cb1c22 !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+.adm-btn-soft:hover:not(:disabled) {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
+}
+
+.adm-btn-soft:disabled {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #94a3b8 !important;
+}
+
 .adm-btn-danger-outline {
   height: 38px !important;
   padding: 0 14px !important;
@@ -295,36 +322,28 @@
 }
 
 .adm-kpi-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: #f1f5f9;
-  color: #475569;
+  background: transparent;
+  color: #64748b;
 }
 
 .adm-kpi-icon.emerald {
-  background: #ecfdf5;
   color: #059669;
 }
 .adm-kpi-icon.amber {
-  background: #fffbeb;
   color: #d97706;
 }
 .adm-kpi-icon.rose {
-  background: #fff1f2;
   color: #e11d48;
 }
 .adm-kpi-icon.blue {
-  background: #eff6ff;
   color: #2563eb;
 }
 .adm-kpi-icon.slate {
-  background: #f1f5f9;
-  color: #475569;
+  color: #64748b;
 }
 
 .adm-kpi-value {
