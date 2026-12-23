@@ -2,7 +2,7 @@ import { BannerSlot, SearchBox, UserAvatar } from '@/components/app';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '@contexts';
 import { ChatBot } from '@components/users';
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserInformation } from '@components/users';
 import { BsFillBagFill, BsGeoAltFill } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
@@ -450,7 +450,13 @@ function Header() {
 
 function UsersLayout() {
   const { loading } = useAppContext();
+  const { pathname } = useLocation();
   const [headerHeight, setHeaderHeight] = useState(80);
+  const hideFooterBanner =
+    pathname.startsWith('/cart') ||
+    pathname.startsWith('/order') ||
+    pathname.startsWith('/account-info') ||
+    pathname.startsWith('/payment');
 
   useEffect(() => {
     const header = document.getElementById('main-header');
@@ -479,12 +485,14 @@ function UsersLayout() {
         ) : (
           <>
             <Outlet />
-            <BannerSlot
-              position="FOOTER_BANNER"
-              variant="footer"
-              heading="Ưu đãi tại TechShop"
-              className="mt-[20px] mb-[6px] px-[12px] sm:px-0 print:hidden"
-            />
+            {!hideFooterBanner && (
+              <BannerSlot
+                position="FOOTER_BANNER"
+                variant="footer"
+                heading="Ưu đãi tại TechShop"
+                className="mt-[20px] mb-[6px] px-[12px] sm:px-0 print:hidden"
+              />
+            )}
             <ChatBot />
           </>
         )}

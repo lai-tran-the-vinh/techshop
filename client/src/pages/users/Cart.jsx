@@ -26,7 +26,6 @@ import {
 } from 'react-icons/hi2';
 import Recomment from '@/services/recommend';
 import { PreviewListProducts } from '@components/products';
-import { BannerSlot } from '@/components/app';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import { getPageState, savePageState } from '@/utils/pageState';
@@ -294,12 +293,6 @@ function Cart() {
       >
         <p className="text-gray-700 py-16">{modalText}</p>
       </Modal>
-
-      <BannerSlot
-        position="CART_PAGE"
-        variant="compact"
-        className="mb-[12px] px-[12px] lg:px-0"
-      />
 
       {cartItems.length === 0 || !cartData ? (
         <div className="bg-white lg:rounded-xl lg:border lg:border-gray-200 py-12 lg:py-20 px-4 sm:px-12 lg:px-32 flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-8 text-center lg:text-left w-full">

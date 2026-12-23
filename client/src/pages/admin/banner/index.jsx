@@ -22,8 +22,6 @@ export const BannerPosition = {
   CATEGORY_SIDEBAR: 'CATEGORY_SIDEBAR',
   PRODUCT_DETAIL_TOP: 'PRODUCT_DETAIL_TOP',
   PRODUCT_DETAIL_BOTTOM: 'PRODUCT_DETAIL_BOTTOM',
-  CART_PAGE: 'CART_PAGE',
-  CHECKOUT_PAGE: 'CHECKOUT_PAGE',
   FOOTER_BANNER: 'FOOTER_BANNER',
   SIDEBAR_BANNER: 'SIDEBAR_BANNER',
 };
@@ -36,8 +34,6 @@ export const BannerPositionLabels = {
   [BannerPosition.CATEGORY_SIDEBAR]: 'Danh mục - Cột bên',
   [BannerPosition.PRODUCT_DETAIL_TOP]: 'Chi tiết SP - Đầu trang',
   [BannerPosition.PRODUCT_DETAIL_BOTTOM]: 'Chi tiết SP - Cuối trang',
-  [BannerPosition.CART_PAGE]: 'Trang Giỏ hàng',
-  [BannerPosition.CHECKOUT_PAGE]: 'Trang Thanh toán',
   [BannerPosition.FOOTER_BANNER]: 'Banner cuối trang (Footer)',
   [BannerPosition.SIDEBAR_BANNER]: 'Banner cột bên (Chung)',
 };
