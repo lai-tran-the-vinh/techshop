@@ -334,7 +334,7 @@ const OrderDetailsModal = ({
           )}
 
         {/* Order Info + Customer/Recipient Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-24">
           <div className="aod-section-card">
             <div className="aod-section-title">
               <HiOutlineDocumentText size={17} style={{ color: '#64748b' }} />

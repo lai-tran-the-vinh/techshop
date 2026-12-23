@@ -314,8 +314,8 @@ const ModalCategory = (props) => {
             </div>
 
             {extraFields.length === 0 ? (
-              <div className="py-16 px-12 rounded-lg border border-dashed border-[#e2e8f0] bg-[#fafbfc] text-center text-[13px] text-[#64748b]">
-                Chưa có trường thông số bổ sung nào.
+              <div className="py-12 text-center text-[13px] text-[#94a3b8]">
+                Chưa có trường thông số bổ sung nào
               </div>
             ) : (
               <div className="flex flex-col gap-10">

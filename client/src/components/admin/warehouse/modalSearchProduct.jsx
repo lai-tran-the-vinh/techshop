@@ -93,7 +93,7 @@ const ModalSearchProduct = ({
     >
       <div className="adm-modal-stack">
         <div className="adm-modal-section is-flush">
-          <div className="p-14 border-b border-[#f1f5f9]">
+          <div className="mb-12">
             <Input
               placeholder="Tìm theo tên sản phẩm..."
               prefix={<HiOutlineMagnifyingGlass size={16} />}

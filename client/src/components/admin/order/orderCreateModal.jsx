@@ -583,17 +583,7 @@ const CreateOrderModal = ({
           </div>
 
           {orderData.items.length === 0 ? (
-            <div className="aoc-empty">
-              <div className="aoc-empty-icon">
-                <HiOutlineShoppingBag size={22} />
-              </div>
-              <div className="aoc-empty-title">
-                Chưa có sản phẩm nào trong đơn
-              </div>
-              <div className="aoc-empty-desc">
-                Chọn sản phẩm, phiên bản và màu sắc ở phía trên rồi nhấn &ldquo;Thêm vào đơn&rdquo;
-              </div>
-            </div>
+            <div className="aoc-empty">Chưa có sản phẩm nào trong đơn</div>
           ) : (
             <>
               <Table

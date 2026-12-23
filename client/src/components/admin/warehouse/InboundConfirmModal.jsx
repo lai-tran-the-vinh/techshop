@@ -95,7 +95,7 @@ const InboundConfirmModal = ({
               {previewData.items.map((item, index) => (
                 <div
                   key={index}
-                  className="px-16 py-11 flex items-center justify-between gap-12 border-b border-[#f1f5f9] last:border-b-0"
+                  className="py-10 flex items-center justify-between gap-12 border-b border-[#f1f5f9] last:border-b-0"
                 >
                   <div className="min-w-0">
                     <div className="text-[13px] font-medium text-[#111827] truncate">

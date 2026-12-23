@@ -30,7 +30,6 @@ import {
   HiOutlineArrowPath,
   HiOutlineMagnifyingGlass,
   HiOutlineArchiveBoxXMark,
-  HiOutlineInbox,
   HiOutlineClock,
   HiOutlineChevronDown,
   HiOutlineCalendarDays,
@@ -932,11 +931,8 @@ const WarehouseOutbound = () => {
             </div>
             <div className="p-14" style={{ maxHeight: 330, overflowY: 'auto' }}>
               {outboundItems.length === 0 ? (
-                <div className="py-32 text-center text-[#94a3b8] flex flex-col items-center gap-8">
-                  <HiOutlineInbox size={28} />
-                  <span className="text-[13px]">
-                    Chưa có sản phẩm nào trong phiếu
-                  </span>
+                <div className="py-24 text-center text-[13px] text-[#94a3b8]">
+                  Chưa có sản phẩm nào trong phiếu
                 </div>
               ) : (
                 outboundItems.map((item) => (

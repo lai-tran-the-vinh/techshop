@@ -446,26 +446,30 @@ function AdminLayout() {
           right: 0,
           zIndex: 1000,
           height: isMobile ? 56 : 60,
+          lineHeight: 'normal',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
-        <div className="flex items-center gap-12">
-          <Button
-            type="default"
-            className="shadow-none! border-none! bg-transparent! text-white! flex! items-center! justify-center!"
-            icon={<HiOutlineBars3 size={21} />}
+        <div className="flex items-center gap-10">
+          <button
+            type="button"
+            className="w-[38px] h-[38px] inline-flex items-center justify-center rounded-lg border-none bg-transparent! text-white! hover:bg-white/15! transition-colors cursor-pointer p-0"
+            style={{ color: '#ffffff' }}
             onClick={handleMenuToggle}
-            style={{ width: 38, height: 38 }}
-          />
+            aria-label="Mở/đóng thanh điều hướng"
+          >
+            <HiOutlineBars3 size={22} />
+          </button>
 
-          <Link to="/admin/dashboard">
-            <div className="flex items-center cursor-pointer">
-              <Text className="font-bold! text-[21px]! lg:text-[23px]! m-0! text-white! tracking-tight">
-                TechShop
-              </Text>
-            </div>
+          <Link
+            to="/admin/dashboard"
+            className="inline-flex items-center leading-none"
+          >
+            <Text className="font-bold! text-[21px]! lg:text-[23px]! leading-none! m-0! text-white! tracking-tight">
+              TechShop
+            </Text>
           </Link>
         </div>
       </Header>
