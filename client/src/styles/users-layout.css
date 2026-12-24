@@ -458,11 +458,79 @@
 }
 
 .banner-slot-carousel {
+  position: relative;
   width: 100%;
   background-color: #ffffff;
   border: 1px solid #e5e7eb !important;
   border-radius: 14px !important;
   overflow: hidden !important;
+}
+
+.banner-slot-carousel .slick-dots {
+  bottom: 10px !important;
+}
+
+.banner-slot-carousel .slick-dots li {
+  width: 8px !important;
+  margin: 0 3px !important;
+}
+
+.banner-slot-carousel .slick-dots li button {
+  height: 6px !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  opacity: 0.75 !important;
+}
+
+.banner-slot-carousel .slick-dots li.slick-active {
+  width: 22px !important;
+}
+
+.banner-slot-carousel .slick-dots li.slick-active button {
+  background: #cb1c22 !important;
+  opacity: 1 !important;
+}
+
+.banner-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  padding: 0 !important;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid #e5e7eb !important;
+  color: #374151 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.18s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.banner-slot-carousel:hover .banner-carousel-arrow {
+  opacity: 1;
+}
+
+.banner-carousel-arrow:hover {
+  background-color: #ffffff !important;
+  border-color: #cb1c22 !important;
+  color: #cb1c22 !important;
+}
+
+.banner-carousel-arrow.is-prev {
+  left: 12px;
+}
+
+.banner-carousel-arrow.is-next {
+  right: 12px;
 }
 
 /* FPT Shop-style tall editorial feature banner cards */

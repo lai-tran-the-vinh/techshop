@@ -145,6 +145,108 @@
 }
 
 /* Selectable Option (Memory, Color, Warranty) */
+.pd-spec-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: #475569 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.pd-spec-trigger:hover {
+  color: #cb1c22 !important;
+}
+
+.pd-rating-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.pd-rating-trigger:hover .pd-rating-count {
+  color: #cb1c22;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Open Price Section — unboxed directly on card surface */
+.pd-price-section {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* Refined Variant & Color Selectors */
+.pd-variant-chip {
+  min-width: 118px;
+  padding: 9px 13px !important;
+  border-radius: 9px;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #111827 !important;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-variant-chip:hover {
+  border-color: #94a3b8 !important;
+  background-color: #fafafa !important;
+}
+
+.pd-variant-chip.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+}
+
+.pd-color-chip {
+  min-height: 44px;
+  padding: 5px 12px 5px 6px !important;
+  border-radius: 9px;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #374151 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-color-chip:hover {
+  border-color: #94a3b8 !important;
+  background-color: #fafafa !important;
+}
+
+.pd-color-chip.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+}
+
+.pd-color-thumb {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
 .pd-option-chip {
   position: relative;
   background-color: #ffffff !important;

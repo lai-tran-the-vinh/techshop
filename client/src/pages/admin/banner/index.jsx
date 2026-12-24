@@ -8,7 +8,7 @@ import {
   HiOutlineMagnifyingGlass,
   HiOutlineArrowPath,
 } from 'react-icons/hi2';
-import ModalBanner from '@/components/admin/banner/modalBanner';
+import ModalBanner from '@/components/admin/banner/ModalBanner';
 import { callDeleteBanners, callFetchBanners } from '@/services/apis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
@@ -30,7 +30,7 @@ export const BannerPositionLabels = {
   [BannerPosition.HOME_MAIN]: 'Trang chủ - Banner chính (1200 x 600px)',
   [BannerPosition.HOME_FEATURE]: 'Trang chủ - Nổi bật',
   [BannerPosition.HORIZONTAL_BANNER]: 'Trang chủ - Banner ngang (1200 x 300px)',
-  [BannerPosition.CATEGORY_TOP]: 'Danh mục - Đầu trang',
+  [BannerPosition.CATEGORY_TOP]: 'Danh mục - Banner ngang đầu trang (1200 x 250px)',
   [BannerPosition.CATEGORY_SIDEBAR]: 'Danh mục - Cột bên',
   [BannerPosition.PRODUCT_DETAIL_TOP]: 'Chi tiết SP - Đầu trang',
   [BannerPosition.PRODUCT_DETAIL_BOTTOM]: 'Chi tiết SP - Cuối trang',
@@ -156,12 +156,30 @@ const BannerManagement = () => {
       title: 'Vị trí',
       dataIndex: 'position',
       key: 'position',
-      width: 220,
-      render: (position) => (
-        <span className="text-[13px] text-[#334155]">
-          {BannerPositionLabels[position] || position}
-        </span>
-      ),
+      width: 240,
+      render: (position, record) => {
+        const isCategorySlot =
+          position === BannerPosition.CATEGORY_TOP ||
+          position === BannerPosition.CATEGORY_SIDEBAR;
+        const categoryName =
+          typeof record.category === 'object' ? record.category?.name : null;
+
+        return (
+          <div className="min-w-0">
+            <div className="text-[13px] text-[#334155]">
+              {BannerPositionLabels[position] || position}
+            </div>
+            {isCategorySlot && (
+              <div className="text-[12px] text-[#64748b] mt-2">
+                Áp dụng:{' '}
+                <span className="font-medium text-[#111827]">
+                  {categoryName || 'Tất cả danh mục'}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       title: 'Trạng thái',

@@ -19,7 +19,7 @@ import WarehouseManagement from '@/pages/admin/warehouse';
 import WarehouseInbound from '@/pages/admin/warehouse/import';
 import WarehouseOutbound from '@/pages/admin/warehouse/export';
 
-import NotExist from '@/components/error/notExist';
+import NotExist from '@/components/error/NotExist';
 
 import ProtectedRoute from './ProtectedRoute';
 import OrderManagement from '@/pages/admin/order';

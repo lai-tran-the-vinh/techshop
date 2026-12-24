@@ -28,7 +28,7 @@ import Address from '@services/address';
 import UserService from '@services/users';
 import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
-import OrderTrackingMap from '@/components/app/ordertrackingmap';
+import OrderTrackingMap from '@/components/app/OrderTrackingMap';
 import { UserAvatar } from '@/components/app';
 import { OrderCard } from '@/components/orders';
 import { getOrderItemThumbnail } from '@/utils/orderHelpers';

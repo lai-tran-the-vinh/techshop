@@ -558,13 +558,6 @@ function ListProducts(properties) {
         </span>
       </nav>
 
-      {/* Category Top Banner */}
-      <BannerSlot
-        position="CATEGORY_TOP"
-        variant="page-strip"
-        className="mb-[14px] px-[12px] sm:px-0"
-      />
-
       {/* Unified Cohesive Catalog Surface */}
       <div className="cat-shell">
         {/* Top Category Header Band */}
@@ -598,6 +591,14 @@ function ListProducts(properties) {
               </nav>
             )}
           </div>
+
+          {/* Category Hero Banner (FPT Shop layout: below title & tabs, above brand strip) */}
+          <BannerSlot
+            position="CATEGORY_TOP"
+            categoryId={currentCategoryId || categoryConfig?._id}
+            variant="category-hero"
+            className="mt-[16px]"
+          />
 
           {brands.length > 0 && (
             <div className="mt-[14px] pt-[14px] border-t border-[#f1f5f9] flex flex-wrap items-center gap-[8px]">
@@ -670,6 +671,7 @@ function ListProducts(properties) {
                 {renderFilterSections()}
                 <BannerSlot
                   position="CATEGORY_SIDEBAR"
+                  categoryId={currentCategoryId || categoryConfig?._id}
                   variant="sidebar"
                   maxItems={2}
                   className="px-[18px] py-[14px] border-t border-[#f1f5f9]"

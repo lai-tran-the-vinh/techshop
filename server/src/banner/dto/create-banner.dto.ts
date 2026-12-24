@@ -5,6 +5,7 @@ export class CreateBannerDto {
   imageUrl: string;
   linkTo: string;
   position: string;
+  category?: string | null;
   priority: number;
   showOverlay?: boolean;
   clicks: number;

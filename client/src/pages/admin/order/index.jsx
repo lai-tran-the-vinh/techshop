@@ -45,8 +45,8 @@ import {
   Tooltip,
 } from 'antd';
 import { OrderCard } from '@/components/orders';
-import OrderDetailsModal from '@/components/admin/order/orderDetailModal';
-import CreateOrderModal from '@/components/admin/order/orderCreateModal';
+import OrderDetailsModal from '@/components/admin/order/OrderDetailModal';
+import CreateOrderModal from '@/components/admin/order/OrderCreateModal';
 import {
   ORDER_STATUS_META,
   PAYMENT_STATUS_META,

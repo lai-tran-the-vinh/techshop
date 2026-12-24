@@ -55,13 +55,26 @@ export function useAllActiveBanners() {
   };
 }
 
-export function useBannersByPosition(position) {
+const getBannerCategoryId = (banner) => {
+  if (!banner?.category) return null;
+  if (typeof banner.category === 'object') {
+    return banner.category._id ? String(banner.category._id) : null;
+  }
+  return String(banner.category);
+};
+
+export function useBannersByPosition(position, categoryId = null) {
   const { banners, isPending, isError } = useAllActiveBanners();
 
-  const positionBanners = useMemo(
-    () => banners.filter((banner) => banner.position === position),
-    [banners, position],
-  );
+  const positionBanners = useMemo(() => {
+    const normalizedCategoryId = categoryId ? String(categoryId) : null;
+    return banners.filter((banner) => {
+      if (banner.position !== position) return false;
+      if (!normalizedCategoryId) return true;
+      const targetCatId = getBannerCategoryId(banner);
+      return !targetCatId || targetCatId === normalizedCategoryId;
+    });
+  }, [banners, position, categoryId]);
 
   return {
     banners: positionBanners,

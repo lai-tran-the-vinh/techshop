@@ -44,7 +44,7 @@ import {
   callImportInventory,
 } from '@/services/apis';
 
-import ModalSearchProduct from '../../../components/admin/warehouse/modalSearchProduct';
+import ModalSearchProduct from '../../../components/admin/warehouse/ModalSearchProduct';
 import InboundConfirmModal from '@/components/admin/warehouse/InboundConfirmModal';
 import InboundForm from '@/components/admin/warehouse/InboundForm';
 import InboundSummary from '@/components/admin/warehouse/InboundSummary';

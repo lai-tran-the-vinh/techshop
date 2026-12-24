@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Carousel } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
 import { useBannersByPosition } from '@/hooks/useBanners';
 import { callTrackBannerClick, callTrackBannerView } from '@/services/apis';
 
@@ -33,6 +34,7 @@ export const navigateFromBanner = (banner, navigate) => {
 
 const VARIANT_HEIGHT = {
   horizontal: 'h-[116px] sm:h-[168px] md:h-[210px] lg:h-[240px]',
+  'category-hero': 'h-[126px] sm:h-[180px] md:h-[215px] lg:h-[248px]',
   'page-strip': 'h-[100px] sm:h-[136px] md:h-[165px]',
   compact: 'h-[88px] sm:h-[115px] md:h-[136px]',
   footer: 'h-[96px] sm:h-[136px] md:h-[168px]',
@@ -107,12 +109,14 @@ function FeatureBannerCard({ banner }) {
 
 function BannerSlot({
   position,
+  categoryId = null,
   variant = 'page-strip',
   maxItems,
   heading,
   className = '',
 }) {
-  const { banners } = useBannersByPosition(position);
+  const carouselRef = useRef(null);
+  const { banners } = useBannersByPosition(position, categoryId);
 
   const visibleBanners = maxItems ? banners.slice(0, maxItems) : banners;
 
@@ -198,8 +202,8 @@ function BannerSlot({
   return (
     <section className={`w-full ${className}`}>
       {sectionHeadingEl}
-      <div className="banner-slot-carousel">
-        <Carousel autoplay autoplaySpeed={5000} infinite dots>
+      <div className="banner-slot-carousel group">
+        <Carousel ref={carouselRef} autoplay autoplaySpeed={5000} infinite dots>
           {visibleBanners.map((banner) => (
             <div key={banner._id || banner.imageUrl}>
               <BannerImageCard
@@ -210,6 +214,23 @@ function BannerSlot({
             </div>
           ))}
         </Carousel>
+
+        <button
+          type="button"
+          onClick={() => carouselRef.current?.prev()}
+          aria-label="Banner trước"
+          className="banner-carousel-arrow is-prev"
+        >
+          <HiChevronLeft size={18} />
+        </button>
+        <button
+          type="button"
+          onClick={() => carouselRef.current?.next()}
+          aria-label="Banner tiếp theo"
+          className="banner-carousel-arrow is-next"
+        >
+          <HiChevronRight size={18} />
+        </button>
       </div>
     </section>
   );

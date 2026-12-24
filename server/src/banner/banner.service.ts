@@ -12,15 +12,26 @@ export class BannerService {
     private readonly bannerModel: SoftDeleteModel<BannerDocument>,
   ) {}
   create(createBannerDto: CreateBannerDto) {
-    return this.bannerModel.create(createBannerDto);
+    const payload = {
+      ...createBannerDto,
+      category: createBannerDto.category || null,
+    };
+    return this.bannerModel.create(payload);
   }
 
   findAll() {
-    return this.bannerModel.find().sort({ priority: -1, createdAt: -1 }).exec();
+    return this.bannerModel
+      .find()
+      .populate('category', 'name slug')
+      .sort({ priority: -1, createdAt: -1 })
+      .exec();
   }
 
   findOne(id: string) {
-    return this.bannerModel.findById(id).exec();
+    return this.bannerModel
+      .findById(id)
+      .populate('category', 'name slug')
+      .exec();
   }
 
   incrementViews(id: string) {
@@ -36,9 +47,11 @@ export class BannerService {
   }
 
   update(id: string, updateBannerDto: UpdateBannerDto) {
-    return this.bannerModel
-      .updateOne({ _id: id }, { $set: updateBannerDto })
-      .exec();
+    const payload: Record<string, any> = { ...updateBannerDto };
+    if ('category' in payload && !payload.category) {
+      payload.category = null;
+    }
+    return this.bannerModel.updateOne({ _id: id }, { $set: payload }).exec();
   }
 
   remove(id: string) {

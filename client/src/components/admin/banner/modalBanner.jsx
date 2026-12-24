@@ -19,10 +19,13 @@ import {
   HiOutlineTrash,
 } from 'react-icons/hi2';
 import dayjs from 'dayjs';
+import { useQuery } from '@tanstack/react-query';
 import { callCreateBanners, callUpdateBanners } from '@/services/apis';
 import { BannerPosition, BannerPositionLabels } from '@/pages/admin/banner';
 import { useAppContext } from '@/contexts';
+import Categories from '@/services/categories';
 import Files from '@/services/files';
+import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -31,14 +34,28 @@ const ModalBanner = (props) => {
   const { openModal, reloadTable, dataInit, setDataInit, setOpenModal } = props;
   const [form] = Form.useForm();
   const selectedPosition = Form.useWatch('position', form);
+  const isCategoryPosition =
+    selectedPosition === BannerPosition.CATEGORY_TOP ||
+    selectedPosition === BannerPosition.CATEGORY_SIDEBAR;
   const [submitting, setSubmitting] = useState(false);
   const [image, setImage] = useState([]);
   const { message } = useAppContext();
 
+  const { data: categories = [] } = useQuery({
+    queryKey: queryKeys.homeCategories,
+    queryFn: async () => (await Categories.getAll()) || [],
+    staleTime: STALE_TIME.CATALOG,
+  });
+
   useEffect(() => {
     if (dataInit?._id) {
+      const initCategoryId =
+        typeof dataInit.category === 'object'
+          ? dataInit.category?._id
+          : dataInit.category;
       form.setFieldsValue({
         ...dataInit,
+        category: initCategoryId || undefined,
         showOverlay: dataInit.showOverlay ?? true,
         startDate: dataInit.startDate ? dayjs(dataInit.startDate) : undefined,
         endDate: dataInit.endDate ? dayjs(dataInit.endDate) : undefined,
@@ -83,8 +100,12 @@ const ModalBanner = (props) => {
     const { startDate, endDate, ...rest } = values;
     setSubmitting(true);
     try {
+      const isTargetCategorySlot =
+        rest.position === BannerPosition.CATEGORY_TOP ||
+        rest.position === BannerPosition.CATEGORY_SIDEBAR;
       const bannerData = {
         ...rest,
+        category: isTargetCategorySlot ? rest.category || null : null,
         _id: dataInit?._id,
         startDate: startDate?.toISOString(),
         endDate: endDate?.toISOString(),
@@ -187,6 +208,26 @@ const ModalBanner = (props) => {
                 </Form.Item>
               </Col>
             </Row>
+
+            {isCategoryPosition && (
+              <Form.Item
+                name="category"
+                label="Áp dụng cho danh mục"
+                extra="Bỏ trống nếu muốn hiển thị ở tất cả trang danh mục sản phẩm"
+              >
+                <Select
+                  allowClear
+                  placeholder="Tất cả danh mục"
+                  suffixIcon={<HiOutlineChevronDown size={15} />}
+                >
+                  {categories.map((cat) => (
+                    <Option key={cat._id} value={cat._id}>
+                      {cat.name}
+                    </Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            )}
 
             <Row gutter={14} align="middle">
               <Col

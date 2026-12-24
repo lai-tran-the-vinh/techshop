@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import mongoose, { HydratedDocument } from 'mongoose';
 import { BannerPosition } from 'src/constant/positionBanner';
+import { Category } from 'src/category/schemas/category.schema';
 export type BannerDocument = HydratedDocument<Banner>;
 @Schema()
 export class Banner {
@@ -19,6 +20,13 @@ export class Banner {
     enum: BannerPosition,
   })
   position: string;
+
+  @Prop({
+    type: mongoose.Schema.Types.ObjectId,
+    ref: Category.name,
+    default: null,
+  })
+  category?: mongoose.Types.ObjectId | null;
 
   @Prop({ default: true })
   showOverlay: boolean;

@@ -27,7 +27,7 @@ import {
   HiOutlineChevronDown,
 } from 'react-icons/hi2';
 import dayjs from 'dayjs';
-import ModalSearchProduct from '@/components/admin/warehouse/modalSearchProduct';
+import ModalSearchProduct from '@/components/admin/warehouse/ModalSearchProduct';
 import { useAppContext } from '@/contexts';
 import Branchs from '@/services/branches';
 import Warehouse from '@/services/warehouse';

@@ -17,6 +17,12 @@ import {
 } from 'react-icons/io5';
 import { BsTruck } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
+import {
+  HiCheck,
+  HiChevronRight,
+  HiOutlineAdjustmentsHorizontal,
+  HiStar,
+} from 'react-icons/hi2';
 import '@styles/product-detail.css';
 import Products from '@services/products';
 import { useState, useEffect } from 'react';
@@ -538,76 +544,100 @@ function ProductDetailContent({ id }) {
 
         {/* Right Column — Buy Box */}
         <div className="lg:col-span-5 flex flex-col">
-          <div className="pd-card p-[16px] sm:p-[22px] flex-1 flex flex-col gap-[16px]">
-            {/* Title & Rating Meta */}
+          <div className="pd-card p-[16px] sm:p-[22px] flex-1 flex flex-col gap-[18px]">
+            {/* Title, Brand Eyebrow & Rating */}
             <div>
-              <h1 className="pd-page-title">
-                {product.name}
-              </h1>
+              <div className="flex items-center justify-between gap-[10px] mb-[6px]">
+                {product?.brand?.name ? (
+                  <span className="text-[12.5px] font-medium text-[#64748b]">
+                    {product.brand.name}
+                  </span>
+                ) : (
+                  <span />
+                )}
 
-              <div className="mt-[8px] flex flex-wrap items-center gap-x-[10px] gap-y-[6px] text-[13px] text-gray-500">
+                <button
+                  type="button"
+                  onClick={() => setDetailDrawerSpecsVisible(true)}
+                  className="pd-spec-trigger"
+                >
+                  <HiOutlineAdjustmentsHorizontal size={14} />
+                  <span>Thông số kỹ thuật</span>
+                  <HiChevronRight size={13} />
+                </button>
+              </div>
+
+              <h1 className="pd-page-title">{product.name}</h1>
+
+              <div className="mt-[8px] flex flex-wrap items-center gap-x-[8px] gap-y-[4px] text-[13px]">
                 <button
                   type="button"
                   onClick={scrollToReviews}
-                  className="inline-flex items-center gap-[4px] bg-transparent border-none p-0 cursor-pointer text-gray-600 hover:text-[#cb1c22] transition-colors"
+                  className="pd-rating-trigger"
                 >
-                  <IoStar size={14} className="text-[#f59e0b]" />
-                  <span className="font-semibold text-[#111827]">
+                  <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <HiStar
+                        key={star}
+                        size={14}
+                        className={
+                          star <= Math.round(Number(stats?.averageRating) || 0)
+                            ? 'text-[#f59e0b]'
+                            : 'text-[#e2e8f0]'
+                        }
+                      />
+                    ))}
+                  </span>
+                  <span className="font-semibold text-[#111827] tabular-nums">
                     {stats?.averageRating
                       ? Number(stats.averageRating).toFixed(1)
                       : '0.0'}
                   </span>
-                  <span>({stats?.totalComments || 0} đánh giá)</span>
-                </button>
-
-                {product?.brand?.name && (
-                  <>
-                    <span className="text-gray-300">|</span>
-                    <span>
-                      Thương hiệu:{' '}
-                      <strong className="font-medium text-[#111827]">
-                        {product.brand.name}
-                      </strong>
-                    </span>
-                  </>
-                )}
-
-                <span className="text-gray-300">|</span>
-                <button
-                  type="button"
-                  onClick={() => setDetailDrawerSpecsVisible(true)}
-                  className="pd-inline-link"
-                >
-                  <IoListOutline size={15} />
-                  <span>Thông số kỹ thuật</span>
+                  <span className="pd-rating-count text-[#64748b]">
+                    ({stats?.totalComments || 0} đánh giá)
+                  </span>
                 </button>
               </div>
             </div>
 
-            {/* Price Block */}
-            <div className="py-[14px] border-y border-[#f1f5f9]">
+            {/* Price Section (open & unboxed directly on the white card) */}
+            <div className="pd-price-section">
               <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[6px]">
-                <span className="text-[26px] sm:text-[30px] font-bold text-[#cb1c22] tracking-[-0.02em] tabular-nums leading-none">
-                  {formatCurrency(finalPrice)}₫
+                <span className="text-[26px] sm:text-[30px] font-bold text-[#111827] leading-tight">
+                  {formatCurrency(finalPrice)}đ
                 </span>
 
                 {discountPercent > 0 && (
                   <>
-                    <span className="text-[15px] text-[#9ca3af] line-through tabular-nums">
-                      {formatCurrency(originalPrice)}₫
+                    <span className="text-[15px] text-[#9ca3af] line-through">
+                      {formatCurrency(originalPrice)}đ
                     </span>
-                    <span className="inline-flex items-center px-[6px] py-[2px] rounded-[4px] bg-[#fef2f2] text-[#cb1c22] text-[12px] font-semibold tabular-nums">
+                    <span className="text-[13px] font-semibold text-[#cb1c22]">
                       -{discountPercent}%
                     </span>
                   </>
                 )}
               </div>
 
+              <div className="mt-[6px] flex flex-wrap items-center gap-x-[8px] gap-y-[2px] text-[12.5px]">
+                {discountPercent > 0 && savedAmount > 0 && (
+                  <>
+                    <span className="font-medium text-[#059669]">
+                      Giảm {formatCurrency(savedAmount)}đ
+                    </span>
+                    <span className="text-[#cbd5e1]" aria-hidden="true">
+                      ·
+                    </span>
+                  </>
+                )}
+                <span className="text-[#6b7280]">Đã bao gồm thuế VAT</span>
+              </div>
+
               {selectedWarrantyObj && selectedWarrantyObj.price > 0 && (
-                <div className="mt-[10px] pt-[10px] border-t border-[#f1f5f9] text-[13px] text-[#4b5563] flex items-center justify-between">
-                  <span>{selectedWarrantyObj.name}</span>
-                  <span className="font-semibold text-[#111827] tabular-nums">
-                    +{formatCurrency(selectedWarrantyObj.price)}₫
+                <div className="mt-[8px] pt-[8px] border-t border-[#f1f5f9] text-[12.5px] text-[#334155] flex items-center justify-between gap-[8px]">
+                  <span className="truncate">{selectedWarrantyObj.name}</span>
+                  <span className="font-semibold text-[#111827] shrink-0">
+                    +{formatCurrency(selectedWarrantyObj.price)}đ
                   </span>
                 </div>
               )}
@@ -616,7 +646,7 @@ function ProductDetailContent({ id }) {
             {/* Memory Selector */}
             {uniqueMemoryVariants.length > 0 && (
               <div>
-                <div className="text-[13px] font-medium text-[#6b7280] mb-[8px]">
+                <div className="text-[13px] font-medium text-[#374151] mb-[8px]">
                   Phiên bản
                 </div>
                 <div className="flex flex-wrap gap-[8px]">
@@ -630,6 +660,10 @@ function ProductDetailContent({ id }) {
                         : variant.memory?.storage ||
                           variant.memory?.ram ||
                           'Tiêu chuẩn';
+                    const variantFinalPrice =
+                      (variant.price || 0) -
+                      (variant.price || 0) * (discountPercent / 100);
+                    const showVariantPrice = uniqueMemoryVariants.length > 1;
 
                     return (
                       <button
@@ -639,13 +673,32 @@ function ProductDetailContent({ id }) {
                           setSelectedMemory(variant.memory);
                           setSelectedColor(variant.color?.[0]?.colorName || '');
                         }}
-                        className={`pd-option-chip px-[14px] h-[38px] inline-flex items-center justify-center text-[13.5px] ${
-                          isSelected
-                            ? 'is-selected font-semibold text-[#cb1c22]!'
-                            : 'font-medium text-[#374151]'
+                        className={`pd-variant-chip ${
+                          isSelected ? 'is-selected' : ''
                         }`}
                       >
-                        {label}
+                        <div className="flex items-center justify-between gap-[8px]">
+                          <span
+                            className={`text-[13.5px] leading-snug ${
+                              isSelected
+                                ? 'font-semibold text-[#cb1c22]'
+                                : 'font-medium text-[#111827]'
+                            }`}
+                          >
+                            {label}
+                          </span>
+                          {isSelected && (
+                            <HiCheck
+                              size={14}
+                              className="text-[#cb1c22] shrink-0"
+                            />
+                          )}
+                        </div>
+                        {showVariantPrice && variant.price > 0 && (
+                          <div className="text-[12px] text-[#64748b] tabular-nums mt-[2px]">
+                            {formatCurrency(variantFinalPrice)}₫
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -656,20 +709,15 @@ function ProductDetailContent({ id }) {
             {/* Color Selector */}
             {selectedVariant?.color?.length > 0 && (
               <div>
-                <div className="text-[13px] text-[#6b7280] mb-[8px]">
-                  <span>Màu sắc:</span>{' '}
-                  <span className="text-[#111827] font-medium">
+                <div className="flex items-center gap-[6px] text-[13px] mb-[8px]">
+                  <span className="font-medium text-[#374151]">Màu sắc</span>
+                  <span className="text-[#cbd5e1]">·</span>
+                  <span className="font-medium text-[#111827]">
                     {selectedColor || 'Chưa chọn'}
                   </span>
                 </div>
 
-                <div
-                  className={
-                    selectedVariant.color.length > 1
-                      ? 'grid grid-cols-2 gap-[8px]'
-                      : 'flex flex-wrap gap-[8px]'
-                  }
-                >
+                <div className="flex flex-wrap gap-[8px]">
                   {selectedVariant.color.map((color, index) => {
                     const isSelected = selectedColor === color.colorName;
                     return (
@@ -677,33 +725,43 @@ function ProductDetailContent({ id }) {
                         type="button"
                         key={`color-${index}`}
                         onClick={() => setSelectedColor(color.colorName)}
-                        className={`pd-option-chip px-[10px] py-[8px] flex items-center gap-[10px] min-w-[168px] ${
+                        className={`pd-color-chip ${
                           isSelected ? 'is-selected' : ''
                         }`}
                       >
                         {color.images?.[0] ? (
-                          <img
-                            src={color.images[0]}
-                            alt={color.colorName}
-                            className="w-[34px] h-[34px] object-contain shrink-0"
-                          />
+                          <span className="pd-color-thumb">
+                            <img
+                              src={color.images[0]}
+                              alt={color.colorName}
+                              className="w-full h-full object-contain block"
+                            />
+                          </span>
                         ) : (
                           <span
-                            className="w-[22px] h-[22px] rounded-full border border-black/15 shrink-0"
+                            className="w-[20px] h-[20px] rounded-full border border-black/15 shrink-0"
                             style={{
                               backgroundColor: color.colorHex || '#e5e7eb',
                             }}
                           />
                         )}
 
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[13px] font-medium text-[#111827] truncate leading-snug">
-                            {color.colorName}
-                          </div>
-                          <div className="text-[12px] text-[#6b7280] tabular-nums mt-[1px]">
-                            {formatCurrency(finalPrice)}₫
-                          </div>
-                        </div>
+                        <span
+                          className={`text-[13px] leading-snug whitespace-nowrap ${
+                            isSelected
+                              ? 'font-semibold text-[#111827]'
+                              : 'font-medium text-[#374151]'
+                          }`}
+                        >
+                          {color.colorName}
+                        </span>
+
+                        {isSelected && (
+                          <HiCheck
+                            size={14}
+                            className="text-[#cb1c22] shrink-0 ml-[2px]"
+                          />
+                        )}
                       </button>
                     );
                   })}
@@ -1031,12 +1089,12 @@ function ProductDetailContent({ id }) {
 
           {/* Price (Mobile + Desktop) */}
           <div className="flex flex-col items-start lg:items-end shrink-0">
-            <span className="text-[#cb1c22] font-bold text-[17px] sm:text-[20px] leading-tight">
-              {formatCurrency(finalPrice)}₫
+            <span className="text-[#111827] font-bold text-[17px] sm:text-[20px] leading-tight">
+              {formatCurrency(finalPrice)}đ
             </span>
             {discountPercent > 0 && (
               <span className="line-through text-gray-400 text-[12px] sm:text-[13px] leading-tight">
-                {formatCurrency(originalPrice)}₫
+                {formatCurrency(originalPrice)}đ
               </span>
             )}
           </div>
