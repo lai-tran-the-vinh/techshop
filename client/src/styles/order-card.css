@@ -181,3 +181,34 @@
   border-color: #fca5a5 !important;
   color: #b2181e !important;
 }
+
+@media (max-width: 640px) {
+  .oc-header {
+    padding: 9px 12px;
+  }
+
+  .oc-items {
+    padding: 0 12px;
+  }
+
+  .oc-item-row {
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .oc-item-thumb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .oc-footer {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .oc-footer-right {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}

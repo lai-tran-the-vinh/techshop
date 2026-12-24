@@ -384,8 +384,7 @@ const Dashboard = () => {
               <h2 className="adm-panel-title">Doanh thu theo chi nhánh</h2>
               <Select
                 size="middle"
-                className="adm-select"
-                style={{ width: 220 }}
+                className="adm-select md:w-[220px]!"
                 value={activeBranch}
                 onChange={(value) => setSelectedBranch(value)}
                 placeholder="Chọn chi nhánh"

@@ -2148,6 +2148,54 @@
     width: 100%;
   }
 
+  .adm-header-actions .ant-btn {
+    flex: 1;
+  }
+
+  .adm-header-actions .ant-segmented {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .adm-panel-head {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .adm-panel-head .adm-select,
+  .adm-panel-head .adm-range {
+    width: 100% !important;
+  }
+
+  .adm-bulk-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .adm-table .ant-pagination {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    justify-content: center;
+    margin: 12px 10px !important;
+  }
+
+  .adm-modal {
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  .adm-modal .ant-modal-header {
+    padding: 14px 16px !important;
+  }
+
+  .adm-modal .ant-modal-body {
+    padding: 14px 16px !important;
+  }
+
+  .adm-modal .ant-modal-footer {
+    padding: 10px 16px !important;
+  }
+
   /* Expanded row: rock-steady inside AntD's fixed wrapper, crisp left-aligned prices */
   .adm-table .ant-table-expanded-row-fixed {
     padding: 10px 12px !important;
