@@ -4,12 +4,14 @@ import { UpdateBannerDto } from './dto/update-banner.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Banner, BannerDocument } from './schemas/banner.schema';
 import { SoftDeleteModel } from 'soft-delete-plugin-mongoose';
+import { CloundinaryService } from 'src/cloundinary/cloundinary.service';
 
 @Injectable()
 export class BannerService {
   constructor(
     @InjectModel(Banner.name)
     private readonly bannerModel: SoftDeleteModel<BannerDocument>,
+    private readonly cloudinaryService: CloundinaryService,
   ) {}
   create(createBannerDto: CreateBannerDto) {
     const payload = {
@@ -46,15 +48,34 @@ export class BannerService {
       .exec();
   }
 
-  update(id: string, updateBannerDto: UpdateBannerDto) {
+  async update(id: string, updateBannerDto: UpdateBannerDto) {
+    const existing = await this.bannerModel.findById(id).lean();
     const payload: Record<string, any> = { ...updateBannerDto };
     if ('category' in payload && !payload.category) {
       payload.category = null;
     }
-    return this.bannerModel.updateOne({ _id: id }, { $set: payload }).exec();
+
+    const result = await this.bannerModel
+      .updateOne({ _id: id }, { $set: payload })
+      .exec();
+
+    if (
+      existing?.imageUrl &&
+      payload.imageUrl &&
+      payload.imageUrl !== existing.imageUrl
+    ) {
+      await this.cloudinaryService.deleteImageSafely(existing.imageUrl);
+    }
+
+    return result;
   }
 
-  remove(id: string) {
-    return this.bannerModel.deleteOne({ _id: id });
+  async remove(id: string) {
+    const existing = await this.bannerModel.findById(id).lean();
+    const result = await this.bannerModel.deleteOne({ _id: id });
+    if (result.deletedCount > 0 && existing?.imageUrl) {
+      await this.cloudinaryService.deleteImageSafely(existing.imageUrl);
+    }
+    return result;
   }
 }

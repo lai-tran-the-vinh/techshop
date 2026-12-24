@@ -6,11 +6,13 @@ import { User, UserSchema } from './schemas/user.schema';
 import { Role, RoleSchema } from 'src/role/schemas/role.schema';
 import { RedisModule } from 'src/redis/redis.module';
 import { MailModule } from 'src/mail/mail.module';
+import { CloundinaryModule } from 'src/cloundinary/cloundinary.module';
 
 @Module({
   imports: [
     RedisModule,
     MailModule,
+    CloundinaryModule,
     MongooseModule.forFeature([
       {
         name: User.name,

@@ -8,6 +8,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Category, CategoryDocument } from './schemas/category.schema';
 import { SoftDeleteModel } from 'soft-delete-plugin-mongoose';
+import { CloundinaryService } from 'src/cloundinary/cloundinary.service';
 import slugify from 'slugify';
 
 @Injectable()
@@ -15,6 +16,7 @@ export class CategoryService {
   constructor(
     @InjectModel(Category.name)
     private categoryModel: SoftDeleteModel<CategoryDocument>,
+    private readonly cloudinaryService: CloundinaryService,
   ) {}
   async create(createCategoryDto: CreateCategoryDto) {
     const existingCategory = await this.categoryModel
@@ -61,6 +63,14 @@ export class CategoryService {
       )
       .lean(); // Trả về plain object nếu bạn không cần document Mongoose
 
+    if (
+      existingCategory.logo &&
+      updateCategoryDto.logo !== undefined &&
+      updateCategoryDto.logo !== existingCategory.logo
+    ) {
+      await this.cloudinaryService.deleteImageSafely(existingCategory.logo);
+    }
+
     return result;
   }
 
@@ -69,11 +79,13 @@ export class CategoryService {
     if (!existingCategory) {
       throw new ConflictException(`Category with id ${id} does not exist`);
     }
-    return this.categoryModel.deleteOne({ _id: id }).then((result) => {
-      if (result.deletedCount === 0) {
-        throw new NotFoundException(`Category with id ${id} does not exist`);
-      }
-      return { message: 'Category deleted successfully' };
-    });
+    const result = await this.categoryModel.deleteOne({ _id: id });
+    if (result.deletedCount === 0) {
+      throw new NotFoundException(`Category with id ${id} does not exist`);
+    }
+    if (existingCategory.logo) {
+      await this.cloudinaryService.deleteImageSafely(existingCategory.logo);
+    }
+    return { message: 'Category deleted successfully' };
   }
 }

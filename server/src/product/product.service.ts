@@ -19,6 +19,7 @@ import { console } from 'inspector';
 import slugify from 'slugify';
 import aqp from 'api-query-params';
 import { Variant, VariantDocument } from './schemas/variant.schema';
+import { CloundinaryService } from 'src/cloundinary/cloundinary.service';
 
 import Redis from 'ioredis';
 
@@ -32,7 +33,30 @@ export class ProductService {
     @InjectModel(Inventory.name)
     private readonly inventoryModel: SoftDeleteModel<InventoryDocument>,
     @Inject('REDIS_CLIENT') private readonly redisClient: Redis,
+    private readonly cloudinaryService: CloundinaryService,
   ) {}
+
+  private collectProductImages(
+    galleryImages?: string[],
+    variants?: Array<{ color?: Array<{ images?: string[] }> }>,
+  ): string[] {
+    const urls: string[] = [];
+    if (Array.isArray(galleryImages)) {
+      urls.push(...galleryImages);
+    }
+    if (Array.isArray(variants)) {
+      for (const variant of variants) {
+        if (Array.isArray(variant?.color)) {
+          for (const colorItem of variant.color) {
+            if (Array.isArray(colorItem?.images)) {
+              urls.push(...colorItem.images);
+            }
+          }
+        }
+      }
+    }
+    return urls.filter((u) => typeof u === 'string' && u.trim().length > 0);
+  }
 
   async create(createProductDto: CreateProductDto) {
     const createdVariants = await this.variantModel.insertMany(
@@ -334,6 +358,14 @@ export class ProductService {
       throw new BadRequestException('Sản phẩm không tồn tại');
     }
 
+    const existingVariants = await this.variantModel
+      .find({ _id: { $in: product.variants || [] } })
+      .lean();
+    const oldImageUrls = this.collectProductImages(
+      product.galleryImages,
+      existingVariants,
+    );
+
     const variantIds: string[] = [];
     await Promise.all(
       updateProductDto.variants.map(async (variant, index) => {
@@ -374,6 +406,18 @@ export class ProductService {
         variants: variantIds,
       },
     );
+
+    const newImageSet = new Set(
+      this.collectProductImages(
+        updateProductDto.galleryImages ?? product.galleryImages,
+        updateProductDto.variants || [],
+      ),
+    );
+    const removedUrls = oldImageUrls.filter((url) => !newImageSet.has(url));
+    if (removedUrls.length > 0) {
+      await this.cloudinaryService.deleteImagesSafely(removedUrls);
+    }
+
     if (this.redisClient.status === 'ready') {
       this.redisClient.del(`product`).catch(() => {});
     }
@@ -400,16 +444,27 @@ export class ProductService {
     if (!product) {
       throw new BadRequestException('Sản phẩm không tồn tại');
     }
-    // Kiểm tra xem sản phẩm có tồn tại trong kho không
-    const inventory = await this.inventoryModel.findOne({ product: id });
-    if (inventory) {
-      await this.inventoryModel.deleteMany({ product: id });
+
+    const existingVariants = await this.variantModel
+      .find({ _id: { $in: product.variants || [] } })
+      .lean();
+    const urlsToDelete = this.collectProductImages(
+      product.galleryImages,
+      existingVariants,
+    );
+
+    // Xóa tồn kho & biến thể liên quan
+    await this.inventoryModel.deleteMany({ product: id });
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+      await Promise.all(
+        product.variants.map((v) => this.variantModel.findByIdAndDelete(v)),
+      );
     }
 
-    product.variants.map(async (v) => {
-      return await this.variantModel.findByIdAndDelete(v);
-    });
-    await this.inventoryModel.deleteMany({ product: id });
-    return this.productModel.softDelete({ _id: id });
+    const result = await this.productModel.softDelete({ _id: id });
+    if (urlsToDelete.length > 0) {
+      await this.cloudinaryService.deleteImagesSafely(urlsToDelete);
+    }
+    return result;
   }
 }

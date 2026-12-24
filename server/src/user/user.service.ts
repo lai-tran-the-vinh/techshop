@@ -26,13 +26,15 @@ import * as otpGenerator from 'otp-generator';
 import Redis from 'ioredis';
 import { MailService } from 'src/mail/mail.service';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
-import { populate } from 'dotenv';
+import { CloundinaryService } from 'src/cloundinary/cloundinary.service';
+
 @Injectable()
 export class UserService {
   constructor(
     @InjectModel(userModel.name)
     private readonly userModel: SoftDeleteModel<UserDocument>,
     private readonly mailService: MailService,
+    private readonly cloudinaryService: CloundinaryService,
 
     @Inject('REDIS_CLIENT') private readonly redisClient: Redis,
   ) {}
@@ -304,7 +306,20 @@ export class UserService {
       updateUserDto.password = this.hashPassword(updateUserDto.password);
     }
 
-    return await this.userModel.updateOne({ _id: id }, { ...updateUserDto });
+    const result = await this.userModel.updateOne(
+      { _id: id },
+      { ...updateUserDto },
+    );
+
+    if (
+      userExist.avatar &&
+      updateUserDto.avatar !== undefined &&
+      updateUserDto.avatar !== userExist.avatar
+    ) {
+      await this.cloudinaryService.deleteImageSafely(userExist.avatar);
+    }
+
+    return result;
   }
 
   async updateRole(id: string, role: string) {
@@ -331,6 +346,10 @@ export class UserService {
       throw new UnauthorizedException(`User with id ${id} not found`);
     }
 
-    return await this.userModel.softDelete({ _id: id });
+    const result = await this.userModel.softDelete({ _id: id });
+    if (userExist.avatar) {
+      await this.cloudinaryService.deleteImageSafely(userExist.avatar);
+    }
+    return result;
   }
 }

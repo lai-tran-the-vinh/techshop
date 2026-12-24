@@ -16,6 +16,7 @@ import { MulterConfigService } from 'src/config/multer.config';
 import { Review, ReviewSchema } from 'src/review/schemas/review.schema';
 import { ReviewModule } from 'src/review/review.module';
 import { RedisModule } from 'src/redis/redis.module';
+import { CloundinaryModule } from 'src/cloundinary/cloundinary.module';
 import {
   Promotion,
   PromotionSchema,
@@ -31,6 +32,7 @@ import {
   imports: [
     RedisModule,
     ReviewModule,
+    CloundinaryModule,
     MongooseModule.forFeature([
       { name: Products.name, schema: ProductSchema },
       { name: Inventory.name, schema: InventorySchema },
