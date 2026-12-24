@@ -71,7 +71,8 @@ export const ExpandedRowRender = ({ record, onOpenDetail }) => {
   );
 
   return (
-    <div className="adm-exp-sheet">
+    <div className="adm-exp-wrap">
+      <div className="adm-exp-sheet">
       {variants.length === 0 ? (
         <div className="py-20 px-18 text-center text-[13px] text-[#64748b]">
           Sản phẩm chưa có phiên bản nào
@@ -132,11 +133,11 @@ export const ExpandedRowRender = ({ record, onOpenDetail }) => {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium text-[#111827] truncate">
+                    <div className="text-[13.5px] font-semibold text-[#0f172a] truncate">
                       {variant.name || `Phiên bản ${index + 1}`}
                     </div>
                     {memoryLabel && (
-                      <div className="text-[12px] text-[#64748b] mt-2">
+                      <div className="text-[12px] text-[#475569] mt-2">
                         {memoryLabel}
                       </div>
                     )}
@@ -241,6 +242,7 @@ export const ExpandedRowRender = ({ record, onOpenDetail }) => {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 };

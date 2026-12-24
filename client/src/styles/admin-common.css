@@ -633,11 +633,11 @@
 
 .adm-table .ant-table-thead > tr > th {
   background: #f8fafc !important;
-  color: #475569 !important;
+  color: #334155 !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
   padding: 13px 14px !important;
-  border-bottom: 1px solid #eaecf0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   white-space: nowrap;
 }
 
@@ -654,7 +654,7 @@
 
 .adm-table .ant-table-tbody > tr.ant-table-row > td {
   padding: 16px 14px !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #e5e7eb !important;
   vertical-align: middle !important;
   transition: background-color 0.12s ease;
 }
@@ -676,25 +676,33 @@
 }
 
 .adm-table .ant-table-expanded-row > td {
-  background: #f8fafc !important;
+  background: #f1f5f9 !important;
   padding: 0 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
 }
 
 .adm-table .ant-table-expanded-row-fixed {
   margin: 0 !important;
-  padding: 14px 18px !important;
+  padding: 0 !important;
   box-sizing: border-box !important;
 }
 
 .adm-table .ant-table-expanded-row:hover > td {
-  background: #f8fafc !important;
+  background: #f1f5f9 !important;
+}
+
+/* Guaranteed outer inset spacing for expanded row on desktop & mobile */
+.adm-exp-wrap {
+  padding: 16px 20px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Unified Expanded Product Inspection Sheet */
 .adm-exp-sheet {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -830,11 +838,11 @@
 }
 
 .adm-var-header {
-  background: #fafbfc;
-  border-bottom: 1px solid #f1f5f9;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: #334155;
 }
 
 .adm-var-row {
@@ -843,15 +851,15 @@
 }
 
 .adm-var-row + .adm-var-row {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e5e7eb;
 }
 
 .adm-var-thumb {
   width: 46px;
   height: 46px;
   border-radius: 8px;
-  border: 1px solid #f1f5f9;
-  background: #fafafa;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -870,13 +878,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 9px !important;
+  padding: 3px 10px !important;
   border-radius: 999px;
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
   font-size: 12px;
   font-weight: 500;
-  color: #334155 !important;
+  color: #1e293b !important;
   white-space: nowrap;
   cursor: default;
   transition:
@@ -916,8 +924,8 @@
   gap: 14px;
   flex-wrap: wrap;
   padding: 11px 18px;
-  background: #fafbfc;
-  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
 }
 
 .adm-exp-highlights-list {
@@ -937,13 +945,13 @@
 }
 
 .adm-exp-hl-label {
-  color: #64748b;
+  color: #475569;
   font-weight: 400;
 }
 
 .adm-exp-hl-val {
-  color: #111827;
-  font-weight: 500;
+  color: #0f172a;
+  font-weight: 600;
 }
 
 .adm-exp-jump-btn {
@@ -955,7 +963,7 @@
   background: transparent !important;
   color: #cb1c22 !important;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -2197,8 +2205,8 @@
   }
 
   /* Expanded row: rock-steady inside AntD's fixed wrapper, crisp left-aligned prices */
-  .adm-table .ant-table-expanded-row-fixed {
-    padding: 10px 12px !important;
+  .adm-exp-wrap {
+    padding: 10px 12px;
   }
 
   .adm-var-header {

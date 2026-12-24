@@ -259,14 +259,16 @@ const WarehouseManagement = () => {
     ];
 
     return (
-      <div className="bg-[#f8fafc] rounded-lg p-12 border border-[#f1f5f9]">
-        <Table
-          className="adm-table is-compact bg-white rounded-lg overflow-hidden"
-          columns={variantColumns}
-          dataSource={record.variants || []}
-          rowKey={(variant, index) => `${record._id}-${index}`}
-          pagination={false}
-        />
+      <div className="adm-exp-wrap">
+        <div className="adm-exp-sheet">
+          <Table
+            className="adm-table is-compact bg-white"
+            columns={variantColumns}
+            dataSource={record.variants || []}
+            rowKey={(variant, index) => `${record._id}-${index}`}
+            pagination={false}
+          />
+        </div>
       </div>
     );
   };
