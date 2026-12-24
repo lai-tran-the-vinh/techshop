@@ -1209,6 +1209,45 @@
   border-bottom: none !important;
 }
 
+.adm-table .ant-table-placeholder > td {
+  border-bottom: none !important;
+  background: #ffffff !important;
+}
+
+.adm-table .ant-table-placeholder:hover > td {
+  background: #ffffff !important;
+}
+
+/* Clean Editorial Empty State (typography-first, no AI icon boxes) */
+.adm-empty {
+  padding: 52px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.adm-empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.4;
+}
+
+.adm-empty-desc {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+  max-width: 390px;
+}
+
+.adm-empty-action {
+  margin-top: 16px;
+}
+
 .adm-table .ant-pagination {
   margin: 14px 16px !important;
 }

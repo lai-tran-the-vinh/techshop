@@ -229,7 +229,7 @@ const ModalBanner = (props) => {
               </Form.Item>
             )}
 
-            <Row gutter={14} align="middle">
+            <Row gutter={14} align="top">
               <Col
                 xs={24}
                 sm={
@@ -323,8 +323,43 @@ const ModalBanner = (props) => {
               </span>
             </div>
 
-            <Row gutter={14} align="middle">
-              <Col xs={24} sm={6}>
+            <Row gutter={14} align="top">
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="startDate"
+                  label="Ngày bắt đầu"
+                  rules={[
+                    { required: true, message: 'Vui lòng chọn ngày bắt đầu' },
+                  ]}
+                >
+                  <DatePicker
+                    style={{ width: '100%' }}
+                    format="DD/MM/YYYY"
+                    placeholder="Chọn ngày bắt đầu"
+                    suffixIcon={<HiOutlineCalendarDays size={15} />}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12}>
+                <Form.Item
+                  name="endDate"
+                  label="Ngày kết thúc"
+                  rules={[
+                    { required: true, message: 'Vui lòng chọn ngày kết thúc' },
+                  ]}
+                >
+                  <DatePicker
+                    style={{ width: '100%' }}
+                    format="DD/MM/YYYY"
+                    placeholder="Chọn ngày kết thúc"
+                    suffixIcon={<HiOutlineCalendarDays size={15} />}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Row gutter={14} align="top">
+              <Col xs={24} sm={12}>
                 <Form.Item
                   name="priority"
                   label="Độ ưu tiên"
@@ -341,44 +376,10 @@ const ModalBanner = (props) => {
                   />
                 </Form.Item>
               </Col>
-              <Col xs={24} sm={7}>
-                <Form.Item
-                  name="startDate"
-                  label="Ngày bắt đầu"
-                  className="mb-0!"
-                  rules={[
-                    { required: true, message: 'Vui lòng chọn ngày bắt đầu' },
-                  ]}
-                >
-                  <DatePicker
-                    style={{ width: '100%' }}
-                    format="DD/MM/YYYY"
-                    placeholder="Chọn ngày"
-                    suffixIcon={<HiOutlineCalendarDays size={15} />}
-                  />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={7}>
-                <Form.Item
-                  name="endDate"
-                  label="Ngày kết thúc"
-                  className="mb-0!"
-                  rules={[
-                    { required: true, message: 'Vui lòng chọn ngày kết thúc' },
-                  ]}
-                >
-                  <DatePicker
-                    style={{ width: '100%' }}
-                    format="DD/MM/YYYY"
-                    placeholder="Chọn ngày"
-                    suffixIcon={<HiOutlineCalendarDays size={15} />}
-                  />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={4}>
+              <Col xs={24} sm={12}>
                 <Form.Item
                   name="isActive"
-                  label="Trạng thái"
+                  label="Trạng thái hiển thị"
                   valuePropName="checked"
                   className="mb-0!"
                 >

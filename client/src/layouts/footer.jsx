@@ -238,36 +238,6 @@ const FooterComponent = () => {
                 />
               </Flex>
             </Flex>
-
-            <Flex vertical gap={6} className="mt-10!">
-              <Typography.Text className="text-white! uppercase! text-lg! font-medium!">
-                Chứng nhận
-              </Typography.Text>
-              <Flex gap={6}>
-                <Image
-                  preview={false}
-                  src="https://cdn2.fptshop.com.vn/svg/dmca_icon_8fc6622bd5.svg"
-                />
-                <Image
-                  preview={false}
-                  src="https://cdn2.fptshop.com.vn/svg/thuong_hieu_manh_2013_icon_b56f772475.svg"
-                />
-                <Image
-                  preview={false}
-                  src="https://cdn2.fptshop.com.vn/svg/san_pham_dich_vu_hang_dau_viet_nam_icon_282a9ba4f7.svg"
-                />
-              </Flex>
-              <Flex gap={6}>
-                <Image
-                  preview={false}
-                  src="https://cdn2.fptshop.com.vn/svg/noi_khong_voi_hang_gia_icon_e16037d9cb.svg"
-                />
-                <Image
-                  preview={false}
-                  src="https://cdn2.fptshop.com.vn/svg/da_thong_bao_bo_cong_thuong_icon_64785fb3f7.svg"
-                />
-              </Flex>
-            </Flex>
           </Flex>
         </div>
       </div>
