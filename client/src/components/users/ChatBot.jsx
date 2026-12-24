@@ -367,8 +367,8 @@ const Chatbot = () => {
                   </div>
                 ) : (
                   <div className="flex justify-end">
-                    <div className="max-w-[80%] bg-[#cb1c22] text-white px-[13px] py-[9px] rounded-[12px] rounded-tr-[2px]">
-                      <p className="m-0 text-[13.5px] leading-[1.55] break-words">
+                    <div className="max-w-[80%] bg-[#cb1c22] text-white px-[13px] py-[8px] rounded-[12px] rounded-tr-[2px]">
+                      <p className="m-0! text-[13.5px] leading-[1.45] whitespace-pre-wrap break-words">
                         {msg.text}
                       </p>
                     </div>

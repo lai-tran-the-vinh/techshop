@@ -6,6 +6,7 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserInformation } from '@components/users';
 import { BsFillBagFill, BsGeoAltFill } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
+import { HiChevronDown, HiMapPin } from 'react-icons/hi2';
 import { IoPerson, IoSearch } from 'react-icons/io5';
 import {
   Layout,
@@ -251,10 +252,15 @@ function Header() {
               type="button"
               className={`branch-trigger-btn ${branchOpen ? 'is-open' : ''}`}
             >
-              <BsGeoAltFill className="text-[15px] shrink-0" />
-              <span className="text-[14px] font-medium whitespace-nowrap">
+              <HiMapPin size={16} className="branch-trigger-icon shrink-0" />
+              <span className="text-[14px] font-semibold whitespace-nowrap">
                 Chi nhánh
               </span>
+              <span className="branch-trigger-divider" aria-hidden="true" />
+              <HiChevronDown
+                size={14}
+                className="branch-trigger-chevron shrink-0"
+              />
             </button>
           </Popover>
         </div>
