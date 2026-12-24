@@ -1,47 +1,46 @@
-import React from 'react';
-import { IoChevronForward, IoListOutline } from 'react-icons/io5';
+import React, { useMemo, useState } from 'react';
+import { HiOutlineChevronRight } from 'react-icons/hi2';
 import { extractProductSpecSections } from '@/utils/productSpecs';
 
-const COMPACT_ROW_LIMIT = 10;
+const COMPACT_ROW_LIMIT = 8;
 
-const SpecRowsTable = ({ rows }) => (
-  <div className="rounded-[10px] border border-gray-200/80 overflow-hidden divide-y divide-gray-100">
+const SpecRowsList = ({ rows }) => (
+  <div className="pd-spec-list">
     {rows.map((item, idx) => (
-      <div
-        key={`${item.label}-${idx}`}
-        className={`grid grid-cols-12 gap-[12px] px-[14px] py-[10px] text-[13.5px] leading-snug ${
-          idx % 2 === 0 ? 'bg-[#fafafa]' : 'bg-white'
-        }`}
-      >
-        <div className="col-span-5 text-[#6b7280] font-normal">
-          {item.label}
-        </div>
-        <div className="col-span-7 text-[#111827] font-medium whitespace-pre-line break-words">
-          {item.value}
-        </div>
+      <div key={`${item.key || item.label}-${idx}`} className="pd-spec-row">
+        <span className="pd-spec-label">{item.label}</span>
+        <span className="pd-spec-value">{item.value}</span>
       </div>
     ))}
   </div>
 );
 
 const ProductSpecification = ({ product, compact = false, onOpenDetail }) => {
-  const sections = extractProductSpecSections(product);
-  const allRows = sections.flatMap((s) => s.rows);
+  const [activeGroup, setActiveGroup] = useState('ALL');
+
+  const sections = useMemo(
+    () => extractProductSpecSections(product),
+    [product],
+  );
+  const allRows = useMemo(
+    () => sections.flatMap((s) => s.rows),
+    [sections],
+  );
+
+  const visibleSections = useMemo(() => {
+    if (activeGroup === 'ALL') return sections;
+    return sections.filter((s) => s.title === activeGroup);
+  }, [activeGroup, sections]);
 
   if (allRows.length === 0) {
     return (
       <div>
         {compact && (
-          <h2 className="pd-section-title mb-[14px]!">
-            Thông số kỹ thuật
-          </h2>
+          <h2 className="pd-section-title mb-[14px]!">Thông số kỹ thuật</h2>
         )}
-        <div className="rounded-[10px] border border-gray-200/80 bg-[#fafafa] py-[24px] px-[16px] flex flex-col items-center justify-center gap-[6px] text-center">
-          <IoListOutline size={24} className="text-gray-400" />
-          <p className="m-0 text-[14px] font-medium text-gray-600">
-            Chưa có thông số kỹ thuật chi tiết
-          </p>
-        </div>
+        <p className="m-0 py-[20px] text-center text-[13.5px] text-[#6b7280]">
+          Chưa có thông số kỹ thuật chi tiết
+        </p>
       </div>
     );
   }
@@ -50,36 +49,70 @@ const ProductSpecification = ({ product, compact = false, onOpenDetail }) => {
     const previewRows = allRows.slice(0, COMPACT_ROW_LIMIT);
     return (
       <div>
-        <h2 className="pd-section-title mb-[14px]!">
-          Thông số kỹ thuật
-        </h2>
+        <div className="flex items-baseline justify-between gap-[10px] mb-[12px]">
+          <h2 className="pd-section-title">Thông số kỹ thuật</h2>
+          <span className="text-[12.5px] text-[#6b7280] tabular-nums shrink-0">
+            {allRows.length} mục
+          </span>
+        </div>
 
-        <SpecRowsTable rows={previewRows} />
+        <SpecRowsList rows={previewRows} />
 
         {onOpenDetail && allRows.length > COMPACT_ROW_LIMIT && (
           <button
             type="button"
             onClick={onOpenDetail}
-            className="pd-btn-secondary w-full mt-[14px]"
+            className="pd-spec-more-btn"
           >
-            <span>Xem cấu hình chi tiết ({allRows.length} mục)</span>
-            <IoChevronForward size={14} />
+            <span>Xem cấu hình chi tiết</span>
+            <HiOutlineChevronRight size={15} />
           </button>
         )}
       </div>
     );
   }
 
+  // Full specification view inside Drawer
   return (
-    <div className="flex flex-col gap-[18px]">
-      {sections.map((section) => (
-        <div key={section.title}>
-          <h3 className="m-0! mb-[10px]! text-[15px] font-semibold text-[#111827]">
-            {section.title}
-          </h3>
-          <SpecRowsTable rows={section.rows} />
+    <div className="flex flex-col gap-[16px]">
+      {sections.length > 1 && (
+        <div className="pd-spec-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGroup === 'ALL'}
+            onClick={() => setActiveGroup('ALL')}
+            className={`pd-spec-tab${activeGroup === 'ALL' ? ' is-active' : ''}`}
+          >
+            Tất cả
+          </button>
+          {sections.map((section) => (
+            <button
+              key={section.title}
+              type="button"
+              role="tab"
+              aria-selected={activeGroup === section.title}
+              onClick={() => setActiveGroup(section.title)}
+              className={`pd-spec-tab${
+                activeGroup === section.title ? ' is-active' : ''
+              }`}
+            >
+              {section.title}
+            </button>
+          ))}
         </div>
-      ))}
+      )}
+
+      <div className="flex flex-col gap-[20px]">
+        {visibleSections.map((section) => (
+          <div key={section.title}>
+            {(activeGroup === 'ALL' || sections.length === 1) && (
+              <h3 className="pd-spec-group-title">{section.title}</h3>
+            )}
+            <SpecRowsList rows={section.rows} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
