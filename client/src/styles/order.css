@@ -1,11 +1,559 @@
-.ant-card-body {
-  padding: 16px !important;
+/* ==========================================================================
+   TechShop Checkout / Order Page — Unified Split-Sheet Retail UI (#cb1c22)
+   Scoped under .ord-page so global AntD components elsewhere stay untouched.
+   ========================================================================== */
+
+.ord-page {
+  font-family: 'Inter', sans-serif;
 }
 
-.ant-card {
-  border-radius: 12px !important;
+.ord-breadcrumb-link {
+  color: #6b7280 !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease;
 }
 
-.ant-tag {
-  margin-right: 0 !important;
+.ord-breadcrumb-link:hover {
+  color: #cb1c22 !important;
+}
+
+.ord-page-title {
+  margin: 0 !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.02em !important;
+  color: #111827 !important;
+}
+
+@media (min-width: 640px) {
+  .ord-page-title {
+    font-size: 25px !important;
+  }
+}
+
+/* Quiet 3-step checkout progress (matching Cart.jsx) */
+.ord-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ord-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9ca3af;
+  font-weight: 400;
+  white-space: nowrap;
+  text-decoration: none !important;
+}
+
+.ord-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid #d1d5db;
+  color: #9ca3af;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ord-step.is-done {
+  color: #4b5563 !important;
+  transition: color 0.15s ease;
+}
+
+.ord-step.is-done:hover {
+  color: #cb1c22 !important;
+}
+
+.ord-step.is-done .ord-step-num {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #059669;
+}
+
+.ord-step.is-current {
+  color: #111827;
+  font-weight: 500;
+}
+
+.ord-step.is-current .ord-step-num {
+  background-color: #cb1c22;
+  border-color: #cb1c22;
+  color: #ffffff;
+}
+
+/* Unified Cohesive Checkout Sheet (matching Cart .cart-shell) */
+.ord-shell {
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  overflow: clip;
+}
+
+@media (min-width: 640px) {
+  .ord-shell {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+}
+
+.ord-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .ord-split {
+    grid-template-columns: minmax(0, 1fr) 392px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ord-split {
+    grid-template-columns: minmax(0, 1fr) 424px;
+  }
+}
+
+/* Left Checkout Form Workspace */
+.ord-form-pane {
+  min-width: 0;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.ord-section {
+  padding: 20px 16px;
+}
+
+@media (min-width: 640px) {
+  .ord-section {
+    padding: 24px 26px;
+  }
+}
+
+.ord-section + .ord-section {
+  border-top: 1px solid #eef0f3;
+}
+
+.ord-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ord-section-title {
+  margin: 0 !important;
+  font-size: 15.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: #111827 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ord-section-index {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ord-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+/* Crisp Form Controls inside .ord-page */
+.ord-page .ant-input,
+.ord-page .ant-input-affix-wrapper {
+  min-height: 40px !important;
+  border-radius: 8px !important;
+  border-color: #e2e8f0 !important;
+  font-size: 13.5px !important;
+  color: #111827 !important;
+  box-shadow: none !important;
+}
+
+.ord-page .ant-input:hover,
+.ord-page .ant-input-affix-wrapper:hover {
+  border-color: #cbd5e1 !important;
+}
+
+.ord-page .ant-input:focus,
+.ord-page .ant-input-focused,
+.ord-page .ant-input-affix-wrapper-focused {
+  border-color: #cb1c22 !important;
+  box-shadow: 0 0 0 2px rgba(203, 28, 34, 0.08) !important;
+}
+
+.ord-page .ant-select .ant-select-selector {
+  min-height: 40px !important;
+  border-radius: 8px !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: none !important;
+  padding-inline: 12px !important;
+  align-items: center !important;
+}
+
+.ord-page .ant-select:hover .ant-select-selector {
+  border-color: #cbd5e1 !important;
+}
+
+.ord-page .ant-select-focused .ant-select-selector {
+  border-color: #cb1c22 !important;
+  box-shadow: 0 0 0 2px rgba(203, 28, 34, 0.08) !important;
+}
+
+.ord-page textarea.ant-input {
+  padding: 9px 12px !important;
+}
+
+/* Radio indicator matching ProductDetail */
+.ord-radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.ord-radio.is-checked {
+  border-color: #cb1c22;
+}
+
+.ord-radio.is-checked::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #cb1c22;
+}
+
+/* Selectable Choice Card (Delivery method, Saved address, Branch, Payment) */
+.ord-choice-card {
+  width: 100%;
+  padding: 12px 14px !important;
+  border-radius: 9px;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.ord-choice-card:hover {
+  border-color: #cbd5e1 !important;
+  background-color: #fafafa !important;
+}
+
+.ord-choice-card.is-selected {
+  border: 1.5px solid #cb1c22 !important;
+  background-color: #fff8f8 !important;
+}
+
+/* Address Mode Tabs (Saved vs New) */
+.ord-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background-color: #f1f5f9;
+}
+
+.ord-mode-tab {
+  height: 30px;
+  padding: 0 12px !important;
+  border-radius: 6px;
+  border: none !important;
+  background: transparent !important;
+  color: #475569 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ord-mode-tab:hover {
+  color: #111827 !important;
+}
+
+.ord-mode-tab.is-active {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* Soft primary map button */
+.ord-map-btn {
+  height: 32px;
+  padding: 0 12px !important;
+  border-radius: 7px;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #cb1c22 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ord-map-btn:hover {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
+}
+
+.ord-inline-action {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: #cb1c22 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.ord-inline-action:hover {
+  opacity: 0.78;
+}
+
+.ord-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #4b5563 !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease;
+}
+
+.ord-back-link:hover {
+  color: #cb1c22 !important;
+}
+
+.ord-form-footer {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid #eef0f3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+@media (min-width: 640px) {
+  .ord-form-footer {
+    padding: 14px 26px;
+  }
+}
+
+/* Right Two-Tone Sticky Invoice Rail (exact design sibling of Cart.jsx) */
+.ord-summary-pane {
+  min-width: 0;
+  background-color: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 1024px) {
+  .ord-summary-pane {
+    border-top: none;
+    border-left: 1px solid #e5e7eb;
+  }
+}
+
+.ord-summary-sticky {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 1024px) {
+  .ord-summary-sticky {
+    position: sticky;
+    top: 78px;
+  }
+}
+
+.ord-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.ord-item-thumb {
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border-radius: 9px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ord-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.ord-invoice-dashed {
+  border-top: 1px dashed #cbd5e1;
+}
+
+.ord-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ord-meta-label {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.ord-meta-value {
+  color: #111827;
+  font-weight: 500;
+  text-align: right;
+  word-break: break-word;
+}
+
+/* Primary Order Submit CTA */
+.ord-submit-btn {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 9px;
+  background-color: #cb1c22 !important;
+  color: #ffffff !important;
+  border: 1px solid #cb1c22 !important;
+  font-size: 14.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  text-decoration: none !important;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.ord-submit-btn:hover:not(:disabled) {
+  background-color: #a6161b !important;
+  border-color: #a6161b !important;
+  color: #ffffff !important;
+}
+
+.ord-submit-btn .ord-btn-arrow {
+  transition: transform 0.16s ease;
+}
+
+.ord-submit-btn:hover:not(:disabled) .ord-btn-arrow {
+  transform: translateX(3px);
+}
+
+.ord-submit-btn:disabled {
+  background-color: #e5e7eb !important;
+  border-color: #e5e7eb !important;
+  color: #9ca3af !important;
+  cursor: not-allowed;
+}
+
+/* Branch list scroll inside pickup mode */
+.ord-branch-scroll {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+/* Mobile Sticky Checkout Bar */
+.ord-mobile-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .ord-mobile-bar {
+    display: none;
+  }
 }

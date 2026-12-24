@@ -840,11 +840,11 @@ function Cart() {
                             Tiền mặt
                           </span>
                           <span className="cart-pay-tag">
-                            <span
-                              className="cart-pay-dot"
-                              style={{ backgroundColor: '#0284c7' }}
+                            <img
+                              src="/Logo-VNPAY-QR-1.webp"
+                              alt="VNPay"
+                              className="h-[16px] w-auto object-contain block"
                             />
-                            VNPay
                           </span>
                           <span className="cart-pay-tag">
                             <span

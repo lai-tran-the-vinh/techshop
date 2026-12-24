@@ -1,31 +1,54 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Input, Select, Spin } from 'antd';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Tag,
-  Card,
-  Flex,
-  Spin,
-  Image,
-  Input,
-  Radio,
-  Select,
-  Typography,
-  Divider,
-  Button,
-  Switch,
-} from 'antd';
-
-import '@styles/order.css';
+  HiCheck,
+  HiOutlineArrowLeft,
+  HiOutlineArrowRight,
+  HiOutlineBanknotes,
+  HiOutlineBuildingStorefront,
+  HiOutlineChevronDown,
+  HiOutlineChevronRight,
+  HiOutlineMapPin,
+  HiOutlineShieldCheck,
+  HiOutlineTruck,
+} from 'react-icons/hi2';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency } from '@helpers';
 import { useAppContext } from '@contexts';
-import { useNavigate, useLocation } from 'react-router-dom';
 import UserService from '@services/users';
 import CartServices from '@services/carts';
 import Products from '@/services/products';
 import BranchService from '@services/branches';
 import Address from '@/services/address';
 import MapPickerModal from '@/components/app/MapPickerModal';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
+import '@styles/order.css';
+
+const PAYMENT_LABELS = {
+  cash: 'Thanh toán khi nhận hàng',
+  vnpay: 'Thanh toán qua VNPay',
+};
+
+const getDisplayTitle = (item) => {
+  const productName = (item?.product?.name || '').trim();
+  const variantName = (item?.variant?.name || '').trim();
+
+  if (!productName) return variantName || 'Sản phẩm';
+  if (!variantName) return productName;
+
+  if (variantName.toLowerCase().includes(productName.toLowerCase())) {
+    return productName;
+  }
+  return `${productName} ${variantName}`;
+};
+
+const getMemoryLabel = (variant) => {
+  const storage = variant?.memory?.storage;
+  const ram = variant?.memory?.ram;
+  if (storage && ram) return `${storage} · ${ram}`;
+  return storage || ram || '';
+};
 
 function Order() {
   const navigate = useNavigate();
@@ -33,7 +56,7 @@ function Order() {
   const queryClient = useQueryClient();
   const { message, user } = useAppContext();
   const buyNowItems = location.state?.buyNowItems;
-  const isBuyNow = !!buyNowItems;
+  const isBuyNow = Boolean(buyNowItems);
 
   const { data: provinces = [], isPending: isProvincesPending } = useQuery({
     queryKey: queryKeys.provinces,
@@ -70,29 +93,49 @@ function Order() {
     staleTime: STALE_TIME.CART,
   });
 
-  const cartItems = isBuyNow ? buyNowItems : cartData?.items || [];
+  const cartItems = useMemo(() => {
+    const raw = isBuyNow ? buyNowItems : cartData?.items || [];
+    return (raw || []).filter((item) => item?.product?._id && item?.variant?._id);
+  }, [isBuyNow, buyNowItems, cartData]);
+
+  const savedAddresses = useMemo(
+    () => (Array.isArray(userInfo?.addresses) ? userInfo.addresses : []),
+    [userInfo],
+  );
+  const hasSavedAddresses = savedAddresses.length > 0;
+
   const loading =
     isProvincesPending ||
     isBranchesPending ||
     (Boolean(user?._id) && isUserPending) ||
     (!isBuyNow && isCartPending);
 
-  const initialDefaultAddr = userInfo?.addresses?.find(
-    (addr) => addr.default === true,
-  );
+  const initialDefaultAddr = savedAddresses.find((addr) => addr.default === true);
 
   const [fullName, setFullName] = useState(user?.name || '');
-  const [canChooseAddress, setCanChooseAddress] = useState(false);
   const [phone, setPhone] = useState(
     () => userInfo?.phone || user?.phone || '',
   );
+  const [shippingMethod, setShippingMethod] = useState('Giao hàng tận nơi');
+  const [useNewAddress, setUseNewAddress] = useState(() => !hasSavedAddresses);
+  const [addressModeTouched, setAddressModeTouched] = useState(false);
+
   const [selectedProvince, setSelectedProvince] = useState(null);
   const [selectedCommune, setSelectedCommune] = useState(null);
-  const [order, setOrder] = useState(null);
   const [userTypeAddress, setUserTypeAddress] = useState({
     specificAddress: '',
     addressDetail: '',
   });
+  const [selectedAddress, setSelectedAddress] = useState(() =>
+    initialDefaultAddr
+      ? `${initialDefaultAddr.addressDetail}, ${initialDefaultAddr.specificAddress}`
+      : null,
+  );
+  const [selectedBranch, setSelectedBranch] = useState(null);
+  const [selectedCoords, setSelectedCoords] = useState(null);
+  const [isMapModalOpen, setMapModalOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [submitting, setSubmitting] = useState(false);
 
   const { data: communes = [] } = useQuery({
     queryKey: queryKeys.communes(selectedProvince?.code),
@@ -102,634 +145,1042 @@ function Order() {
     staleTime: STALE_TIME.PROVINCES,
   });
 
-  // [THÊM] State để lưu ID chi nhánh đã chọn
-  const [selectedBranch, setSelectedBranch] = useState(null);
-
-  const [selectedAddress, setSelectedAddress] = useState(() =>
-    initialDefaultAddr
-      ? `${initialDefaultAddr.addressDetail}, ${initialDefaultAddr.specificAddress}`
-      : null,
-  ); // State này giờ chỉ dùng để lưu địa chỉ (giao hàng) hoặc (chuỗi text chi nhánh)
-  const [paymentMethod, setPaymentMethod] = useState('cash');
-  const [shippingMethod, setShippingMethod] = useState('Giao hàng tận nơi');
-  const [selectedCoords, setSelectedCoords] = useState(null);
-  const [isMapModalOpen, setMapModalOpen] = useState(false);
-
-  const total = cartItems.reduce((acc, item) => {
-    return acc + item.price * item.quantity;
-  }, 0);
-
   useEffect(() => {
-    document.title = 'Đặt hàng';
+    document.title = 'Đặt hàng | TechShop';
   }, []);
 
   useEffect(() => {
     if (!userInfo) return;
+    setFullName((prev) => prev || userInfo.name || user?.name || '');
     setPhone((prev) => prev || userInfo.phone || '');
-    const defaultAddress = userInfo.addresses?.find(
-      (addr) => addr.default === true,
-    );
-    if (defaultAddress) {
-      const fullAddress = `${defaultAddress.addressDetail}, ${defaultAddress.specificAddress}`;
-      setSelectedAddress((prev) => prev || fullAddress);
+
+    const addrs = Array.isArray(userInfo.addresses) ? userInfo.addresses : [];
+    if (!addressModeTouched) {
+      setUseNewAddress(addrs.length === 0);
     }
-  }, [userInfo]);
+    const defaultAddr = addrs.find((a) => a.default) || addrs[0];
+    if (defaultAddr && shippingMethod === 'Giao hàng tận nơi') {
+      const formatted = `${defaultAddr.addressDetail}, ${defaultAddr.specificAddress}`;
+      setSelectedAddress((prev) => prev || formatted);
+    }
+  }, [userInfo, user?.name, addressModeTouched, shippingMethod]);
 
   useEffect(() => {
     setSelectedCommune(null);
   }, [selectedProvince]);
 
+  const handleSelectDeliveryMethod = (method) => {
+    setShippingMethod(method);
+    if (method === 'Nhận tại cửa hàng') {
+      setSelectedCoords(null);
+      if (branches.length > 0) {
+        const target =
+          branches.find((b) => b._id === selectedBranch) || branches[0];
+        setSelectedBranch(target._id);
+        setSelectedAddress(`${target.name} - ${target.address}`);
+      }
+    } else {
+      setSelectedBranch(null);
+      const defaultAddr =
+        savedAddresses.find((a) => a.default) || savedAddresses[0];
+      if (defaultAddr) {
+        setSelectedAddress(
+          `${defaultAddr.addressDetail}, ${defaultAddr.specificAddress}`,
+        );
+      } else {
+        setSelectedAddress(null);
+        setUseNewAddress(true);
+      }
+    }
+  };
+
   const handleLocationSelect = ({ coordinates, address }) => {
     setSelectedCoords(coordinates);
     setUserTypeAddress({
-      specificAddress: address,
+      specificAddress: address || '',
       addressDetail: '',
     });
-    setCanChooseAddress(true);
+    setSelectedProvince(null);
+    setSelectedCommune(null);
+    setAddressModeTouched(true);
+    setUseNewAddress(true);
     setShippingMethod('Giao hàng tận nơi');
-    setMapModalOpen(false); // Đóng modal
+    setMapModalOpen(false);
   };
 
-  // --- Logic Xây Dựng Object `Order` ---
-  useEffect(() => {
-    if (cartItems.length === 0) return;
+  // Price calculations (supports both from_cart and buy_now with discount & warranty)
+  const getUnitOriginalPrice = (item) =>
+    Number(item?.variant?.price || item?.price || 0);
 
-    let finalAddress = '';
-    if (shippingMethod === 'Giao hàng tận nơi') {
-      if (canChooseAddress) {
-        if (
-          userTypeAddress.specificAddress?.trim() &&
-          selectedProvince &&
-          selectedCommune
-        ) {
-          finalAddress = `${userTypeAddress.specificAddress.trim()}, ${userTypeAddress.addressDetail}`;
-        } else {
-          finalAddress = '';
-        }
-      } else {
-        finalAddress = selectedAddress || '';
-      }
-    } else {
-      // Nhận tại cửa hàng
-      finalAddress = selectedAddress || ''; // (selectedAddress lúc này là địa chỉ chi nhánh)
+  const getUnitEffectivePrice = (item) => {
+    if (isBuyNow) {
+      const base = Number(item?.price || item?.variant?.price || 0);
+      const discount = Number(item?.product?.discount || 0);
+      return Math.round(base * (1 - discount / 100));
+    }
+    return Number(item?.price || 0);
+  };
+
+  const totalQty = cartItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
+
+  const originalSubtotal = cartItems.reduce(
+    (sum, item) => sum + getUnitOriginalPrice(item) * (item.quantity || 0),
+    0,
+  );
+
+  const effectiveItemsTotal = cartItems.reduce(
+    (sum, item) => sum + getUnitEffectivePrice(item) * (item.quantity || 0),
+    0,
+  );
+
+  const totalWarranty = cartItems.reduce(
+    (sum, item) => sum + Number(item?.warrantyPrice || 0) * (item.quantity || 0),
+    0,
+  );
+
+  const totalDiscount = Math.max(0, originalSubtotal - effectiveItemsTotal);
+  const grandTotal = effectiveItemsTotal + totalWarranty;
+
+  // Resolve final delivery/pickup address cleanly (also fixes MapPickerModal validation!)
+  const finalAddress = useMemo(() => {
+    if (shippingMethod === 'Nhận tại cửa hàng') {
+      return (selectedAddress || '').trim();
     }
 
-    // [SỬA] Bỏ 'branch' ra khỏi items, vì nó sẽ nằm ở cấp cao nhất của order
+    if (useNewAddress) {
+      const spec = (userTypeAddress.specificAddress || '').trim();
+      if (selectedCoords && spec) {
+        return userTypeAddress.addressDetail
+          ? `${spec}, ${userTypeAddress.addressDetail}`
+          : spec;
+      }
+      if (spec && selectedProvince && selectedCommune) {
+        return `${spec}, ${userTypeAddress.addressDetail}`;
+      }
+      return '';
+    }
+
+    return (selectedAddress || '').trim();
+  }, [
+    shippingMethod,
+    useNewAddress,
+    userTypeAddress,
+    selectedCoords,
+    selectedProvince,
+    selectedCommune,
+    selectedAddress,
+  ]);
+
+  const trimmedName = (fullName || '').trim();
+  const trimmedPhone = (phone || '').trim();
+
+  const orderPayload = useMemo(() => {
+    if (cartItems.length === 0) return null;
+
     const items = cartItems.map((item) => ({
       product: item.product._id,
       variant: item.variant._id,
+      color: item.color,
       quantity: item.quantity,
-      price: item.price,
+      price: getUnitEffectivePrice(item),
       branch: item.branch,
       warranty: item.warranty?._id,
       warrantyPrice: item.warrantyPrice,
     }));
 
-    setOrder({
+    return {
       user: user?._id,
-      totalPrice: total,
+      totalPrice: grandTotal,
       status: 'pending',
       recipient: {
-        name: fullName,
-        phone: phone || userInfo?.phone,
-        address: finalAddress, // Đây là địa chỉ giao hàng, hoặc chuỗi text của chi nhánh
+        name: trimmedName,
+        phone: trimmedPhone || userInfo?.phone,
+        address: finalAddress,
       },
       buyer: {
-        name: userInfo?.name || fullName,
-        phone: userInfo?.phone || phone,
+        name: userInfo?.name || trimmedName,
+        phone: userInfo?.phone || trimmedPhone,
       },
-      items: items,
-      paymentMethod: paymentMethod,
+      items,
+      paymentMethod,
       source: isBuyNow ? 'buy_now' : 'from_cart',
       paymentStatus: 'PENDING',
       recipientLocation: selectedCoords,
-    });
+    };
   }, [
     cartItems,
-    fullName,
-    phone,
+    user?._id,
+    grandTotal,
+    trimmedName,
+    trimmedPhone,
     userInfo,
-    shippingMethod,
-    canChooseAddress,
-    userTypeAddress,
-    selectedAddress,
-    selectedCoords,
+    finalAddress,
     paymentMethod,
-    total,
-    user,
-    selectedBranch, // [THÊM] Thêm dependency
+    isBuyNow,
+    selectedCoords,
   ]);
+
+  const missingHint = !trimmedName
+    ? 'Vui lòng nhập họ và tên người nhận'
+    : !trimmedPhone
+      ? 'Vui lòng nhập số điện thoại liên hệ'
+      : !finalAddress
+        ? shippingMethod === 'Nhận tại cửa hàng'
+          ? 'Vui lòng chọn chi nhánh nhận hàng'
+          : 'Vui lòng chọn hoặc nhập đầy đủ địa chỉ giao hàng'
+        : '';
+
+  const canOrder = Boolean(orderPayload && !missingHint && !submitting);
 
   const handlePayment = async (paymentInformation) => {
     try {
-      message.loading('Đang xử lý');
+      message.loading({ content: 'Đang chuyển đến cổng thanh toán...', key: 'order-submit' });
       const productService = new Products();
       const response = await productService.payment(paymentInformation);
-      if (response.status === 201) {
+      if (response.status === 201 && response.data?.data?.payUrl) {
         window.location.href = response.data.data.payUrl;
         return;
       }
+      throw new Error('Không lấy được đường dẫn thanh toán');
     } catch (error) {
-      console.error('Đã có lỗi:', error);
-      message.error('Tạo thanh toán thất bại');
+      console.error('Đã có lỗi thanh toán:', error);
+      message.error({ content: 'Tạo thanh toán thất bại', key: 'order-submit' });
     }
   };
 
   const handleOrder = async () => {
     if (!canOrder) {
-      message.warning('Vui lòng điền đầy đủ thông tin giao hàng.');
+      if (missingHint) message.warning(missingHint);
       return;
     }
 
-    let paymentInformation;
+    setSubmitting(true);
     try {
-      message.loading('Đang xử lý');
+      message.loading({ content: 'Đang xử lý đơn hàng...', key: 'order-submit' });
       const productService = new Products();
-
-      console.log('Gửi Order lên server:', order); // KIỂM TRA DỮ LIỆU GỬI ĐI
-
-      const response = await productService.order(order);
+      const response = await productService.order(orderPayload);
 
       if (response.status === 201) {
         queryClient.invalidateQueries({ queryKey: ['cart'] });
         queryClient.invalidateQueries({ queryKey: ['orders'] });
         queryClient.invalidateQueries({ queryKey: ['stock'] });
 
-        paymentInformation = {
-          order: response.data.data._id,
-          amount: response.data.data.totalPrice,
-          description: `Thanh toán đơn hàng ${response.data.data._id}`,
-        };
+        const createdOrder = response.data.data;
 
-        message.destroy();
         if (paymentMethod === 'cash') {
-          message.success('Đặt hàng thành công');
+          message.success({
+            content: 'Đặt hàng thành công!',
+            key: 'order-submit',
+          });
           navigate('/');
           return;
-        } else {
-          await handlePayment(paymentInformation);
-          return;
         }
+
+        await handlePayment({
+          order: createdOrder._id,
+          amount: createdOrder.totalPrice,
+          description: `Thanh toán đơn hàng ${createdOrder._id}`,
+        });
+        return;
       }
+
       throw new Error('Đặt hàng thất bại');
     } catch (error) {
-      message.destroy();
-      message.error(error.response?.data?.message || 'Đặt hàng thất bại');
+      message.error({
+        content: error.response?.data?.message || 'Đặt hàng thất bại',
+        key: 'order-submit',
+      });
       console.error('Đặt hàng thất bại', error);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const canOrder =
-    order?.recipient?.name &&
-    order?.recipient?.phone &&
-    order?.recipient?.address;
-
   if (loading) {
     return (
-      <div className="w-full h-[calc(100vh-60px)] px-50 flex justify-center items-center">
+      <div className="w-full min-h-[calc(100vh-140px)] flex justify-center items-center">
         <Spin size="large" />
       </div>
     );
   }
 
   return (
-    <Flex gap={12} className="w-full! py-20! flex-col! lg:flex-row!">
-      <Flex vertical gap={12} className="print:hidden! w-full! lg:w-[60%]!">
-        {/* Card 1: Sản phẩm */}
-        <Card className="w-full! rounded-none! lg:rounded-md! border-none!">
-          <Typography.Title level={5} className="m-0! mb-8!">
-            {`Sản phẩm trong đơn (${cartItems.length})`}
-          </Typography.Title>
-          {cartItems.map((item, index) => {
-            const color = item.variant.color?.find(
-              (c) => c.colorName === item.color,
-            );
-            const imageUrl =
-              color?.images?.[0] ||
-              item.product?.images?.[0] ||
-              'placeholder.png';
+    <div
+      className={`ord-page w-full ${
+        cartItems.length > 0 ? 'pb-[96px] lg:pb-[44px]' : 'pb-[44px]'
+      }`}
+    >
+      {/* Breadcrumb */}
+      <nav
+        aria-label="Breadcrumb"
+        className="print:hidden flex items-center gap-[6px] text-[13px] text-[#6b7280] py-[12px] px-[12px] sm:px-0 overflow-x-auto whitespace-nowrap"
+      >
+        <Link to="/" className="ord-breadcrumb-link">
+          Trang chủ
+        </Link>
+        <HiOutlineChevronRight size={13} className="text-[#9ca3af] shrink-0" />
+        <Link to="/cart" className="ord-breadcrumb-link">
+          Giỏ hàng
+        </Link>
+        <HiOutlineChevronRight size={13} className="text-[#9ca3af] shrink-0" />
+        <span className="text-[#111827] font-medium">Đặt hàng</span>
+      </nav>
 
-            return (
-              <Card key={index} className="rounded-xl! border-none!">
-                <div className="flex gap-12 items-start">
-                  <div className="shrink-0">
-                    <Image
-                      width={70}
-                      height={70}
-                      preview={false}
-                      src={imageUrl}
-                      className=" ! flex! items-center! justify-center!"
-                    />
+      {/* Page Title & 3-Step Flow */}
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-[12px] mb-[14px] px-[12px] sm:px-0">
+        <div className="flex items-baseline gap-[8px]">
+          <h1 className="ord-page-title">Đặt hàng</h1>
+          {cartItems.length > 0 && (
+            <span className="text-[13.5px] text-[#6b7280] tabular-nums">
+              {totalQty} sản phẩm
+            </span>
+          )}
+        </div>
+
+        <ol className="ord-steps m-0 p-0 list-none hidden md:inline-flex">
+          <li>
+            <Link to="/cart" className="ord-step is-done">
+              <span className="ord-step-num">
+                <HiCheck size={12} />
+              </span>
+              <span>Giỏ hàng</span>
+            </Link>
+          </li>
+          <HiOutlineChevronRight size={13} className="text-[#d1d5db]" />
+          <li className="ord-step is-current">
+            <span className="ord-step-num">2</span>
+            <span>Đặt hàng</span>
+          </li>
+          <HiOutlineChevronRight size={13} className="text-[#d1d5db]" />
+          <li className="ord-step">
+            <span className="ord-step-num">3</span>
+            <span>Hoàn tất</span>
+          </li>
+        </ol>
+      </div>
+
+      {cartItems.length === 0 ? (
+        <div className="ord-shell py-[64px] px-[20px] flex flex-col items-center justify-center text-center">
+          <h2 className="m-0! text-[19px]! sm:text-[21px]! font-semibold! text-[#111827]!">
+            Chưa có sản phẩm để đặt hàng
+          </h2>
+          <p className="m-0! mt-[8px]! text-[13.5px]! text-[#6b7280]! max-w-[380px] leading-relaxed">
+            Vui lòng thêm sản phẩm vào giỏ hàng trước khi tiến hành thanh toán.
+          </p>
+          <Link to="/" className="ord-submit-btn mt-[22px] h-[42px]!">
+            <span>Khám phá sản phẩm</span>
+            <HiOutlineArrowRight size={15} className="ord-btn-arrow" />
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="ord-shell">
+            <div className="ord-split">
+              {/* Left Checkout Form Workspace */}
+              <div className="ord-form-pane print:hidden">
+                {/* 1. Thông tin người nhận */}
+                <section className="ord-section">
+                  <div className="ord-section-head">
+                    <h2 className="ord-section-title">
+                      <span className="ord-section-index">1</span>
+                      <span>Thông tin người nhận</span>
+                    </h2>
                   </div>
-                  <div className="flex-1 min-w-0 flex flex-col! md:flex-row! gap-4 md:gap-12 md:items-center!">
-                    <div className="flex-1 min-w-0">
-                      <Typography.Text className="font-bold text-[14px] leading-snug break-words line-clamp-2">
-                        {item.variant.name}
-                      </Typography.Text>
-                      <Flex align="start" className="mt-4" gap={4} vertical>
-                        <Typography.Text
-                          type="secondary"
-                          className="text-[12px]"
-                        >
-                          Số lượng: {item?.quantity}
-                        </Typography.Text>
-                        <Typography.Text
-                          type="secondary"
-                          className="text-[12px]"
-                        >
-                          {`Màu sắc: ${item.color}`}
-                        </Typography.Text>
-                        {item.variant.memory && (
-                          <Typography.Text
-                            type="secondary"
-                            className="text-[12px]"
-                          >
-                            {`Biến thể: ${item.variant.memory.ram}, ${item.variant.memory.storage}`}
-                          </Typography.Text>
-                        )}
-                        {item.warranty && (
-                          <Typography.Text
-                            type="secondary"
-                            className="text-orange-500! text-[12px]"
-                          >
-                            {`Bảo hành: ${item.warranty.name} (+${formatCurrency(
-                              item.warrantyPrice || 0,
-                            )}đ)`}
-                          </Typography.Text>
-                        )}
-                      </Flex>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">
+                    <div>
+                      <label htmlFor="ord-fullname" className="ord-field-label">
+                        Họ và tên <span className="text-[#cb1c22]">*</span>
+                      </label>
+                      <Input
+                        id="ord-fullname"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Nhập họ và tên người nhận"
+                      />
                     </div>
-                    <div className="text-left md:text-right shrink-0 mt-4 md:mt-0">
-                      <div className="text-red-600 font-semibold text-[15px]">
-                        {`${formatCurrency(item.price * item?.quantity)}đ`}
+
+                    <div>
+                      <label htmlFor="ord-phone" className="ord-field-label">
+                        Số điện thoại <span className="text-[#cb1c22]">*</span>
+                      </label>
+                      <Input
+                        id="ord-phone"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Nhập số điện thoại liên hệ"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* 2. Hình thức & địa chỉ nhận hàng */}
+                <section className="ord-section">
+                  <div className="ord-section-head">
+                    <h2 className="ord-section-title">
+                      <span className="ord-section-index">2</span>
+                      <span>Hình thức & địa chỉ nhận hàng</span>
+                    </h2>
+                  </div>
+
+                  {/* Delivery vs Store Pickup Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelectDeliveryMethod('Giao hàng tận nơi')
+                      }
+                      className={`ord-choice-card ${
+                        shippingMethod === 'Giao hàng tận nơi'
+                          ? 'is-selected'
+                          : ''
+                      }`}
+                    >
+                      <span
+                        className={`ord-radio mt-[2px] ${
+                          shippingMethod === 'Giao hàng tận nơi'
+                            ? 'is-checked'
+                            : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-[6px] text-[14px] font-medium text-[#111827]">
+                          <HiOutlineTruck
+                            size={16}
+                            className="text-[#475569] shrink-0"
+                          />
+                          <span>Giao hàng tận nơi</span>
+                        </div>
+                        <div className="text-[12.5px] text-[#64748b] mt-[2px]">
+                          Miễn phí vận chuyển toàn quốc
+                        </div>
                       </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelectDeliveryMethod('Nhận tại cửa hàng')
+                      }
+                      className={`ord-choice-card ${
+                        shippingMethod === 'Nhận tại cửa hàng'
+                          ? 'is-selected'
+                          : ''
+                      }`}
+                    >
+                      <span
+                        className={`ord-radio mt-[2px] ${
+                          shippingMethod === 'Nhận tại cửa hàng'
+                            ? 'is-checked'
+                            : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-[6px] text-[14px] font-medium text-[#111827]">
+                          <HiOutlineBuildingStorefront
+                            size={16}
+                            className="text-[#475569] shrink-0"
+                          />
+                          <span>Nhận tại cửa hàng</span>
+                        </div>
+                        <div className="text-[12.5px] text-[#64748b] mt-[2px]">
+                          Giữ hàng sẵn tại chi nhánh TechShop
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Delivery Address Block */}
+                  {shippingMethod === 'Giao hàng tận nơi' && (
+                    <div className="mt-[16px]">
+                      <div className="flex flex-wrap items-center justify-between gap-[10px] mb-[12px]">
+                        {hasSavedAddresses ? (
+                          <div className="ord-mode-tabs">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAddressModeTouched(true);
+                                setUseNewAddress(false);
+                              }}
+                              className={`ord-mode-tab ${
+                                !useNewAddress ? 'is-active' : ''
+                              }`}
+                            >
+                              Địa chỉ đã lưu ({savedAddresses.length})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAddressModeTouched(true);
+                                setUseNewAddress(true);
+                              }}
+                              className={`ord-mode-tab ${
+                                useNewAddress ? 'is-active' : ''
+                              }`}
+                            >
+                              Nhập địa chỉ mới
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[13px] font-medium text-[#374151]">
+                            Địa chỉ giao hàng
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShippingMethod('Giao hàng tận nơi');
+                            setMapModalOpen(true);
+                          }}
+                          className="ord-map-btn"
+                        >
+                          <HiOutlineMapPin size={14} />
+                          <span>Chọn trên bản đồ</span>
+                        </button>
+                      </div>
+
+                      {!useNewAddress && hasSavedAddresses ? (
+                        <div className="flex flex-col gap-[8px]">
+                          {savedAddresses.map((addr, idx) => {
+                            const fullAddr = `${addr?.addressDetail}, ${addr?.specificAddress}`;
+                            const isSelected = selectedAddress === fullAddr;
+                            return (
+                              <button
+                                key={addr._id || idx}
+                                type="button"
+                                onClick={() => setSelectedAddress(fullAddr)}
+                                className={`ord-choice-card ${
+                                  isSelected ? 'is-selected' : ''
+                                }`}
+                              >
+                                <span
+                                  className={`ord-radio mt-[2px] ${
+                                    isSelected ? 'is-checked' : ''
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[13.5px] font-medium text-[#111827] leading-snug">
+                                    {addr.specificAddress}
+                                  </div>
+                                  <div className="text-[12.5px] text-[#64748b] mt-[2px] flex flex-wrap items-center gap-[6px]">
+                                    <span>{addr.addressDetail}</span>
+                                    {addr.default && (
+                                      <span className="inline-flex items-center px-[6px] py-[1px] rounded-[4px] bg-[#fef2f2] text-[#cb1c22] text-[11px] font-medium">
+                                        Mặc định
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-[12px]">
+                          {selectedCoords && (
+                            <div className="flex items-center justify-between gap-[10px] px-[12px] py-[9px] rounded-[8px] bg-[#f8fafc] border border-[#e2e8f0] text-[12.5px]">
+                              <span className="inline-flex items-center gap-[6px] text-[#334155] min-w-0">
+                                <HiOutlineMapPin
+                                  size={15}
+                                  className="text-[#cb1c22] shrink-0"
+                                />
+                                <span className="truncate">
+                                  Đã ghim tọa độ từ bản đồ — bạn có thể chỉnh lại
+                                  số nhà bên dưới
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCoords(null)}
+                                className="ord-inline-action shrink-0"
+                              >
+                                Bỏ ghim
+                              </button>
+                            </div>
+                          )}
+
+                          {!selectedCoords && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
+                              <div>
+                                <label className="ord-field-label">
+                                  Tỉnh / Thành phố{' '}
+                                  <span className="text-[#cb1c22]">*</span>
+                                </label>
+                                <Select
+                                  showSearch
+                                  optionFilterProp="label"
+                                  className="w-full!"
+                                  suffixIcon={<HiOutlineChevronDown size={15} />}
+                                  value={selectedProvince?.code}
+                                  placeholder="Chọn Tỉnh/Thành phố"
+                                  options={provinces.map((province) => ({
+                                    label: province.name,
+                                    value: province.code,
+                                  }))}
+                                  onChange={(value) => {
+                                    const province = provinces.find(
+                                      (p) => p.code === value,
+                                    );
+                                    setSelectedProvince(province || null);
+                                    setUserTypeAddress((prev) => ({
+                                      ...prev,
+                                      addressDetail: province?.name || '',
+                                    }));
+                                  }}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="ord-field-label">
+                                  Xã / Phường{' '}
+                                  <span className="text-[#cb1c22]">*</span>
+                                </label>
+                                <Select
+                                  showSearch
+                                  optionFilterProp="label"
+                                  disabled={!selectedProvince}
+                                  className="w-full!"
+                                  suffixIcon={<HiOutlineChevronDown size={15} />}
+                                  value={selectedCommune?.code}
+                                  placeholder="Chọn Xã/Phường"
+                                  options={communes.map((commune) => ({
+                                    label: commune.name,
+                                    value: commune.code,
+                                  }))}
+                                  onChange={(value) => {
+                                    const commune = communes.find(
+                                      (c) => c.code === value,
+                                    );
+                                    setSelectedCommune(commune || null);
+                                    setUserTypeAddress((prev) => ({
+                                      ...prev,
+                                      addressDetail: commune
+                                        ? `${commune.name}, ${selectedProvince?.name || ''}`
+                                        : selectedProvince?.name || '',
+                                    }));
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="ord-field-label">
+                              Địa chỉ chi tiết (Số nhà, tên đường){' '}
+                              <span className="text-[#cb1c22]">*</span>
+                            </label>
+                            <Input.TextArea
+                              rows={2}
+                              placeholder="VD: 123 Nguyễn Trãi, tòa nhà A..."
+                              value={userTypeAddress.specificAddress}
+                              onChange={(event) => {
+                                setUserTypeAddress((prev) => ({
+                                  ...prev,
+                                  specificAddress: event.target.value,
+                                }));
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Branch Pickup Selector */}
+                  {shippingMethod === 'Nhận tại cửa hàng' && (
+                    <div className="mt-[16px]">
+                      <div className="text-[13px] font-medium text-[#374151] mb-[8px]">
+                        Chọn chi nhánh nhận hàng ({branches.length})
+                      </div>
+                      <div className="ord-branch-scroll">
+                        {branches.map((branch) => {
+                          const isSelected = selectedBranch === branch._id;
+                          return (
+                            <button
+                              key={branch._id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedBranch(branch._id);
+                                setSelectedAddress(
+                                  `${branch.name} - ${branch.address}`,
+                                );
+                              }}
+                              className={`ord-choice-card ${
+                                isSelected ? 'is-selected' : ''
+                              }`}
+                            >
+                              <span
+                                className={`ord-radio mt-[2px] ${
+                                  isSelected ? 'is-checked' : ''
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[13.5px] font-medium text-[#111827] leading-snug">
+                                  {branch.name}
+                                </div>
+                                <div className="text-[12.5px] text-[#64748b] mt-[2px]">
+                                  {branch.address}
+                                  {branch.phone ? ` · ${branch.phone}` : ''}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* 3. Phương thức thanh toán */}
+                <section className="ord-section">
+                  <div className="ord-section-head">
+                    <h2 className="ord-section-title">
+                      <span className="ord-section-index">3</span>
+                      <span>Phương thức thanh toán</span>
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('cash')}
+                      className={`ord-choice-card ${
+                        paymentMethod === 'cash' ? 'is-selected' : ''
+                      }`}
+                    >
+                      <span
+                        className={`ord-radio mt-[2px] ${
+                          paymentMethod === 'cash' ? 'is-checked' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-[8px]">
+                          <span className="text-[14px] font-medium text-[#111827]">
+                            Thanh toán khi nhận hàng
+                          </span>
+                          <HiOutlineBanknotes
+                            size={18}
+                            className="text-[#16a34a] shrink-0"
+                          />
+                        </div>
+                        <div className="text-[12.5px] text-[#64748b] mt-[3px]">
+                          Tiền mặt trực tiếp khi giao nhận (COD)
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('vnpay')}
+                      className={`ord-choice-card ${
+                        paymentMethod === 'vnpay' ? 'is-selected' : ''
+                      }`}
+                    >
+                      <span
+                        className={`ord-radio mt-[2px] ${
+                          paymentMethod === 'vnpay' ? 'is-checked' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-[8px]">
+                          <span className="text-[14px] font-medium text-[#111827]">
+                            Thanh toán qua VNPay
+                          </span>
+                          <img
+                            src="/Logo-VNPAY-QR-1.webp"
+                            alt="VNPay QR"
+                            className="h-[26px] w-auto object-contain shrink-0 block"
+                          />
+                        </div>
+                        <div className="text-[12.5px] text-[#64748b] mt-[3px]">
+                          VNPay-QR, thẻ ATM nội địa, Visa / Master
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                </section>
+
+                {/* Bottom Footer Strip */}
+                <div className="ord-form-footer">
+                  <Link to="/cart" className="ord-back-link">
+                    <HiOutlineArrowLeft size={15} />
+                    <span>Quay lại giỏ hàng</span>
+                  </Link>
+                  <span className="text-[12.5px] text-[#64748b]">
+                    Kiểm tra nguyên seal trước khi thanh toán
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Two-Tone Sticky Invoice Rail */}
+              <aside className="ord-summary-pane">
+                <div className="ord-summary-sticky">
+                  <div className="px-[18px] sm:px-[22px] h-[52px] border-b border-[#e5e7eb] flex items-center justify-between gap-[8px]">
+                    <h2 className="m-0! text-[15px]! font-semibold! text-[#111827]!">
+                      Đơn hàng của bạn
+                    </h2>
+                    <span className="ord-summary-badge">
+                      {totalQty} sản phẩm
+                    </span>
+                  </div>
+
+                  <div className="p-[18px] sm:p-[22px] flex flex-col gap-[16px]">
+                    {/* Ordered Products Preview */}
+                    <div className="flex flex-col gap-[12px]">
+                      {cartItems.map((item, index) => {
+                        const colorObj = item.variant?.color?.find(
+                          (c) => c.colorName === item.color,
+                        );
+                        const thumbUrl =
+                          colorObj?.images?.[0] ||
+                          item.variant?.color?.[0]?.images?.[0] ||
+                          item.product?.images?.[0] ||
+                          '';
+                        const title = getDisplayTitle(item);
+                        const memoryLabel = getMemoryLabel(item.variant);
+                        const lineOrig =
+                          getUnitOriginalPrice(item) * (item.quantity || 0);
+                        const lineFinal =
+                          getUnitEffectivePrice(item) * (item.quantity || 0);
+                        const hasLineDiscount = lineOrig > lineFinal;
+
+                        return (
+                          <div
+                            key={`${item.product._id}-${item.variant._id}-${index}`}
+                            className="flex items-start gap-[11px]"
+                          >
+                            <div className="ord-item-thumb">
+                              {thumbUrl ? (
+                                <img src={thumbUrl} alt={title} />
+                              ) : (
+                                <span className="text-[10px] text-[#9ca3af]">
+                                  No img
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[13.5px] font-semibold text-[#111827] leading-snug line-clamp-2">
+                                {title}
+                              </div>
+                              <div className="mt-[3px] text-[12px] text-[#64748b] leading-snug">
+                                {[memoryLabel, item.color]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                                {(memoryLabel || item.color) && ' · '}
+                                <span className="whitespace-nowrap">
+                                  SL:&nbsp;{item.quantity}
+                                </span>
+                              </div>
+                              {item.warranty && (
+                                <div className="mt-[2px] text-[11.5px] text-[#b45309]">
+                                  {item.warranty.name} (+
+                                  {formatCurrency(item.warrantyPrice || 0)}đ)
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <div className="text-[13.5px] font-semibold text-[#111827] tabular-nums whitespace-nowrap">
+                                {formatCurrency(lineFinal)}đ
+                              </div>
+                              {hasLineDiscount && (
+                                <div className="text-[11.5px] text-[#9ca3af] line-through tabular-nums whitespace-nowrap">
+                                  {formatCurrency(lineOrig)}đ
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Confirmation Summary (Recipient, Method, Address, Payment) */}
+                    <div className="ord-invoice-dashed pt-[14px] flex flex-col gap-[8px]">
+                      <div className="ord-meta-row">
+                        <span className="ord-meta-label">Người nhận</span>
+                        <span className="ord-meta-value">
+                          {[trimmedName || user?.name, trimmedPhone]
+                            .filter(Boolean)
+                            .join(' · ') || 'Chưa nhập'}
+                        </span>
+                      </div>
+
+                      <div className="ord-meta-row">
+                        <span className="ord-meta-label">Nhận hàng</span>
+                        <span className="ord-meta-value">{shippingMethod}</span>
+                      </div>
+
+                      <div className="ord-meta-row">
+                        <span className="ord-meta-label">Địa chỉ</span>
+                        <span
+                          className={`ord-meta-value line-clamp-2 ${
+                            finalAddress ? '' : 'text-[#d97706]!'
+                          }`}
+                        >
+                          {finalAddress ||
+                            (shippingMethod === 'Nhận tại cửa hàng'
+                              ? 'Chưa chọn cửa hàng'
+                              : 'Chưa hoàn tất địa chỉ')}
+                        </span>
+                      </div>
+
+                      <div className="ord-meta-row">
+                        <span className="ord-meta-label">Thanh toán</span>
+                        <span className="ord-meta-value">
+                          {PAYMENT_LABELS[paymentMethod] || paymentMethod}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Pricing Breakdown */}
+                    <div className="ord-invoice-dashed pt-[14px] flex flex-col gap-[9px]">
+                      <div className="flex items-center justify-between gap-[12px] text-[13.5px]">
+                        <span className="text-[#64748b]">Tạm tính</span>
+                        <span className="font-medium text-[#111827] tabular-nums">
+                          {formatCurrency(originalSubtotal)}đ
+                        </span>
+                      </div>
+
+                      {totalDiscount > 0 && (
+                        <div className="flex items-center justify-between gap-[12px] text-[13.5px]">
+                          <span className="text-[#64748b]">
+                            Giảm giá trực tiếp
+                          </span>
+                          <span className="font-medium text-[#059669] tabular-nums">
+                            -{formatCurrency(totalDiscount)}đ
+                          </span>
+                        </div>
+                      )}
+
+                      {totalWarranty > 0 && (
+                        <div className="flex items-center justify-between gap-[12px] text-[13.5px]">
+                          <span className="text-[#64748b]">
+                            Bảo hành mở rộng
+                          </span>
+                          <span className="font-medium text-[#111827] tabular-nums">
+                            +{formatCurrency(totalWarranty)}đ
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-[12px] text-[13.5px]">
+                        <span className="text-[#64748b]">Phí vận chuyển</span>
+                        <span className="font-medium text-[#059669]">
+                          Miễn phí
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Grand Total */}
+                    <div className="ord-invoice-dashed pt-[14px]">
+                      <div className="flex items-start justify-between gap-[12px]">
+                        <div>
+                          <div className="text-[14.5px] font-semibold text-[#111827] leading-snug">
+                            Tổng thanh toán
+                          </div>
+                          <div className="text-[12px] text-[#64748b] mt-[2px]">
+                            Đã bao gồm thuế VAT
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <div className="text-[23px] font-bold text-[#111827] tracking-[-0.02em] tabular-nums leading-tight">
+                            {formatCurrency(grandTotal)}đ
+                          </div>
+                          {totalDiscount > 0 && (
+                            <div className="text-[12px] font-medium text-[#059669] tabular-nums mt-[2px]">
+                              Tiết kiệm {formatCurrency(totalDiscount)}đ
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Desktop Submit CTA */}
+                    <div className="hidden lg:block print:hidden">
+                      <button
+                        type="button"
+                        disabled={!canOrder}
+                        onClick={handleOrder}
+                        className="ord-submit-btn w-full"
+                      >
+                        <span>
+                          {submitting
+                            ? 'Đang xử lý...'
+                            : paymentMethod === 'vnpay'
+                              ? 'Thanh toán qua VNPay'
+                              : 'Hoàn tất đặt hàng'}
+                        </span>
+                        {!submitting && canOrder && (
+                          <HiOutlineArrowRight
+                            size={16}
+                            className="ord-btn-arrow"
+                          />
+                        )}
+                      </button>
+
+                      {missingHint && (
+                        <p className="m-0! mt-[8px]! text-center text-[12px] text-[#64748b]">
+                          {missingHint}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Security Footnote */}
+                    <div className="pt-[12px] border-t border-[#e5e7eb] flex items-center gap-[6px] text-[12px] text-[#64748b]">
+                      <HiOutlineShieldCheck
+                        size={15}
+                        className="text-[#475569] shrink-0"
+                      />
+                      <span>
+                        Đơn hàng được bảo mật · Hàng chính hãng 100%
+                      </span>
                     </div>
                   </div>
                 </div>
-              </Card>
-            );
-          })}
-        </Card>
-
-        {/* Card 2: Thông tin người nhận */}
-        <Card className="w-full! rounded-none! lg:rounded-md! border-none!">
-          <Typography.Title level={5} className="m-0! mb-8!">
-            Thông tin người nhận hàng
-          </Typography.Title>
-          <Flex
-            gap={4}
-            vertical
-            align="start"
-            justify="center"
-            className="w-full!"
-          >
-            <Typography.Text strong>Họ và tên</Typography.Text>
-            <Input
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full! flex-1 py-8!"
-            />
-          </Flex>
-          <Flex
-            gap={4}
-            vertical
-            align="start"
-            justify="center"
-            className="w-full!"
-          >
-            <Typography.Text strong className="mt-8!">
-              Số điện thoại
-            </Typography.Text>
-            <Input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full! flex-1 py-8!"
-            />
-          </Flex>
-          <Flex vertical>
-            <Flex
-              align="center"
-              justify="space-between"
-              gap={8}
-              className="w-full! mt-20!"
-            >
-              <Typography.Text strong>Địa chỉ</Typography.Text>
-              <Button
-                type="link"
-                onClick={() => {
-                  setShippingMethod('Giao hàng tận nơi');
-                  setMapModalOpen(true);
-                }}
-              >
-                Chọn trên bản đồ
-              </Button>
-              <Switch
-                checked={canChooseAddress}
-                onChange={(checked) => {
-                  setCanChooseAddress(checked);
-                  if (checked) {
-                    setShippingMethod('Giao hàng tận nơi');
-                  }
-                }}
-                size="default"
-              />
-            </Flex>
-            <Flex gap={4} vertical justify="center" className="w-full! mt-4!">
-              <Flex gap={8} className="flex-col! md:flex-row!">
-                <Flex vertical className="w-full! md:flex-1!">
-                  <Typography.Text strong className="mb-4">
-                    Tỉnh/Thành phố
-                  </Typography.Text>
-                  <Select
-                    disabled={!canChooseAddress}
-                    className="w-full!"
-                    value={selectedProvince?.code}
-                    placeholder="Chọn Tỉnh/Thành phố"
-                    options={provinces.map((province) => ({
-                      label: province.name,
-                      value: province.code,
-                    }))}
-                    onChange={(value) => {
-                      const province = provinces.find((p) => p.code === value);
-                      setSelectedProvince(province);
-                      setUserTypeAddress({
-                        ...userTypeAddress,
-                        addressDetail: province.name,
-                      });
-                    }}
-                  />
-                </Flex>
-                <Flex vertical className="w-full! md:flex-1!">
-                  <Typography.Text strong className="mb-4">
-                    Xã/Phường
-                  </Typography.Text>
-                  <Select
-                    disabled={!canChooseAddress || !selectedProvince}
-                    className="w-full!"
-                    value={selectedCommune?.code}
-                    placeholder="Chọn Xã/Phường"
-                    options={communes.map((commune) => ({
-                      label: commune.name,
-                      value: commune.code,
-                    }))}
-                    onChange={(value) => {
-                      const commune = communes.find((c) => c.code === value);
-                      setSelectedCommune(commune);
-                      setUserTypeAddress({
-                        ...userTypeAddress,
-                        addressDetail: `${commune.name}, ${selectedProvince.name}`,
-                      });
-                    }}
-                  />
-                </Flex>
-              </Flex>
-              <Flex vertical className="mt-8! w-full!">
-                <Typography.Text strong className="mb-4">
-                  Địa chỉ chi tiết (Số nhà, tên đường)
-                </Typography.Text>
-                <Input.TextArea
-                  disabled={!canChooseAddress}
-                  placeholder="Nhập địa chỉ chi tiết"
-                  value={userTypeAddress.specificAddress}
-                  onChange={(event) => {
-                    setUserTypeAddress({
-                      ...userTypeAddress,
-                      specificAddress: event.target.value,
-                    });
-                  }}
-                  className="min-h-70!"
-                ></Input.TextArea>
-              </Flex>
-            </Flex>
-          </Flex>
-        </Card>
-
-        {/* Card 3: Hình thức nhận hàng & Thanh toán */}
-        <Card className="w-full! rounded-none! lg:rounded-md! border-none!">
-          <Typography.Title level={5} className="m-0! mb-8!">
-            Thông tin nhận hàng
-          </Typography.Title>
-          <Flex
-            gap={4}
-            vertical
-            align="start"
-            justify="center"
-            className="w-full!"
-          >
-            <Typography.Text strong>Hình thức nhận hàng</Typography.Text>
-            {/* [SỬA] Logic onChange của Radio Group */}
-            <Radio.Group
-              name="radiogroup"
-              onChange={(event) => {
-                const method = event.target.value;
-                setShippingMethod(method);
-                if (method === 'Nhận tại cửa hàng') {
-                  setCanChooseAddress(false);
-                  setSelectedCoords(null); // Xóa tọa độ nếu có
-                  // Tự động chọn chi nhánh đầu tiên
-                  if (branches.length > 0) {
-                    const firstBranch = branches[0];
-                    setSelectedBranch(firstBranch._id); // [SỬA] Lưu ID
-                    setSelectedAddress(
-                      `${firstBranch.name} - ${firstBranch.address}`, // [SỬA] Lưu chuỗi text
-                    );
-                  }
-                } else {
-                  // Giao hàng tận nơi
-                  setSelectedBranch(null); // [SỬA] Xóa ID chi nhánh
-                  // Tự động chọn địa chỉ mặc định
-                  const defaultAddress = userInfo?.addresses?.find(
-                    (a) => a.default,
-                  );
-                  if (defaultAddress) {
-                    setSelectedAddress(
-                      `${defaultAddress.addressDetail}, ${defaultAddress.specificAddress}`,
-                    );
-                  } else {
-                    setSelectedAddress(null);
-                  }
-                }
-              }}
-              value={shippingMethod}
-              options={[
-                { value: 'Giao hàng tận nơi', label: 'Giao hàng tận nơi' },
-                { value: 'Nhận tại cửa hàng', label: 'Nhận tại cửa hàng' },
-              ]}
-            />
-          </Flex>
-
-          {/* Select Địa chỉ có sẵn (Không đổi) */}
-          {shippingMethod === 'Giao hàng tận nơi' && (
-            <Flex
-              gap={4}
-              vertical
-              align="start"
-              justify="center"
-              className="w-full! mt-8!"
-            >
-              <Typography.Text strong>Địa chỉ</Typography.Text>
-              <Select
-                disabled={canChooseAddress}
-                showSearch
-                className="w-full! flex-1!"
-                placeholder="Chọn địa chỉ đã lưu"
-                value={selectedAddress}
-                onChange={(value) => setSelectedAddress(value)}
-                optionFilterProp="label"
-                options={userInfo?.addresses?.map((address) => {
-                  const fullAddress = `${address?.addressDetail}, ${address?.specificAddress}`;
-                  return {
-                    value: fullAddress,
-                    label: fullAddress,
-                  };
-                })}
-              />
-            </Flex>
-          )}
-
-          {/* [SỬA] Select Nhận tại cửa hàng (lưu ID) */}
-          {shippingMethod === 'Nhận tại cửa hàng' && (
-            <Flex
-              gap={4}
-              vertical
-              align="start"
-              justify="center"
-              className="w-full! mt-8!"
-            >
-              <Typography.Text strong>Chọn cửa hàng</Typography.Text>
-              <Select
-                showSearch
-                className="w-full! flex-1!"
-                placeholder="Chọn cửa hàng"
-                optionFilterProp="label"
-                value={selectedBranch} // [SỬA] Value là ID
-                onChange={(value) => {
-                  // value bây giờ là ID
-                  const branch = branches.find((b) => b._id === value);
-                  if (branch) {
-                    setSelectedBranch(branch._id); // Lưu ID
-                    setSelectedAddress(`${branch.name} - ${branch.address}`); // Lưu chuỗi text
-                  }
-                }}
-                // [SỬA] Gán value là branch._id
-                options={branches.map((branch) => {
-                  return {
-                    value: branch._id,
-                    label: `${branch.name} - ${branch.address}`,
-                  };
-                })}
-              />
-            </Flex>
-          )}
-
-          {/* Phương thức thanh toán (Không đổi) */}
-          <Flex
-            gap={4}
-            vertical
-            align="start"
-            justify="center"
-            className="w-full!"
-          >
-            <Typography.Text strong className="mt-8!">
-              Phương thức thanh toán
-            </Typography.Text>
-            <Radio.Group
-              name="radiogroup"
-              onChange={(event) => setPaymentMethod(event.target.value)}
-              value={paymentMethod}
-              options={[
-                { value: 'cash', label: 'Thanh toán khi nhận hàng' },
-                { value: 'vnpay', label: 'Thanh toán qua VNPay' },
-              ]}
-            />
-          </Flex>
-        </Card>
-      </Flex>
-
-      {/* Cột phải: Thông tin đơn hàng (Không đổi) */}
-      <Flex vertical className="w-full! lg:flex-1! items-start">
-        <Card className="print:p-0! w-full! border-none! rounded-none! lg:rounded-md!">
-          <Typography.Title level={5} className="m-0! mb-16!">
-            Thông tin đơn hàng
-          </Typography.Title>
-          <div className="flex flex-col gap-10">
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm!">Họ và tên</Typography.Text>
-              <Typography.Text className="text-sm!">
-                {fullName || user.name}
-              </Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm!">
-                Số điện thoại
-              </Typography.Text>
-              <Typography.Text className="text-sm!">
-                {phone || userInfo?.phone || 'Chưa có'}
-              </Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm!">
-                Hình thức nhận hàng
-              </Typography.Text>
-              <Typography.Text className="text-sm!">
-                <Tag color="magenta">{shippingMethod}</Tag>
-              </Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm! w-[20%]!">
-                Địa chỉ
-              </Typography.Text>
-              <Typography.Text className="text-sm! text-right! flex-1!">
-                {order?.recipient?.address ||
-                  (shippingMethod === 'Nhận tại cửa hàng'
-                    ? 'Chưa chọn cửa hàng'
-                    : 'Chưa nhập đầy đủ địa chỉ')}
-              </Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm!">
-                Phương thức thanh toán
-              </Typography.Text>
-              <Typography.Text className="text-sm!">
-                <Tag color="volcano">{paymentMethod}</Tag>
-              </Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm!">
-                Giá tạm tính
-              </Typography.Text>
-              <Typography.Text className="text-sm! text-primary! font-medium!">{`${formatCurrency(
-                total,
-              )}đ`}</Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex justify="space-between">
-              <Typography.Text className="text-sm!">
-                Phí vận chuyển
-              </Typography.Text>
-              <Typography.Text className="text-sm!">
-                <Tag color="green">Miễn phí</Tag>
-              </Typography.Text>
-            </Flex>
-            <Divider className="my-0!" />
-            <Flex className="w-full!" justify="end" align="center" gap={8}>
-              <Button
-                disabled={!canOrder}
-                onClick={handleOrder}
-                type="primary"
-                className="print:hidden! h-40! rounded-full! font-medium!"
-              >
-                Đặt hàng
-              </Button>
-            </Flex>
+              </aside>
+            </div>
           </div>
-        </Card>
-      </Flex>
+
+          {/* Mobile Sticky Order Bar */}
+          <div className="ord-mobile-bar print:hidden">
+            <div className="min-w-0">
+              <div className="text-[12px] text-[#64748b] leading-tight">
+                Tổng thanh toán ({totalQty} sản phẩm)
+              </div>
+              <div className="text-[18px] font-bold text-[#111827] tabular-nums leading-snug mt-[2px]">
+                {formatCurrency(grandTotal)}đ
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={!canOrder}
+              onClick={handleOrder}
+              className="ord-submit-btn h-[42px]! px-[20px]! text-[14px]! shrink-0"
+            >
+              <span>
+                {submitting
+                  ? 'Đang xử lý...'
+                  : paymentMethod === 'vnpay'
+                    ? 'Thanh toán'
+                    : 'Đặt hàng'}
+              </span>
+              {!submitting && canOrder && (
+                <HiOutlineArrowRight size={15} className="ord-btn-arrow" />
+              )}
+            </button>
+          </div>
+        </>
+      )}
 
       {isMapModalOpen && (
         <MapPickerModal
@@ -738,7 +1189,7 @@ function Order() {
           onLocationSelect={handleLocationSelect}
         />
       )}
-    </Flex>
+    </div>
   );
 }
 
