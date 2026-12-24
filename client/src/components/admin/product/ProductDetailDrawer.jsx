@@ -87,7 +87,7 @@ function ProductDetailDrawer({
       width={680}
       title={
         product ? (
-          <div className="flex items-center gap-12 min-w-0 pr-16">
+          <div className="flex items-center gap-10 sm:gap-12 min-w-0 pr-24">
             <div className="adm-prod-drawer-thumb">
               {coverThumb ? (
                 <img src={coverThumb} alt={product.name} />
@@ -96,8 +96,8 @@ function ProductDetailDrawer({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-8 flex-wrap">
-                <span className="text-[15.5px] font-semibold text-[#111827] truncate">
+              <div className="flex items-center gap-6 sm:gap-8 flex-wrap">
+                <span className="text-[14.5px] sm:text-[15.5px] font-semibold text-[#111827] truncate max-w-full">
                   {product.name}
                 </span>
                 <span
@@ -112,7 +112,7 @@ function ProductDetailDrawer({
                   <span className="adm-pill rose">-{discount}%</span>
                 )}
               </div>
-              <div className="text-[12.5px] text-[#64748b] font-normal mt-2 flex items-center gap-6 flex-wrap">
+              <div className="text-[12px] sm:text-[12.5px] text-[#64748b] font-normal mt-2 flex items-center gap-6 flex-wrap">
                 <span>{product.category?.name || 'Chưa phân loại'}</span>
                 {product.brand?.name && (
                   <>
@@ -122,8 +122,8 @@ function ProductDetailDrawer({
                 )}
                 {product.updatedAt && (
                   <>
-                    <span className="text-[#cbd5e1]">·</span>
-                    <span className="tabular-nums">
+                    <span className="text-[#cbd5e1] hidden sm:inline">·</span>
+                    <span className="tabular-nums hidden sm:inline">
                       Cập nhật {dayjs(product.updatedAt).format('DD/MM/YYYY')}
                     </span>
                   </>
@@ -137,7 +137,7 @@ function ProductDetailDrawer({
       }
       footer={
         product ? (
-          <div className="flex items-center justify-between gap-10 flex-wrap">
+          <div className="adm-pd-footer">
             <Link
               to={`/product/${product._id}`}
               target="_blank"
@@ -148,7 +148,7 @@ function ProductDetailDrawer({
               <HiOutlineArrowTopRightOnSquare size={14} />
             </Link>
 
-            <div className="flex items-center gap-8">
+            <div className="flex items-center gap-8 ml-auto">
               <Button
                 className="adm-btn-default"
                 style={{ height: 36 }}
@@ -284,7 +284,7 @@ function ProductDetailDrawer({
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-12">
+                            <div className="adm-pd-var-top">
                               <div className="min-w-0">
                                 <div className="text-[14px] font-semibold text-[#111827] leading-snug">
                                   {variant.name || `Phiên bản ${index + 1}`}
@@ -296,19 +296,19 @@ function ProductDetailDrawer({
                                 )}
                               </div>
 
-                              <div className="text-right shrink-0 tabular-nums">
-                                <div className="text-[14.5px] font-semibold text-[#cb1c22]">
+                              <div className="adm-pd-var-prices tabular-nums">
+                                <span className="text-[14.5px] font-semibold text-[#cb1c22]">
                                   {formatCurrency(finalPrice)}₫
-                                </div>
+                                </span>
                                 {discount > 0 && (
-                                  <div className="text-[12px] text-[#94a3b8] line-through mt-1">
+                                  <span className="text-[12px] text-[#94a3b8] line-through">
                                     {formatCurrency(basePrice)}₫
-                                  </div>
+                                  </span>
                                 )}
                                 {hasCost && Number(variant.cost) > 0 && (
-                                  <div className="text-[11.5px] text-[#64748b] mt-2">
+                                  <span className="text-[11.5px] text-[#64748b] w-full sm:w-auto">
                                     Giá vốn: {formatCurrency(variant.cost)}₫
-                                  </div>
+                                  </span>
                                 )}
                               </div>
                             </div>
@@ -361,7 +361,7 @@ function ProductDetailDrawer({
             {currentTab === 'specs' && (
               <div className="flex flex-col gap-16">
                 {specSections.length > 1 && (
-                  <div className="flex items-center gap-6 flex-wrap">
+                  <div className="adm-pd-pill-bar">
                     <button
                       type="button"
                       onClick={() => setSelectedSpecGroup('ALL')}

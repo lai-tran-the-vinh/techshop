@@ -178,26 +178,33 @@ export const ExpandedRowRender = ({ record, onOpenDetail }) => {
                 </div>
 
                 {hasCostColumn && (
-                  <div className="text-right text-[13px] text-[#64748b] tabular-nums whitespace-nowrap">
-                    {Number(variant.cost) > 0
-                      ? `${formatCurrency(variant.cost)}₫`
-                      : '—'}
+                  <div className="adm-var-price-cell text-[13px] text-[#64748b] tabular-nums whitespace-nowrap">
+                    <span className="adm-var-mobile-label">Giá vốn:</span>
+                    <span>
+                      {Number(variant.cost) > 0
+                        ? `${formatCurrency(variant.cost)}₫`
+                        : '—'}
+                    </span>
                   </div>
                 )}
 
                 <div
-                  className={`text-right text-[13.5px] tabular-nums whitespace-nowrap ${
+                  className={`adm-var-price-cell text-[13.5px] tabular-nums whitespace-nowrap ${
                     discount > 0
-                      ? 'text-[#64748b] line-through'
+                      ? 'text-[#64748b]'
                       : 'font-semibold text-[#111827]'
                   }`}
                 >
-                  {formatCurrency(basePrice)}₫
+                  <span className="adm-var-mobile-label">Giá niêm yết:</span>
+                  <span className={discount > 0 ? 'line-through' : ''}>
+                    {formatCurrency(basePrice)}₫
+                  </span>
                 </div>
 
                 {discount > 0 && (
-                  <div className="text-right text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
-                    {formatCurrency(finalPrice)}₫
+                  <div className="adm-var-price-cell text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
+                    <span className="adm-var-mobile-label">Sau giảm:</span>
+                    <span>{formatCurrency(finalPrice)}₫</span>
                   </div>
                 )}
               </div>
