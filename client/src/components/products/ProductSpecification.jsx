@@ -1,12 +1,6 @@
 import React from 'react';
 import { IoChevronForward, IoListOutline } from 'react-icons/io5';
-
-const GROUP_NAME_MAPPING = {
-  specifications: 'Thông số kỹ thuật',
-  connectivity: 'Kết nối',
-  'camera.front': 'Camera trước',
-  'camera.rear': 'Camera sau',
-};
+import { extractProductSpecSections } from '@/utils/productSpecs';
 
 const COMPACT_ROW_LIMIT = 10;
 
@@ -31,82 +25,7 @@ const SpecRowsTable = ({ rows }) => (
 );
 
 const ProductSpecification = ({ product, compact = false, onOpenDetail }) => {
-  const attributes = product?.attributes || {};
-  const categoryConfig = product?.category || {};
-
-  const getAttributeValue = (key) => {
-    const value = attributes[key];
-    if (value !== undefined && value !== null && value !== '') {
-      return value;
-    }
-    return null;
-  };
-
-  const fieldGroups = {};
-  const extraFieldsConfig = categoryConfig?.configFields?.extraFields;
-  if (Array.isArray(extraFieldsConfig)) {
-    extraFieldsConfig.forEach((field) => {
-      const groupName = GROUP_NAME_MAPPING[field.group] || field.group;
-      if (!fieldGroups[groupName]) {
-        fieldGroups[groupName] = [];
-      }
-      fieldGroups[groupName].push({
-        key: field.name,
-        label: field.label,
-        transform:
-          field.type === 'checkbox'
-            ? (val) => (val ? 'Có' : 'Không')
-            : undefined,
-      });
-    });
-  }
-
-  const sections = [];
-  const usedKeys = new Set();
-
-  Object.entries(fieldGroups).forEach(([groupName, fields]) => {
-    const rows = [];
-    fields.forEach((field) => {
-      usedKeys.add(field.key);
-      const value = getAttributeValue(field.key);
-      if (value !== null && value !== undefined) {
-        const displayValue = field.transform ? field.transform(value) : value;
-        rows.push({
-          label: field.label,
-          value: displayValue || 'Đang cập nhật',
-        });
-      }
-    });
-    if (rows.length > 0) {
-      sections.push({ title: groupName, rows });
-    }
-  });
-
-  const extraRows = [];
-  Object.entries(attributes).forEach(([key, value]) => {
-    if (
-      !usedKeys.has(key) &&
-      value !== null &&
-      value !== undefined &&
-      value !== ''
-    ) {
-      const label = key
-        .replace(/([A-Z])/g, ' $1')
-        .replace(/^./, (str) => str.toUpperCase());
-      let displayValue = value;
-      if (Array.isArray(value)) {
-        displayValue = value.join(', ');
-      } else if (typeof value === 'boolean') {
-        displayValue = value ? 'Có' : 'Không';
-      }
-      extraRows.push({ label, value: displayValue });
-    }
-  });
-
-  if (extraRows.length > 0) {
-    sections.push({ title: 'Thông tin khác', rows: extraRows });
-  }
-
+  const sections = extractProductSpecSections(product);
   const allRows = sections.flatMap((s) => s.rows);
 
   if (allRows.length === 0) {

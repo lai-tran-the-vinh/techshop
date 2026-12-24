@@ -1,255 +1,242 @@
-import { Descriptions } from 'antd';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatCurrency } from '@/helpers';
-import { HiOutlinePhoto } from 'react-icons/hi2';
+import { HiOutlineArrowTopRightOnSquare, HiOutlinePhoto } from 'react-icons/hi2';
+import { extractProductSpecSections } from '@/utils/productSpecs';
+
 export const ExpandedRowRender = ({ record }) => {
-  const groupNameMapping = {
-    specifications: 'Thông số kỹ thuật',
-    connectivity: 'Kết nối',
-    'camera.front': 'Camera trước',
-    'camera.rear': 'Camera sau',
-  };
+  const [activeSpecTab, setActiveSpecTab] = useState('ALL');
 
-  const getAttributeValue = (key) => {
-    const value = record.attributes?.[key];
+  const variants = Array.isArray(record?.variants) ? record.variants : [];
+  const discount = Number(record?.discount) || 0;
+  const hasCostColumn = variants.some((v) => Number(v?.cost) > 0);
 
-    if (value !== undefined && value !== null && value !== '') {
-      return value;
-    }
-    return null;
-  };
+  const specSections = useMemo(
+    () => extractProductSpecSections(record),
+    [record],
+  );
 
-  const createFieldGroups = () => {
-    const fieldGroups = {};
+  const totalSpecCount = useMemo(
+    () => specSections.reduce((sum, s) => sum + s.rows.length, 0),
+    [specSections],
+  );
 
-    if (
-      !record.category?.configFields?.extraFields ||
-      !Array.isArray(record.category?.configFields.extraFields)
-    ) {
-      return fieldGroups;
-    }
-
-    record.category.configFields.extraFields.forEach((field) => {
-      const groupKey = field.group;
-      const groupName = groupNameMapping[groupKey] || groupKey;
-
-      if (!fieldGroups[groupName]) {
-        fieldGroups[groupName] = {
-          fields: [],
-        };
-      }
-
-      const fieldConfig = {
-        key: field.name,
-        label: field.label,
-        type: field.type,
-      };
-
-      fieldGroups[groupName].fields.push(fieldConfig);
-    });
-
-    return fieldGroups;
-  };
-
-  // Hàm render giá trị dựa trên type
-  const renderFieldValue = (field, value) => {
-    switch (field.type) {
-      case 'checkbox':
-        return value ? 'Có' : 'Không';
-
-      case 'text':
-      default:
-        if (Array.isArray(value)) {
-          return value.join(', ');
-        }
-        return value || 'Đang cập nhật';
-    }
-  };
-
-  // Hàm render một nhóm fields
-  const renderFieldGroup = (groupName, groupConfig) => {
-    const groupData = [];
-
-    groupConfig.fields.forEach((field) => {
-      const value = getAttributeValue(field.key);
-
-      if (value !== null && value !== undefined) {
-        const displayValue = renderFieldValue(field, value);
-
-        groupData.push({
-          label: field.label,
-          value: displayValue,
-          key: field.key,
-        });
-      }
-    });
-
-    // Chỉ render nhóm nếu có dữ liệu
-    if (groupData.length === 0) {
-      return null;
-    }
-
-    return (
-      <Descriptions
-        key={groupName}
-        title={groupName}
-        size="small"
-        bordered
-        column={1}
-        style={{ marginBottom: 10 }}
-      >
-        {groupData.map((item) => (
-          <Descriptions.Item key={item.key} label={item.label}>
-            {item.value}
-          </Descriptions.Item>
-        ))}
-      </Descriptions>
-    );
-  };
-
-  // Hàm render các field chưa được sử dụng
-  const renderExtraFields = () => {
-    const fieldGroups = createFieldGroups();
-    const usedKeys = new Set();
-
-    // Collect all keys đã sử dụng
-    Object.values(fieldGroups).forEach((group) => {
-      group.fields.forEach((field) => {
-        usedKeys.add(field.key);
-      });
-    });
-
-    const extraFields = [];
-
-    // Duyệt qua tất cả attributes để tìm các trường chưa sử dụng
-    if (record.attributes) {
-      Object.entries(record.attributes).forEach(([key, value]) => {
-        if (
-          !usedKeys.has(key) &&
-          value !== null &&
-          value !== undefined &&
-          value !== ''
-        ) {
-          // Tạo label từ key
-          const label = key
-            .replace(/([A-Z])/g, ' $1')
-            .replace(/^./, (str) => str.toUpperCase());
-
-          let displayValue = value;
-          if (Array.isArray(value)) {
-            displayValue = value.join(', ');
-          } else if (typeof value === 'boolean') {
-            displayValue = value ? 'Có' : 'Không';
-          }
-
-          extraFields.push({
-            label: label,
-            value: displayValue,
-            key: key,
-          });
-        }
-      });
-    }
-
-    if (extraFields.length > 0) {
-      return (
-        <Descriptions title="Thông tin khác" size="small" bordered column={2}>
-          {extraFields.map((item) => (
-            <Descriptions.Item key={item.key} label={item.label}>
-              <span>{item.value}</span>
-            </Descriptions.Item>
-          ))}
-        </Descriptions>
-      );
-    }
-    return null;
-  };
-
-  // Tạo fieldGroups từ category config
-  const fieldGroups = createFieldGroups();
+  const visibleSpecSections = useMemo(() => {
+    if (activeSpecTab === 'ALL') return specSections;
+    return specSections.filter((s) => s.title === activeSpecTab);
+  }, [activeSpecTab, specSections]);
 
   return (
-    <div className="bg-white border border-[#e5e7eb] rounded-lg p-14 flex flex-col gap-14">
-      {record.variants?.length > 0 && (
-        <div>
-          <div className="text-[13px] font-semibold text-[#111827] mb-10">
-            Danh sách phiên bản ({record.variants.length})
+    <div className="adm-expand-wrap">
+      {/* Variants Section */}
+      {variants.length > 0 && (
+        <section className="adm-expand-block">
+          <div className="adm-expand-block-head">
+            <span className="adm-expand-block-title">
+              Phiên bản & Giá bán
+              <span className="adm-expand-count">({variants.length})</span>
+            </span>
+            {record?._id && (
+              <Link
+                to={`/product/${record._id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="adm-expand-ext-link"
+              >
+                <span>Xem trang sản phẩm</span>
+                <HiOutlineArrowTopRightOnSquare size={14} />
+              </Link>
+            )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-            {record.variants.map((variant, index) => {
+
+          <div className="adm-var-list">
+            <div
+              className={`adm-var-header${hasCostColumn ? ' has-cost' : ''}${
+                discount > 0 ? ' has-discount' : ''
+              }`}
+            >
+              <span>Phiên bản</span>
+              <span>Màu sắc</span>
+              {hasCostColumn && <span className="text-right">Giá vốn</span>}
+              <span className="text-right">Giá niêm yết</span>
+              {discount > 0 && <span className="text-right">Giá sau giảm</span>}
+            </div>
+
+            {variants.map((variant, index) => {
               const thumb = variant.color?.[0]?.images?.[0];
+              const basePrice = Number(variant.price) || 0;
+              const finalPrice =
+                discount > 0
+                  ? Math.max(0, Math.round(basePrice * (1 - discount / 100)))
+                  : basePrice;
+              const memoryLabel = [
+                variant.memory?.ram && `RAM ${variant.memory.ram}`,
+                variant.memory?.storage && `Bộ nhớ ${variant.memory.storage}`,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+
               return (
                 <div
                   key={variant._id || index}
-                  className="bg-white border border-[#eaecf0] rounded-lg p-12 flex items-start gap-12"
+                  className={`adm-var-row${hasCostColumn ? ' has-cost' : ''}${
+                    discount > 0 ? ' has-discount' : ''
+                  }`}
                 >
-                  <div className="adm-thumb" style={{ width: 64, height: 64 }}>
-                    {thumb ? (
-                      <img src={thumb} alt={variant.name} />
-                    ) : (
-                      <HiOutlinePhoto size={18} className="text-[#cbd5e1]" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-8">
-                      <span className="text-[13.5px] font-semibold text-[#111827] truncate">
-                        {variant.name}
-                      </span>
-                      <span className="text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
-                        {formatCurrency(variant.price || 0)}₫
-                      </span>
+                  <div className="flex items-center gap-12 min-w-0">
+                    <div className="adm-var-thumb">
+                      {thumb ? (
+                        <img src={thumb} alt={variant.name} />
+                      ) : (
+                        <HiOutlinePhoto size={16} className="text-[#cbd5e1]" />
+                      )}
                     </div>
-                    {(variant.memory?.ram || variant.memory?.storage) && (
-                      <div className="text-[12px] text-[#64748b]">
-                        {[
-                          variant.memory?.ram && `RAM ${variant.memory.ram}`,
-                          variant.memory?.storage &&
-                            `Bộ nhớ ${variant.memory.storage}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium text-[#111827] truncate">
+                        {variant.name || `Phiên bản ${index + 1}`}
                       </div>
-                    )}
-                    {variant.color?.length > 0 && (
-                      <div className="flex items-center gap-6 flex-wrap mt-2">
-                        {variant.color.map((color, cIdx) => (
-                          <span key={color.id || cIdx} className="adm-chip">
-                            {color.colorHex && (
-                              <span
-                                className="w-10 h-10 rounded-full border border-black/15 shrink-0"
-                                style={{ backgroundColor: color.colorHex }}
-                              />
-                            )}
-                            {color.colorName}
-                          </span>
-                        ))}
-                      </div>
+                      {memoryLabel && (
+                        <div className="text-[12px] text-[#64748b] mt-2">
+                          {memoryLabel}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-6 flex-wrap">
+                    {variant.color?.length > 0 ? (
+                      variant.color.map((color, cIdx) => (
+                        <span
+                          key={color.id || color._id || cIdx}
+                          className="adm-color-pill"
+                        >
+                          {color.colorHex && (
+                            <span
+                              className="adm-color-dot"
+                              style={{ backgroundColor: color.colorHex }}
+                            />
+                          )}
+                          <span>{color.colorName}</span>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[12.5px] text-[#94a3b8]">—</span>
                     )}
                   </div>
+
+                  {hasCostColumn && (
+                    <div className="text-right text-[13px] text-[#64748b] tabular-nums whitespace-nowrap">
+                      {Number(variant.cost) > 0
+                        ? `${formatCurrency(variant.cost)}₫`
+                        : '—'}
+                    </div>
+                  )}
+
+                  <div
+                    className={`text-right text-[13.5px] tabular-nums whitespace-nowrap ${
+                      discount > 0
+                        ? 'text-[#64748b] line-through'
+                        : 'font-semibold text-[#111827]'
+                    }`}
+                  >
+                    {formatCurrency(basePrice)}₫
+                  </div>
+
+                  {discount > 0 && (
+                    <div className="text-right text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
+                      {formatCurrency(finalPrice)}₫
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      {Object.entries(fieldGroups).map(([groupName, groupConfig]) =>
-        renderFieldGroup(groupName, groupConfig),
-      )}
+      {/* Technical Specifications Section */}
+      {specSections.length > 0 && (
+        <section className="adm-expand-block">
+          <div className="adm-spec-card">
+            <div className="adm-spec-header">
+              <span className="adm-expand-block-title">
+                Thông số kỹ thuật
+                <span className="adm-expand-count">({totalSpecCount})</span>
+              </span>
 
-      {renderExtraFields()}
+              {specSections.length > 1 && (
+                <div className="adm-spec-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSpecTab === 'ALL'}
+                    onClick={() => setActiveSpecTab('ALL')}
+                    className={`adm-spec-tab${
+                      activeSpecTab === 'ALL' ? ' is-active' : ''
+                    }`}
+                  >
+                    Tất cả
+                  </button>
+                  {specSections.map((sec) => (
+                    <button
+                      key={sec.title}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeSpecTab === sec.title}
+                      onClick={() => setActiveSpecTab(sec.title)}
+                      className={`adm-spec-tab${
+                        activeSpecTab === sec.title ? ' is-active' : ''
+                      }`}
+                    >
+                      {sec.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-      {record.connectivity?.ports && record.connectivity.ports.length > 0 && (
-        <Descriptions title="Cổng kết nối" size="small" bordered column={1}>
-          <Descriptions.Item label="Cổng kết nối" span={1}>
-            <div className="flex items-center gap-6 flex-wrap">
-              {record.connectivity.ports.map((port, index) => (
-                <span key={index} className="adm-chip">
-                  {port}
-                </span>
+            <div>
+              {visibleSpecSections.map((section) => (
+                <div key={section.title} className="adm-spec-group">
+                  {activeSpecTab === 'ALL' && specSections.length > 1 && (
+                    <div className="adm-spec-group-title">{section.title}</div>
+                  )}
+                  <div className="adm-spec-grid">
+                    {(() => {
+                      const hasAnyLong = section.rows.some(
+                        (r) => String(r.value || '').length > 48,
+                      );
+                      const useSingleCol =
+                        hasAnyLong && section.rows.length <= 3;
+
+                      return section.rows.map((row) => {
+                        const isWide =
+                          useSingleCol || String(row.value || '').length > 48;
+                        return (
+                          <div
+                            key={row.key}
+                            className={`adm-spec-cell${
+                              isWide ? ' is-wide' : ''
+                            }`}
+                          >
+                            <span className="adm-spec-label">{row.label}</span>
+                            <span className="adm-spec-val">{row.value}</span>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
               ))}
             </div>
-          </Descriptions.Item>
-        </Descriptions>
+          </div>
+        </section>
+      )}
+
+      {variants.length === 0 && specSections.length === 0 && (
+        <div className="py-20 text-center text-[13px] text-[#64748b]">
+          Chưa có phiên bản và thông số kỹ thuật cho sản phẩm này
+        </div>
       )}
     </div>
   );
