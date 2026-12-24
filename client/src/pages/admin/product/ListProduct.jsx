@@ -21,6 +21,7 @@ import { hasPermission } from '@helpers';
 import {
   HiOutlineMagnifyingGlass,
   HiOutlinePlus,
+  HiOutlineEye,
   HiOutlinePencilSquare,
   HiOutlineTrash,
   HiOutlineArrowPath,
@@ -41,6 +42,7 @@ import {
 import { useAppContext } from '@/contexts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ExpandedRowRender } from '@/components/admin/product/ExpandRowRender';
+import ProductDetailDrawer from '@/components/admin/product/ProductDetailDrawer';
 
 const { Option } = Select;
 
@@ -52,6 +54,7 @@ function ListProduct() {
   const [deleteTargetIds, setDeleteTargetIds] = useState([]);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [searchText, setSearchText] = useState('');
+  const [viewingProduct, setViewingProduct] = useState(null);
   const { message, notification, permissions } = useAppContext();
   const navigate = useNavigate();
   const _page = Number(searchParams.get('_page') || 1);
@@ -268,10 +271,17 @@ function ListProduct() {
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 120,
+      width: 155,
       align: 'center',
       render: (_, record) => (
         <div className="inline-flex items-center gap-6">
+          <Tooltip title="Xem chi tiết">
+            <Button
+              className="adm-btn-icon"
+              icon={<HiOutlineEye size={16} />}
+              onClick={() => setViewingProduct(record)}
+            />
+          </Tooltip>
           <Tooltip title="Chỉnh sửa">
             <Button
               className="adm-btn-row"
@@ -514,7 +524,10 @@ function ListProduct() {
           scroll={{ x: 960 }}
           expandable={{
             expandedRowRender: (record) => (
-              <ExpandedRowRender record={record} />
+              <ExpandedRowRender
+                record={record}
+                onOpenDetail={(prod) => setViewingProduct(prod)}
+              />
             ),
             expandIcon: ({ expanded, onExpand, record }) => (
               <button
@@ -554,6 +567,15 @@ function ListProduct() {
           }}
         />
       </div>
+
+      <ProductDetailDrawer
+        key={viewingProduct?._id || 'empty'}
+        open={Boolean(viewingProduct)}
+        product={viewingProduct}
+        onClose={() => setViewingProduct(null)}
+        canUpdate={canUpdateProduct}
+        onEdit={(prod) => navigate(`/admin/product/edit/${prod._id}`)}
+      />
     </div>
   );
 }

@@ -1,114 +1,166 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Image } from 'antd';
 import { formatCurrency } from '@/helpers';
-import { HiOutlineArrowTopRightOnSquare, HiOutlinePhoto } from 'react-icons/hi2';
+import {
+  HiOutlineArrowRight,
+  HiOutlineEye,
+  HiOutlinePhoto,
+} from 'react-icons/hi2';
 import { extractProductSpecSections } from '@/utils/productSpecs';
 
-export const ExpandedRowRender = ({ record }) => {
-  const [activeSpecTab, setActiveSpecTab] = useState('ALL');
+const HIGHLIGHT_KEYWORDS = [
+  'cpu',
+  'chip',
+  'ram',
+  'kích thước màn hình',
+  'công nghệ màn hình',
+  'độ phân giải',
+  'tần số quét',
+  'kháng nước',
+];
 
+const pickKeyHighlights = (sections, limit = 5) => {
+  const allRows = sections.flatMap((s) => s.rows);
+  if (allRows.length === 0) return [];
+
+  const prioritized = [];
+  const used = new Set();
+
+  HIGHLIGHT_KEYWORDS.forEach((kw) => {
+    if (prioritized.length >= limit) return;
+    const found = allRows.find(
+      (r) =>
+        !used.has(r.key) &&
+        String(r.label || '').toLowerCase().includes(kw) &&
+        String(r.value || '').length <= 36,
+    );
+    if (found) {
+      used.add(found.key);
+      prioritized.push(found);
+    }
+  });
+
+  for (const row of allRows) {
+    if (prioritized.length >= limit) break;
+    if (!used.has(row.key) && String(row.value || '').length <= 36) {
+      used.add(row.key);
+      prioritized.push(row);
+    }
+  }
+
+  return prioritized;
+};
+
+export const ExpandedRowRender = ({ record, onOpenDetail }) => {
   const variants = Array.isArray(record?.variants) ? record.variants : [];
   const discount = Number(record?.discount) || 0;
   const hasCostColumn = variants.some((v) => Number(v?.cost) > 0);
+  const [activeColorByVariant, setActiveColorByVariant] = useState({});
 
   const specSections = useMemo(
     () => extractProductSpecSections(record),
     [record],
   );
-
   const totalSpecCount = useMemo(
     () => specSections.reduce((sum, s) => sum + s.rows.length, 0),
     [specSections],
   );
-
-  const visibleSpecSections = useMemo(() => {
-    if (activeSpecTab === 'ALL') return specSections;
-    return specSections.filter((s) => s.title === activeSpecTab);
-  }, [activeSpecTab, specSections]);
+  const keyHighlights = useMemo(
+    () => pickKeyHighlights(specSections, 5),
+    [specSections],
+  );
 
   return (
-    <div className="adm-expand-wrap">
-      {/* Variants Section */}
-      {variants.length > 0 && (
-        <section className="adm-expand-block">
-          <div className="adm-expand-block-head">
-            <span className="adm-expand-block-title">
-              Phiên bản & Giá bán
-              <span className="adm-expand-count">({variants.length})</span>
-            </span>
-            {record?._id && (
-              <Link
-                to={`/product/${record._id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="adm-expand-ext-link"
-              >
-                <span>Xem trang sản phẩm</span>
-                <HiOutlineArrowTopRightOnSquare size={14} />
-              </Link>
-            )}
+    <div className="adm-exp-sheet">
+      {variants.length === 0 ? (
+        <div className="py-20 px-18 text-center text-[13px] text-[#64748b]">
+          Sản phẩm chưa có phiên bản nào
+        </div>
+      ) : (
+        <div className="adm-var-table">
+          <div
+            className={`adm-var-header${hasCostColumn ? ' has-cost' : ''}${
+              discount > 0 ? ' has-discount' : ''
+            }`}
+          >
+            <span>Phiên bản ({variants.length})</span>
+            <span>Màu sắc</span>
+            {hasCostColumn && <span className="text-right">Giá vốn</span>}
+            <span className="text-right">Giá niêm yết</span>
+            {discount > 0 && <span className="text-right">Giá sau giảm</span>}
           </div>
 
-          <div className="adm-var-list">
-            <div
-              className={`adm-var-header${hasCostColumn ? ' has-cost' : ''}${
-                discount > 0 ? ' has-discount' : ''
-              }`}
-            >
-              <span>Phiên bản</span>
-              <span>Màu sắc</span>
-              {hasCostColumn && <span className="text-right">Giá vốn</span>}
-              <span className="text-right">Giá niêm yết</span>
-              {discount > 0 && <span className="text-right">Giá sau giảm</span>}
-            </div>
+          {variants.map((variant, index) => {
+            const variantKey = variant._id || String(index);
+            const colors = Array.isArray(variant.color) ? variant.color : [];
+            const activeColorIdx = activeColorByVariant[variantKey] ?? 0;
+            const activeColor = colors[activeColorIdx] || colors[0];
+            const thumb = activeColor?.images?.[0] || colors[0]?.images?.[0];
 
-            {variants.map((variant, index) => {
-              const thumb = variant.color?.[0]?.images?.[0];
-              const basePrice = Number(variant.price) || 0;
-              const finalPrice =
-                discount > 0
-                  ? Math.max(0, Math.round(basePrice * (1 - discount / 100)))
-                  : basePrice;
-              const memoryLabel = [
-                variant.memory?.ram && `RAM ${variant.memory.ram}`,
-                variant.memory?.storage && `Bộ nhớ ${variant.memory.storage}`,
-              ]
-                .filter(Boolean)
-                .join(' · ');
+            const basePrice = Number(variant.price) || 0;
+            const finalPrice =
+              discount > 0
+                ? Math.max(0, Math.round(basePrice * (1 - discount / 100)))
+                : basePrice;
+            const memoryLabel = [
+              variant.memory?.ram && `RAM ${variant.memory.ram}`,
+              variant.memory?.storage && `Bộ nhớ ${variant.memory.storage}`,
+            ]
+              .filter(Boolean)
+              .join(' · ');
 
-              return (
-                <div
-                  key={variant._id || index}
-                  className={`adm-var-row${hasCostColumn ? ' has-cost' : ''}${
-                    discount > 0 ? ' has-discount' : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-12 min-w-0">
-                    <div className="adm-var-thumb">
-                      {thumb ? (
-                        <img src={thumb} alt={variant.name} />
-                      ) : (
-                        <HiOutlinePhoto size={16} className="text-[#cbd5e1]" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-medium text-[#111827] truncate">
-                        {variant.name || `Phiên bản ${index + 1}`}
-                      </div>
-                      {memoryLabel && (
-                        <div className="text-[12px] text-[#64748b] mt-2">
-                          {memoryLabel}
-                        </div>
-                      )}
-                    </div>
+            return (
+              <div
+                key={variantKey}
+                className={`adm-var-row${hasCostColumn ? ' has-cost' : ''}${
+                  discount > 0 ? ' has-discount' : ''
+                }`}
+              >
+                <div className="flex items-center gap-12 min-w-0">
+                  <div className="adm-var-thumb">
+                    {thumb ? (
+                      <Image
+                        src={thumb}
+                        alt={variant.name}
+                        width={40}
+                        height={40}
+                        style={{ objectFit: 'contain' }}
+                        preview={{ mask: <HiOutlineEye size={14} /> }}
+                      />
+                    ) : (
+                      <HiOutlinePhoto size={16} className="text-[#cbd5e1]" />
+                    )}
                   </div>
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium text-[#111827] truncate">
+                      {variant.name || `Phiên bản ${index + 1}`}
+                    </div>
+                    {memoryLabel && (
+                      <div className="text-[12px] text-[#64748b] mt-2">
+                        {memoryLabel}
+                      </div>
+                    )}
+                  </div>
+                </div>
 
-                  <div className="flex items-center gap-6 flex-wrap">
-                    {variant.color?.length > 0 ? (
-                      variant.color.map((color, cIdx) => (
-                        <span
+                <div className="flex items-center gap-6 flex-wrap">
+                  {colors.length > 0 ? (
+                    colors.map((color, cIdx) => {
+                      const isSelected =
+                        colors.length > 1 && cIdx === activeColorIdx;
+                      return (
+                        <button
                           key={color.id || color._id || cIdx}
-                          className="adm-color-pill"
+                          type="button"
+                          onClick={() =>
+                            setActiveColorByVariant((prev) => ({
+                              ...prev,
+                              [variantKey]: cIdx,
+                            }))
+                          }
+                          className={`adm-color-pill${
+                            colors.length > 1 ? ' is-interactive' : ''
+                          }${isSelected ? ' is-active' : ''}`}
                         >
                           {color.colorHex && (
                             <span
@@ -117,125 +169,69 @@ export const ExpandedRowRender = ({ record }) => {
                             />
                           )}
                           <span>{color.colorName}</span>
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-[12.5px] text-[#94a3b8]">—</span>
-                    )}
-                  </div>
-
-                  {hasCostColumn && (
-                    <div className="text-right text-[13px] text-[#64748b] tabular-nums whitespace-nowrap">
-                      {Number(variant.cost) > 0
-                        ? `${formatCurrency(variant.cost)}₫`
-                        : '—'}
-                    </div>
-                  )}
-
-                  <div
-                    className={`text-right text-[13.5px] tabular-nums whitespace-nowrap ${
-                      discount > 0
-                        ? 'text-[#64748b] line-through'
-                        : 'font-semibold text-[#111827]'
-                    }`}
-                  >
-                    {formatCurrency(basePrice)}₫
-                  </div>
-
-                  {discount > 0 && (
-                    <div className="text-right text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
-                      {formatCurrency(finalPrice)}₫
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Technical Specifications Section */}
-      {specSections.length > 0 && (
-        <section className="adm-expand-block">
-          <div className="adm-spec-card">
-            <div className="adm-spec-header">
-              <span className="adm-expand-block-title">
-                Thông số kỹ thuật
-                <span className="adm-expand-count">({totalSpecCount})</span>
-              </span>
-
-              {specSections.length > 1 && (
-                <div className="adm-spec-tabs" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeSpecTab === 'ALL'}
-                    onClick={() => setActiveSpecTab('ALL')}
-                    className={`adm-spec-tab${
-                      activeSpecTab === 'ALL' ? ' is-active' : ''
-                    }`}
-                  >
-                    Tất cả
-                  </button>
-                  {specSections.map((sec) => (
-                    <button
-                      key={sec.title}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeSpecTab === sec.title}
-                      onClick={() => setActiveSpecTab(sec.title)}
-                      className={`adm-spec-tab${
-                        activeSpecTab === sec.title ? ' is-active' : ''
-                      }`}
-                    >
-                      {sec.title}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              {visibleSpecSections.map((section) => (
-                <div key={section.title} className="adm-spec-group">
-                  {activeSpecTab === 'ALL' && specSections.length > 1 && (
-                    <div className="adm-spec-group-title">{section.title}</div>
-                  )}
-                  <div className="adm-spec-grid">
-                    {(() => {
-                      const hasAnyLong = section.rows.some(
-                        (r) => String(r.value || '').length > 48,
+                        </button>
                       );
-                      const useSingleCol =
-                        hasAnyLong && section.rows.length <= 3;
-
-                      return section.rows.map((row) => {
-                        const isWide =
-                          useSingleCol || String(row.value || '').length > 48;
-                        return (
-                          <div
-                            key={row.key}
-                            className={`adm-spec-cell${
-                              isWide ? ' is-wide' : ''
-                            }`}
-                          >
-                            <span className="adm-spec-label">{row.label}</span>
-                            <span className="adm-spec-val">{row.value}</span>
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
+                    })
+                  ) : (
+                    <span className="text-[12.5px] text-[#94a3b8]">—</span>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
+
+                {hasCostColumn && (
+                  <div className="text-right text-[13px] text-[#64748b] tabular-nums whitespace-nowrap">
+                    {Number(variant.cost) > 0
+                      ? `${formatCurrency(variant.cost)}₫`
+                      : '—'}
+                  </div>
+                )}
+
+                <div
+                  className={`text-right text-[13.5px] tabular-nums whitespace-nowrap ${
+                    discount > 0
+                      ? 'text-[#64748b] line-through'
+                      : 'font-semibold text-[#111827]'
+                  }`}
+                >
+                  {formatCurrency(basePrice)}₫
+                </div>
+
+                {discount > 0 && (
+                  <div className="text-right text-[13.5px] font-semibold text-[#cb1c22] tabular-nums whitespace-nowrap">
+                    {formatCurrency(finalPrice)}₫
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
 
-      {variants.length === 0 && specSections.length === 0 && (
-        <div className="py-20 text-center text-[13px] text-[#64748b]">
-          Chưa có phiên bản và thông số kỹ thuật cho sản phẩm này
+      {/* Calm Key Specs Highlight Bar + Open Full Drawer Action */}
+      {(keyHighlights.length > 0 || onOpenDetail) && (
+        <div className="adm-exp-highlights">
+          <div className="adm-exp-highlights-list">
+            {keyHighlights.map((item) => (
+              <div key={item.key} className="adm-exp-hl-item">
+                <span className="adm-exp-hl-label">{item.label}:</span>
+                <span className="adm-exp-hl-val">{item.value}</span>
+              </div>
+            ))}
+          </div>
+
+          {onOpenDetail && (
+            <button
+              type="button"
+              onClick={() => onOpenDetail(record)}
+              className="adm-exp-jump-btn"
+            >
+              <span>
+                {totalSpecCount > 0
+                  ? `Xem chi tiết & ${totalSpecCount} thông số`
+                  : 'Xem chi tiết sản phẩm'}
+              </span>
+              <HiOutlineArrowRight size={13} />
+            </button>
+          )}
         </div>
       )}
     </div>

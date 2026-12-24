@@ -287,7 +287,7 @@ export class ProductService {
 
         .populate({
           path: 'variants',
-          select: 'name price color memory imagesMain',
+          select: 'name price cost color memory imagesMain',
         })
         .populate('category', 'name description logo configFields')
         .populate('brand', 'name description logo')
