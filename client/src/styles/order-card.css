@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Shared Order Card — Used across User Account Orders & Admin Order List
+   Loaded after antd/dist/reset.css to ensure clean, flat styling.
+   ========================================================================== */
+
+.oc-card {
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.oc-card:hover {
+  border-color: #d1d5db;
+}
+
+.oc-header {
+  padding: 10px 16px;
+  background-color: #fafafa;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oc-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.oc-order-code {
+  font-weight: 600;
+  color: #111827;
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-copy-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.oc-copy-btn:hover {
+  background-color: #f1f5f9 !important;
+  color: #374151 !important;
+}
+
+.oc-sep {
+  color: #d1d5db;
+  user-select: none;
+}
+
+.oc-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.oc-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.oc-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.oc-return-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: #c2410c;
+  white-space: nowrap;
+}
+
+.oc-items {
+  padding: 0 16px;
+}
+
+.oc-item-row {
+  padding: 11px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oc-item-row + .oc-item-row {
+  border-top: 1px solid #f1f5f9;
+}
+
+.oc-item-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  border: 1px solid #f1f5f9;
+  background-color: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 3px;
+}
+
+.oc-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.oc-footer {
+  padding: 10px 16px;
+  background-color: #fafafa;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oc-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.oc-btn-detail {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #cb1c22 !important;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.oc-btn-detail:hover {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
+}

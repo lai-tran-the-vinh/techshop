@@ -29,11 +29,14 @@ import {
   HiOutlinePhoto,
   HiOutlineChevronDown,
   HiOutlineCalendarDays,
+  HiOutlineQueueList,
+  HiOutlineTableCells,
 } from 'react-icons/hi2';
 import {
   Button,
   DatePicker,
   Input,
+  Pagination,
   Select,
   Table,
   Empty,
@@ -41,61 +44,32 @@ import {
   Spin,
   Tooltip,
 } from 'antd';
+import { OrderCard } from '@/components/orders';
 import OrderDetailsModal from '@/components/admin/order/orderDetailModal';
 import CreateOrderModal from '@/components/admin/order/orderCreateModal';
+import {
+  ORDER_STATUS_META,
+  PAYMENT_STATUS_META,
+  formatOrderItemMeta,
+  getOrderBranches,
+  getOrderItemThumbnail,
+  groupOrderItems,
+  isOrderReturned,
+} from '@/utils/orderHelpers';
 import '@/styles/admin-order.css';
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
 
-const STATUS_META = {
-  PENDING: { label: 'Chờ xử lý', tone: 'amber' },
-  PROCESSING: { label: 'Đang xử lý', tone: 'sky' },
-  CONFIRMED: { label: 'Đã xác nhận', tone: 'indigo' },
-  SHIPPING: { label: 'Đang giao hàng', tone: 'violet' },
-  DELIVERED: { label: 'Đã giao hàng', tone: 'emerald' },
-  RETURN_REQUESTED: { label: 'Yêu cầu trả hàng', tone: 'orange' },
-  CANCELLED: { label: 'Đã hủy', tone: 'rose' },
-  RETURNED: { label: 'Đã trả hàng', tone: 'slate' },
-};
+const ADMIN_VIEW_MODE_STORAGE_KEY = 'admin_orders_view_mode';
 
-const PAYMENT_STATUS_META = {
-  PENDING: { label: 'Chờ thanh toán', tone: 'amber' },
-  COMPLETED: { label: 'Đã thanh toán', tone: 'emerald' },
-  FAILED: { label: 'Thanh toán thất bại', tone: 'rose' },
-  CANCELLED: { label: 'Đã hủy', tone: 'slate' },
-  REFUNDED: { label: 'Đã hoàn tiền', tone: 'blue' },
-};
-
-const PAYMENT_METHOD_LABELS = {
+const ADMIN_PAYMENT_METHOD_LABELS = {
   cod: 'Thanh toán khi nhận hàng',
   vnpay: 'VNPay',
   momo: 'Ví MoMo',
   cash: 'Tiền mặt',
   bank: 'Chuyển khoản',
   bank_transfer: 'Chuyển khoản',
-};
-
-const groupOrderItems = (items = []) => {
-  const map = new Map();
-  items.forEach((item) => {
-    const productId = item.product?._id || item.product || '';
-    const variantId = item.variant?._id || item.variant || '';
-    const color = (item.variantColor || item.color || '').trim().toLowerCase();
-    const price = Number(item.price || 0);
-    const key = `${productId}::${variantId}::${color}::${price}`;
-
-    if (map.has(key)) {
-      const existing = map.get(key);
-      existing.quantity += Number(item.quantity || 0);
-    } else {
-      map.set(key, {
-        ...item,
-        quantity: Number(item.quantity || 0),
-      });
-    }
-  });
-  return Array.from(map.values());
 };
 
 const STATUS_TABS = [
@@ -108,67 +82,6 @@ const STATUS_TABS = [
   { key: 'RETURNED_GROUP', label: 'Trả hàng' },
   { key: 'CANCELLED', label: 'Đã hủy' },
 ];
-
-const isOrderReturned = (order) =>
-  Boolean(
-    order?.isReturned ||
-      order?.returnStatus === 'requested' ||
-      order?.status === 'RETURNED' ||
-      order?.status === 'RETURN_REQUESTED',
-  );
-
-const getOrderItemThumbnail = (item, productsMap) => {
-  const targetColor = (item.variantColor || '').trim().toLowerCase();
-
-  // 1. Kiểm tra trực tiếp trên variant đã populate từ server
-  if (Array.isArray(item.variant?.color)) {
-    const matched = item.variant.color.find(
-      (c) => (c.colorName || '').trim().toLowerCase() === targetColor,
-    );
-    if (matched?.images?.[0]) return matched.images[0];
-    if (item.variant.color[0]?.images?.[0]) {
-      return item.variant.color[0].images[0];
-    }
-  }
-
-  // 2. Ảnh gallery của product đã populate
-  if (item.product?.galleryImages?.[0]) {
-    return item.product.galleryImages[0];
-  }
-
-  // 3. Fallback sang danh sách products trong cache
-  const prod = productsMap.get(item.product?._id);
-  if (prod) {
-    const variant = prod.variants?.find((v) => v._id === item.variant?._id);
-    if (variant?.color?.length) {
-      const matched = variant.color.find(
-        (c) => (c.colorName || '').trim().toLowerCase() === targetColor,
-      );
-      if (matched?.images?.[0]) return matched.images[0];
-      if (variant.color[0]?.images?.[0]) return variant.color[0].images[0];
-    }
-    if (prod.galleryImages?.[0]) return prod.galleryImages[0];
-    if (prod.variants?.[0]?.color?.[0]?.images?.[0]) {
-      return prod.variants[0].color[0].images[0];
-    }
-  }
-
-  return null;
-};
-
-const formatOrderItemMeta = (item) => {
-  const variantName = item.variant?.name?.trim() || '';
-  const colorName = item.variantColor?.trim() || '';
-
-  if (
-    variantName &&
-    colorName &&
-    variantName.toLowerCase().includes(colorName.toLowerCase())
-  ) {
-    return variantName;
-  }
-  return [variantName, colorName].filter(Boolean).join(' · ') || 'Mặc định';
-};
 
 const useOrderData = () => {
   const { user } = useAppContext();
@@ -513,6 +426,25 @@ const OrderManagement = () => {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ADMIN_VIEW_MODE_STORAGE_KEY);
+      return saved === 'table' || saved === 'list' ? saved : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const [listPage, setListPage] = useState(1);
+  const [listPageSize, setListPageSize] = useState(10);
+
+  const handleViewModeChange = useCallback((mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem(ADMIN_VIEW_MODE_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const {
     orders,
@@ -527,6 +459,15 @@ const OrderManagement = () => {
   const { filters, setFilters, filteredOrders, statusCounts } =
     useOrderFilters(orders);
 
+  useEffect(() => {
+    setListPage(1);
+  }, [filters.branch, filters.searchText, filters.dateRange, filters.status]);
+
+  const paginatedListOrders = useMemo(() => {
+    const start = (listPage - 1) * listPageSize;
+    return filteredOrders.slice(start, start + listPageSize);
+  }, [filteredOrders, listPage, listPageSize]);
+
   const productsMap = useMemo(() => {
     const map = new Map();
     products.forEach((p) => {
@@ -534,6 +475,11 @@ const OrderManagement = () => {
     });
     return map;
   }, [products]);
+
+  const resolveOrderItemThumbnail = useCallback(
+    (item) => getOrderItemThumbnail(item, productsMap),
+    [productsMap],
+  );
 
   const activeSelectedOrder = useMemo(() => {
     if (!selectedOrder?._id) return selectedOrder;
@@ -562,7 +508,6 @@ const OrderManagement = () => {
       try {
         await navigator.clipboard.writeText(id);
         setCopiedId(id);
-        message.success('Đã sao chép mã đơn hàng');
         setTimeout(() => {
           setCopiedId((prev) => (prev === id ? null : prev));
         }, 1500);
@@ -767,8 +712,8 @@ const OrderManagement = () => {
           return (
             <div className="ao-items-list">
               {visibleItems.map((item, index) => {
-                const thumb = getOrderItemThumbnail(item, productsMap);
-                const meta = formatOrderItemMeta(item);
+                const thumb = resolveOrderItemThumbnail(item);
+                const meta = formatOrderItemMeta(item) || 'Mặc định';
                 return (
                   <div
                     key={`${item.product?._id}-${item.variant?._id}-${index}`}
@@ -820,13 +765,7 @@ const OrderManagement = () => {
         key: 'branch',
         width: 145,
         render: (_, record) => {
-          const names = [
-            ...new Set(
-              (record.items || [])
-                .map((item) => item.branch?.name)
-                .filter(Boolean),
-            ),
-          ];
+          const names = getOrderBranches(record);
           return (
             <span className="ao-branch-text">
               {names.length > 0 ? names.join(', ') : '—'}
@@ -850,7 +789,7 @@ const OrderManagement = () => {
         key: 'status',
         width: 145,
         render: (_, record) => {
-          const meta = STATUS_META[record.status] || {
+          const meta = ORDER_STATUS_META[record.status] || {
             label: record.status || 'Không xác định',
             tone: 'slate',
           };
@@ -881,7 +820,7 @@ const OrderManagement = () => {
             tone: 'slate',
           };
           const methodLabel =
-            PAYMENT_METHOD_LABELS[record.paymentMethod?.toLowerCase()] ||
+            ADMIN_PAYMENT_METHOD_LABELS[record.paymentMethod?.toLowerCase()] ||
             record.paymentMethod ||
             '';
 
@@ -914,7 +853,7 @@ const OrderManagement = () => {
         ),
       },
     ],
-    [copiedId, handleCopyOrderId, productsMap, showOrderDetails],
+    [copiedId, handleCopyOrderId, resolveOrderItemThumbnail, showOrderDetails],
   );
 
   if (initialLoading) {
@@ -1053,32 +992,99 @@ const OrderManagement = () => {
               Hiển thị <strong>{filteredOrders.length}</strong> /{' '}
               {orders.length} đơn
             </span>
+
+            <div className="ao-view-switch" role="group" aria-label="Chế độ hiển thị">
+              <button
+                type="button"
+                className={`ao-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
+                onClick={() => handleViewModeChange('list')}
+                aria-pressed={viewMode === 'list'}
+              >
+                <HiOutlineQueueList size={15} />
+                <span>Danh sách</span>
+              </button>
+              <button
+                type="button"
+                className={`ao-view-btn${viewMode === 'table' ? ' is-active' : ''}`}
+                onClick={() => handleViewModeChange('table')}
+                aria-pressed={viewMode === 'table'}
+              >
+                <HiOutlineTableCells size={15} />
+                <span>Bảng</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Table */}
-        <Table
-          className="ao-table"
-          columns={columns}
-          dataSource={filteredOrders}
-          rowKey="_id"
-          pagination={{
-            pageSize: 10,
-            showSizeChanger: true,
-            pageSizeOptions: ['10', '20', '50'],
-            showTotal: (total, range) =>
-              `${range[0]}–${range[1]} trong ${total} đơn hàng`,
-          }}
-          scroll={{ x: 1120 }}
-          locale={{
-            emptyText: (
-              <Empty
-                description="Không tìm thấy đơn hàng phù hợp"
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-              />
-            ),
-          }}
-        />
+        {/* Orders Content: Card List (default) or Table */}
+        {viewMode === 'list' ? (
+          <>
+            {paginatedListOrders.length === 0 ? (
+              <div className="ao-list-empty">
+                Không tìm thấy đơn hàng phù hợp
+              </div>
+            ) : (
+              <div className="ao-list-wrap">
+                {paginatedListOrders.map((order) => (
+                  <OrderCard
+                    key={order._id}
+                    order={order}
+                    getItemThumbnail={resolveOrderItemThumbnail}
+                    showCustomer
+                    showBranch
+                    onCopyId={handleCopyOrderId}
+                    isCopied={copiedId === order._id}
+                    onViewDetail={showOrderDetails}
+                    detailLabel="Xem chi tiết"
+                    paymentMethodLabels={ADMIN_PAYMENT_METHOD_LABELS}
+                  />
+                ))}
+              </div>
+            )}
+
+            {filteredOrders.length > 0 && (
+              <div className="ao-list-pagination">
+                <Pagination
+                  current={listPage}
+                  pageSize={listPageSize}
+                  total={filteredOrders.length}
+                  showSizeChanger
+                  pageSizeOptions={['10', '20', '50']}
+                  showTotal={(total, range) =>
+                    `${range[0]}–${range[1]} trong ${total} đơn hàng`
+                  }
+                  onChange={(page, pageSize) => {
+                    setListPage(page);
+                    setListPageSize(pageSize);
+                  }}
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          <Table
+            className="ao-table"
+            columns={columns}
+            dataSource={filteredOrders}
+            rowKey="_id"
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              pageSizeOptions: ['10', '20', '50'],
+              showTotal: (total, range) =>
+                `${range[0]}–${range[1]} trong ${total} đơn hàng`,
+            }}
+            scroll={{ x: 1120 }}
+            locale={{
+              emptyText: (
+                <Empty
+                  description="Không tìm thấy đơn hàng phù hợp"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              ),
+            }}
+          />
+        )}
       </div>
 
       <OrderDetailsModal
@@ -1087,7 +1093,7 @@ const OrderManagement = () => {
         order={activeSelectedOrder}
         onUpdate={handleUpdateOrder}
         onConfirmReturn={handleConfirmReturn}
-        getItemThumbnail={(item) => getOrderItemThumbnail(item, productsMap)}
+        getItemThumbnail={resolveOrderItemThumbnail}
         loading={submitting}
       />
 

@@ -146,7 +146,6 @@ const OrderDetailsModal = ({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
-      message.success(`Đã sao chép ${label}`);
       setTimeout(() => {
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1500);

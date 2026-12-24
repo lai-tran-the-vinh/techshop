@@ -30,6 +30,8 @@ import { useAppContext } from '@/contexts';
 import { formatCurrency } from '@/helpers';
 import OrderTrackingMap from '@/components/app/ordertrackingmap';
 import { UserAvatar } from '@/components/app';
+import { OrderCard } from '@/components/orders';
+import { getOrderItemThumbnail } from '@/utils/orderHelpers';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import { getPageState, savePageState } from '@/utils/pageState';
 import '@styles/account-info.css';
@@ -69,19 +71,7 @@ const PAYMENT_STATUS_META = {
 
 const ORDERS_PER_PAGE = 6;
 
-const getItemImage = (item) => {
-  const colorName = item?.variantColor || item?.color;
-  const colorMatch = item?.variant?.color?.find(
-    (c) => c.colorName === colorName,
-  );
-  return (
-    colorMatch?.images?.[0] ||
-    item?.variant?.color?.[0]?.images?.[0] ||
-    item?.product?.galleryImages?.[0] ||
-    item?.product?.images?.[0] ||
-    null
-  );
-};
+const getItemImage = (item) => getOrderItemThumbnail(item);
 
 const getStatusSteps = (status) => {
   const steps = [
@@ -1121,12 +1111,6 @@ const AccountInfoPage = () => {
         ) : (
           <div className="flex flex-col gap-[12px]">
             {paginatedOrders.map((order) => {
-              const statusMeta = ORDER_STATUS_META[order.status] || {
-                text: order.status,
-                color: '#6b7280',
-                dot: '#9ca3af',
-              };
-              const payStatusMeta = PAYMENT_STATUS_META[order.paymentStatus];
               const canPayNow =
                 order.paymentMethod === 'vnpay' &&
                 order.status !== 'DELIVERED' &&
@@ -1134,144 +1118,30 @@ const AccountInfoPage = () => {
                 order.paymentStatus !== 'COMPLETED';
 
               return (
-                <div
+                <OrderCard
                   key={order._id}
-                  className="rounded-[10px] border border-gray-200 bg-white overflow-hidden"
-                >
-                  {/* Order Card Header */}
-                  <div className="px-[14px] sm:px-[16px] py-[10px] bg-[#fafafa] border-b border-gray-100 flex flex-wrap items-center justify-between gap-[8px]">
-                    <div className="flex flex-wrap items-center gap-x-[8px] gap-y-[2px] text-[13px]">
-                      <span className="font-semibold text-[#111827]">
-                        #{order._id.slice(-8).toUpperCase()}
-                      </span>
-                      <span className="text-gray-300">•</span>
-                      <span className="text-gray-500">
-                        {dayjs(order.createdAt).format('DD/MM/YYYY HH:mm')}
-                      </span>
-                    </div>
-
-                    <span
-                      className="acc-status-badge"
-                      style={{ color: statusMeta.color }}
-                    >
-                      <span
-                        className="acc-status-dot"
-                        style={{ backgroundColor: statusMeta.dot }}
-                      />
-                      <span>{statusMeta.text}</span>
-                    </span>
-                  </div>
-
-                  {/* Order Items Preview */}
-                  <div className="px-[14px] sm:px-[16px] divide-y divide-gray-100">
-                    {(order.items || []).map((item, idx) => {
-                      const img = getItemImage(item);
-                      return (
-                        <div
-                          key={item._id || idx}
-                          className="py-[12px] flex items-start gap-[12px]"
-                        >
-                          <div className="w-[54px] h-[54px] rounded-[8px] border border-gray-100 bg-[#fafafa] flex items-center justify-center shrink-0 overflow-hidden p-[3px]">
-                            {img ? (
-                              <img
-                                src={img}
-                                alt={item?.product?.name || 'Sản phẩm'}
-                                className="w-full h-full object-contain"
-                              />
-                            ) : (
-                              <IoBagHandleOutline
-                                size={20}
-                                className="text-gray-300"
-                              />
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[14px] font-medium text-[#111827] leading-snug line-clamp-1">
-                              {item?.product?.name || 'Sản phẩm'}
-                            </div>
-                            <div className="text-[12.5px] text-gray-500 mt-[2px]">
-                              {[item?.variant?.name, item?.variantColor || item?.color]
-                                .filter(Boolean)
-                                .join(' • ')}
-                            </div>
-                            {item?.warranty && (
-                              <div className="text-[12px] text-[#b45309] mt-[2px]">
-                                Bảo hành: {item.warranty.name}
-                              </div>
-                            )}
-                            <div className="text-[12.5px] text-gray-500 mt-[2px]">
-                              Số lượng: x{item.quantity}
-                            </div>
-                          </div>
-
-                          <div className="text-[13.5px] font-semibold text-[#111827] shrink-0">
-                            {formatCurrency(
-                              (item.price || 0) * (item.quantity || 1),
-                            )}
-                            ₫
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Order Card Footer */}
-                  <div className="px-[14px] sm:px-[16px] py-[11px] bg-[#fafafa]/60 border-t border-gray-100 flex flex-wrap items-center justify-between gap-[10px]">
-                    <div className="text-[12.5px] text-gray-500 flex flex-wrap items-center gap-x-[8px] gap-y-[2px]">
-                      <span>
-                        {PAYMENT_METHOD_TEXT[order.paymentMethod] ||
-                          order.paymentMethod}
-                      </span>
-                      {payStatusMeta && (
-                        <>
-                          <span className="text-gray-300">•</span>
-                          <span
-                            className="font-medium"
-                            style={{ color: payStatusMeta.color }}
-                          >
-                            {payStatusMeta.text}
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-[10px] w-full sm:w-auto justify-between sm:justify-end ml-auto">
-                      <div className="text-[13.5px] text-gray-600">
-                        Tổng tiền:{' '}
-                        <strong className="text-[15.5px] font-bold text-[#cb1c22]">
-                          {formatCurrency(order.totalPrice || 0)}₫
-                        </strong>
-                      </div>
-
-                      {canPayNow && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handlePayment({
-                              order: order._id,
-                              amount: order.totalPrice,
-                              description: `Thanh toán đơn hàng ${order._id}`,
-                            })
-                          }
-                          className="acc-btn-primary h-[34px]! px-[14px]! text-[13px]!"
-                        >
-                          {order.paymentStatus === 'CANCELLED'
-                            ? 'Thanh toán lại'
-                            : 'Thanh toán ngay'}
-                        </button>
-                      )}
-
+                  order={order}
+                  onViewDetail={(ord) => openOrderModal(ord._id)}
+                  extraActions={
+                    canPayNow ? (
                       <button
                         type="button"
-                        onClick={() => openOrderModal(order._id)}
-                        className="acc-btn-outline-red h-[34px]! px-[13px]! text-[13px]!"
+                        onClick={() =>
+                          handlePayment({
+                            order: order._id,
+                            amount: order.totalPrice,
+                            description: `Thanh toán đơn hàng ${order._id}`,
+                          })
+                        }
+                        className="acc-btn-primary h-[34px]! px-[14px]! text-[13px]!"
                       >
-                        Xem chi tiết
+                        {order.paymentStatus === 'CANCELLED'
+                          ? 'Thanh toán lại'
+                          : 'Thanh toán ngay'}
                       </button>
-                    </div>
-                  </div>
-                </div>
+                    ) : null
+                  }
+                />
               );
             })}
           </div>

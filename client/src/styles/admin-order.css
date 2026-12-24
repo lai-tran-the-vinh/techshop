@@ -377,6 +377,69 @@
   background: #fff5f5 !important;
 }
 
+/* View Mode Switcher (List / Table) */
+.ao-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.ao-view-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #64748b !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ao-view-btn:hover {
+  color: #111827 !important;
+}
+
+.ao-view-btn.is-active {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #cb1c22 !important;
+}
+
+/* Card List Container */
+.ao-list-wrap {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ao-list-empty {
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.ao-list-pagination {
+  padding: 14px 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* Table Polish */
 .ao-table .ant-table {
   background: transparent;
