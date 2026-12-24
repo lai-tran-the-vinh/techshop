@@ -1,6 +1,6 @@
 // SpeechToTextButton.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { IoMic, IoStopCircle } from 'react-icons/io5';
+import { HiOutlineMicrophone, HiOutlineStopCircle } from 'react-icons/hi2';
 
 const SpeechToTextButton = ({ onTranscript, onListeningChange, className }) => {
   const [isListening, setIsListening] = useState(false);
@@ -85,7 +85,11 @@ const SpeechToTextButton = ({ onTranscript, onListeningChange, className }) => {
       aria-label={isListening ? 'Dừng ghi âm' : 'Nhập bằng giọng nói'}
       className={`chatbot-mic-btn ${isListening ? 'is-listening' : ''} ${className || ''}`}
     >
-      {isListening ? <IoStopCircle size={20} /> : <IoMic size={19} />}
+      {isListening ? (
+        <HiOutlineStopCircle size={19} />
+      ) : (
+        <HiOutlineMicrophone size={17} />
+      )}
     </button>
   );
 };

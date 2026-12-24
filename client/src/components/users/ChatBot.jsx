@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import SpeechToTextButton from './SpeechToTextButton';
 import {
-  IoSend,
   IoClose,
   IoRefresh,
   IoExpand,
@@ -9,6 +8,7 @@ import {
   IoChevronForward,
   IoChatbubbleEllipses,
 } from 'react-icons/io5';
+import { HiPaperAirplane } from 'react-icons/hi2';
 import { RiCustomerService2Fill } from 'react-icons/ri';
 import axiosInstance, { callFreshToken } from '@/services/apis';
 import { jwtDecode } from 'jwt-decode';
@@ -80,6 +80,13 @@ const Chatbot = () => {
     }
     wasRecordingRef.current = isRecording;
   }, [isRecording]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 92)}px`;
+  }, [input, visible]);
 
   // --- Kiểm tra và refresh token nếu cần ---
   const ensureValidToken = async () => {
@@ -390,42 +397,52 @@ const Chatbot = () => {
             ))}
           </div>
 
-          {/* Thanh nhập phẳng gắn đáy khung chat (kiểu Shopee / FPTShop) */}
-          <div className="px-[10px] py-[10px] bg-white border-t border-[#e5e7eb] flex items-center gap-[6px] shrink-0">
-            <SpeechToTextButton
-              onTranscript={handleTranscript}
-              onListeningChange={handleListeningChange}
-            />
-            <input
-              ref={inputRef}
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSend();
-                }
-              }}
-              placeholder={
-                isRecording
-                  ? 'Đang nghe giọng nói của bạn...'
-                  : 'Nhập nội dung cần hỗ trợ...'
-              }
-              disabled={loading || isRecording}
-              className="flex-1 bg-transparent border-none focus:outline-none text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] px-[4px] py-[6px]"
-            />
-            <button
-              type="button"
-              onClick={() => handleSend()}
-              disabled={!canSend}
-              aria-label="Gửi tin nhắn"
-              className={`chatbot-send-btn ${
-                canSend ? 'is-active' : 'is-disabled'
+          {/* Khu vực nhập tin nhắn dạng viên nang phẳng, gọn và chuyên nghiệp */}
+          <div className="chatbot-composer-wrap">
+            <div
+              className={`chatbot-composer ${
+                isRecording ? 'is-recording' : ''
               }`}
             >
-              <IoSend size={16} />
-            </button>
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (canSend) handleSend();
+                  }
+                }}
+                placeholder={
+                  isRecording
+                    ? 'Đang nghe giọng nói của bạn...'
+                    : 'Nhập tin nhắn...'
+                }
+                disabled={loading || isRecording}
+                className="chatbot-composer-input"
+              />
+
+              <div className="chatbot-composer-actions">
+                <SpeechToTextButton
+                  onTranscript={handleTranscript}
+                  onListeningChange={handleListeningChange}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleSend()}
+                  disabled={!canSend}
+                  aria-label="Gửi tin nhắn"
+                  title="Gửi tin nhắn"
+                  className={`chatbot-send-btn ${
+                    canSend ? 'is-active' : 'is-disabled'
+                  }`}
+                >
+                  <HiPaperAirplane size={15} />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
