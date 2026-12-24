@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { createAvatar } from '@dicebear/core';
-import * as initials from '@dicebear/initials';
+import React, { useEffect, useState } from 'react';
+import { HiUser } from 'react-icons/hi2';
 
 function UserAvatar({ name = '', src, size = 36, className = '' }) {
   const [imgError, setImgError] = useState(false);
@@ -9,29 +8,33 @@ function UserAvatar({ name = '', src, size = 36, className = '' }) {
     setImgError(false);
   }, [src]);
 
-  const dicebearUri = useMemo(() => {
-    const seed = String(name || '').trim() || 'User';
-    return createAvatar(initials, {
-      seed,
-      radius: 50,
-      chars: 2,
-      fontSize: 42,
-      fontWeight: 600,
-    }).toDataUri();
-  }, [name]);
-
-  const avatarSrc = Boolean(src) && !imgError ? src : dicebearUri;
+  if (src && !imgError) {
+    return (
+      <img
+        src={src}
+        alt={name || 'Avatar'}
+        onError={() => setImgError(true)}
+        style={{ width: size, height: size }}
+        className={`rounded-full object-cover shrink-0 select-none ${className}`}
+      />
+    );
+  }
 
   return (
-    <img
-      src={avatarSrc}
-      alt={name || 'Avatar'}
-      onError={() => {
-        if (src && !imgError) setImgError(true);
+    <span
+      role="img"
+      aria-label={name || 'Avatar'}
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: '#e2e8f0',
+        color: '#475569',
+        border: '1px solid #cbd5e1',
       }}
-      style={{ width: size, height: size }}
-      className={`rounded-full object-cover shrink-0 select-none ${className}`}
-    />
+      className={`rounded-full inline-flex items-center justify-center shrink-0 select-none box-border ${className}`}
+    >
+      <HiUser size={Math.max(14, Math.round(size * 0.54))} />
+    </span>
   );
 }
 

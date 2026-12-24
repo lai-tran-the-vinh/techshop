@@ -398,18 +398,21 @@ function AdminLayout() {
         />
       </div>
 
-      <div className="mt-auto px-10 py-10 border-t border-[#f1f5f9] flex flex-col gap-4">
+      <div
+        className={`mt-auto py-10 border-t border-[#f1f5f9] flex flex-col gap-4 ${
+          isCollapsedDesktop ? 'px-0 items-center' : 'px-10'
+        }`}
+      >
         <Tooltip
           title={isCollapsedDesktop ? 'Về trang chủ' : ''}
           placement="right"
         >
           <Button
             type="default"
-            className="adm-sider-footer-btn"
+            className={`adm-sider-footer-btn ${
+              isCollapsedDesktop ? 'is-collapsed' : ''
+            }`}
             onClick={() => navigate('/')}
-            style={{
-              justifyContent: isCollapsedDesktop ? 'center' : 'flex-start',
-            }}
           >
             <HiOutlineArrowTopRightOnSquare size={18} />
             {!isCollapsedDesktop && <span>Về trang chủ</span>}
@@ -419,11 +422,10 @@ function AdminLayout() {
         <Tooltip title={isCollapsedDesktop ? 'Đăng xuất' : ''} placement="right">
           <Button
             type="default"
-            className="adm-sider-footer-btn is-logout"
+            className={`adm-sider-footer-btn is-logout ${
+              isCollapsedDesktop ? 'is-collapsed' : ''
+            }`}
             onClick={handleLogout}
-            style={{
-              justifyContent: isCollapsedDesktop ? 'center' : 'flex-start',
-            }}
           >
             <HiOutlineArrowRightOnRectangle size={18} />
             {!isCollapsedDesktop && <span>Đăng xuất</span>}
