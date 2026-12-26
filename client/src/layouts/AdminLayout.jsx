@@ -1,6 +1,6 @@
 import { useAppContext } from '@contexts';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Layout, Typography, Menu, Button, Tooltip, Drawer } from 'antd';
+import { Layout, Typography, Menu, Button, Tooltip, Drawer, Dropdown } from 'antd';
 import '@styles/admin-layout.css';
 import '@styles/admin-common.css';
 import { useEffect, useMemo, useState } from 'react';
@@ -352,35 +352,42 @@ function AdminLayout() {
 
   const isCollapsedDesktop = collapsed && !isMobile;
 
+  const userMenuItems = [
+    {
+      key: 'profile-info',
+      disabled: true,
+      label: (
+        <div className="py-[2px] min-w-[180px] cursor-default">
+          <div className="text-[13.5px] font-semibold text-[#0f172a] leading-snug">
+            {user?.name || 'Quản trị viên'}
+          </div>
+          {user?.email && (
+            <div className="text-[12px] text-[#4b5563] mt-[1px]">
+              {user.email}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    { type: 'divider' },
+    {
+      key: 'storefront',
+      icon: <HiOutlineArrowTopRightOnSquare size={15} />,
+      label: 'Xem cửa hàng',
+      onClick: () => navigate('/'),
+    },
+    {
+      key: 'logout',
+      danger: true,
+      icon: <HiOutlineArrowRightOnRectangle size={15} />,
+      label: 'Đăng xuất',
+      onClick: handleLogout,
+    },
+  ];
+
   const SidebarContent = () => (
     <div className="h-full flex flex-col bg-white">
-      <div
-        className={`flex items-center border-b border-[#e5e7eb] ${
-          isCollapsedDesktop ? 'justify-center py-14 px-8' : 'gap-12 py-14 px-16'
-        }`}
-      >
-        {isCollapsedDesktop ? (
-          <Tooltip title={user?.name || 'Quản trị viên'} placement="right">
-            <span>
-              <UserAvatar name={user?.name} src={user?.avatar} size={38} />
-            </span>
-          </Tooltip>
-        ) : (
-          <>
-            <UserAvatar name={user?.name} src={user?.avatar} size={40} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[#0f172a] font-semibold text-[13.5px] leading-snug truncate">
-                {user?.name || 'Quản trị viên'}
-              </div>
-              <div className="text-[#4b5563] text-[12px] truncate">
-                {user?.email}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-8">
+      <div className="flex-1 overflow-y-auto py-10">
         <Menu
           mode="inline"
           items={navItems}
@@ -438,7 +445,7 @@ function AdminLayout() {
   return (
     <Layout className="w-full max-w-[100vw] overflow-x-hidden">
       <Header
-        className="font-inter! bg-gradient-primary-to-secondary!"
+        className="font-inter!"
         style={{
           padding: isMobile ? '0 14px' : '0 20px',
           width: '100%',
@@ -452,27 +459,72 @@ function AdminLayout() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          background: '#ffffff',
+          borderBottom: '1px solid #e2e6ec',
         }}
       >
-        <div className="flex items-center gap-10">
+        <div className="flex items-center gap-[10px]">
           <button
             type="button"
-            className="w-[38px] h-[38px] inline-flex items-center justify-center rounded-lg border-none bg-transparent! text-white! hover:bg-white/15! transition-colors cursor-pointer p-0"
-            style={{ color: '#ffffff' }}
+            className="adm-header-menu-btn"
             onClick={handleMenuToggle}
             aria-label="Mở/đóng thanh điều hướng"
           >
-            <HiOutlineBars3 size={22} />
+            <HiOutlineBars3 size={21} />
           </button>
 
           <Link
             to="/admin/dashboard"
-            className="inline-flex items-center leading-none"
+            className="inline-flex items-center gap-[10px] leading-none"
           >
-            <Text className="font-bold! text-[21px]! lg:text-[23px]! leading-none! m-0! text-white! tracking-tight">
+            <Text className="font-bold! text-[21px]! lg:text-[22px]! leading-none! m-0! text-[#cb1c22]! tracking-tight">
               TechShop
             </Text>
+            <span
+              className="hidden sm:inline-block w-[1px] h-[14px] bg-[#d1d5db]"
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline-block text-[12.5px] font-medium text-[#4b5563]">
+              Quản trị
+            </span>
           </Link>
+        </div>
+
+        <div className="flex items-center gap-[10px]">
+          <Tooltip title={isMobile ? 'Xem cửa hàng' : ''} placement="bottom">
+            <button
+              type="button"
+              className="adm-header-store-btn"
+              onClick={() => navigate('/')}
+              aria-label="Xem cửa hàng"
+            >
+              <HiOutlineArrowTopRightOnSquare size={15} />
+              <span className="hidden sm:inline">Xem cửa hàng</span>
+            </button>
+          </Tooltip>
+
+          <span
+            className="hidden sm:inline-block w-[1px] h-[18px] bg-[#e5e7eb]"
+            aria-hidden="true"
+          />
+
+          <Dropdown
+            menu={{ items: userMenuItems }}
+            trigger={['click']}
+            placement="bottomRight"
+          >
+            <button
+              type="button"
+              className="adm-header-user-btn"
+              aria-label="Tài khoản quản trị"
+            >
+              <UserAvatar name={user?.name} src={user?.avatar} size={30} />
+              <span className="hidden md:inline text-[13.5px] font-medium text-[#111827] max-w-[160px] truncate">
+                {user?.name || 'Quản trị viên'}
+              </span>
+              <HiOutlineChevronDown size={14} className="text-[#4b5563]" />
+            </button>
+          </Dropdown>
         </div>
       </Header>
 
@@ -503,18 +555,24 @@ function AdminLayout() {
         {isMobile && (
           <Drawer
             title={
-              <Text className="font-bold! text-[20px]! m-0! text-white!">
-                TechShop
-              </Text>
+              <span className="inline-flex items-center gap-[8px] leading-none">
+                <Text className="font-bold! text-[20px]! m-0! text-[#cb1c22]! tracking-tight">
+                  TechShop
+                </Text>
+                <span className="w-[1px] h-[13px] bg-[#d1d5db]" aria-hidden="true" />
+                <span className="text-[12px] font-medium text-[#4b5563]">
+                  Quản trị
+                </span>
+              </span>
             }
             placement="left"
             onClose={() => setDrawerVisible(false)}
             open={drawerVisible}
             width={260}
-            closeIcon={<HiOutlineXMark size={20} className="text-white" />}
+            closeIcon={<HiOutlineXMark size={20} className="text-[#4b5563]" />}
             classNames={{
               header:
-                'bg-gradient-primary-to-secondary! border-none! h-[56px]! min-h-[56px]! max-h-[56px]! py-0! px-16!',
+                'bg-white! border-b! border-[#e2e6ec]! h-[56px]! min-h-[56px]! max-h-[56px]! py-0! px-16!',
             }}
             styles={{
               body: {
