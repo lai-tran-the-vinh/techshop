@@ -579,3 +579,440 @@
 .banner-feature-card:hover .banner-feature-cta {
   color: #991b1b;
 }
+
+/* ==========================================================================
+   TechShop Spotlight Command Search (Ctrl+K / /) — Apple / Raycast Grade
+   ========================================================================== */
+
+.ts-spotlight-trigger {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px 0 14px !important;
+  border-radius: 9999px;
+  background-color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  color: #4b5563 !important;
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+
+@media (min-width: 1024px) {
+  .ts-spotlight-trigger {
+    height: 42px;
+    padding: 0 10px 0 16px !important;
+  }
+}
+
+.ts-spotlight-trigger:hover {
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+
+.ts-spotlight-trigger:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.35),
+    0 4px 12px rgba(15, 23, 42, 0.16);
+}
+
+.ts-spotlight-trigger-icon {
+  color: #4b5563;
+  flex-shrink: 0;
+  transition: color 0.16s ease;
+}
+
+.ts-spotlight-trigger:hover .ts-spotlight-trigger-icon {
+  color: #cb1c22;
+}
+
+.ts-spotlight-trigger-placeholder {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.16s ease;
+}
+
+.ts-spotlight-trigger:hover .ts-spotlight-trigger-placeholder {
+  color: #111827;
+}
+
+.ts-spotlight-kbd-pill {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background-color: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  color: #4b5563;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.ts-spotlight-trigger:hover .ts-spotlight-kbd-pill {
+  background-color: #e5e7eb;
+  border-color: #d1d5db;
+  color: #111827;
+}
+
+@media (min-width: 640px) {
+  .ts-spotlight-kbd-pill {
+    display: inline-flex;
+  }
+}
+
+@keyframes tsSpotlightBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tsSpotlightDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ts-spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background-color: rgba(15, 23, 42, 0.46);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+  animation: tsSpotlightBackdropIn 0.15s ease-out forwards;
+}
+
+@media (min-width: 640px) {
+  .ts-spotlight-backdrop {
+    padding: min(10vh, 84px) 20px 24px;
+  }
+}
+
+.ts-spotlight-dialog {
+  width: 100%;
+  max-width: 600px;
+  max-height: calc(100dvh - 24px);
+  background-color: #ffffff;
+  border: 1px solid #e2e6ec;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.26);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: tsSpotlightDialogIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (min-width: 640px) {
+  .ts-spotlight-dialog {
+    max-height: min(620px, calc(100vh - 120px));
+  }
+}
+
+.ts-spotlight-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.ts-spotlight-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.ts-spotlight-input::placeholder {
+  color: #6b7280;
+}
+
+.ts-spotlight-clear {
+  width: 28px;
+  height: 28px;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 9999px;
+  background: transparent !important;
+  color: #6b7280 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.ts-spotlight-clear:hover {
+  background-color: #f3f4f6 !important;
+  color: #0f172a !important;
+}
+
+.ts-spotlight-submit-btn {
+  height: 30px;
+  padding: 0 12px !important;
+  border: none !important;
+  border-radius: 7px;
+  background-color: #cb1c22 !important;
+  color: #ffffff !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.ts-spotlight-submit-btn:hover {
+  background-color: #b2181e !important;
+}
+
+.ts-spotlight-esc-btn {
+  height: 24px;
+  padding: 0 7px !important;
+  border-radius: 6px;
+  background-color: #f3f4f6 !important;
+  border: 1px solid #e2e6ec !important;
+  color: #4b5563 !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.ts-spotlight-esc-btn:hover {
+  background-color: #e5e7eb !important;
+  color: #0f172a !important;
+}
+
+.ts-spotlight-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+.ts-spotlight-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ts-spotlight-body::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 9999px;
+}
+
+.ts-spotlight-section-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #6b7280;
+  line-height: 1.3;
+}
+
+.ts-spotlight-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 11px;
+  border-radius: 9999px;
+  background-color: #f3f4f6 !important;
+  border: 1px solid transparent !important;
+  color: #1f2937 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.ts-spotlight-chip.is-cat {
+  padding: 0 12px;
+  background-color: #ffffff !important;
+  border-color: #e2e6ec !important;
+}
+
+.ts-spotlight-chip:hover {
+  background-color: #e5e7eb !important;
+  color: #0f172a !important;
+}
+
+.ts-spotlight-chip.is-cat:hover {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #cb1c22 !important;
+}
+
+.ts-spotlight-chip-del {
+  width: 17px;
+  height: 17px;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 9999px;
+  background: transparent !important;
+  color: #6b7280 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ts-spotlight-chip-del:hover {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+.ts-spotlight-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px;
+  background: transparent !important;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.ts-spotlight-item:hover,
+.ts-spotlight-item.is-active {
+  background-color: #f4f5f7 !important;
+  border-color: #e5e7eb !important;
+}
+
+.ts-spotlight-item:hover .ts-spotlight-item-name,
+.ts-spotlight-item.is-active .ts-spotlight-item-name {
+  color: #cb1c22;
+}
+
+.ts-spotlight-text-btn {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #6b7280 !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  transition: color 0.14s ease;
+}
+
+.ts-spotlight-text-btn:hover {
+  color: #cb1c22 !important;
+}
+
+.ts-spotlight-text-btn.is-primary {
+  color: #cb1c22 !important;
+}
+
+.ts-spotlight-text-btn.is-primary:hover {
+  color: #991b1b !important;
+}
+
+.ts-spotlight-footer {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 16px;
+  background-color: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+  font-size: 11.5px;
+  color: #4b5563;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .ts-spotlight-footer {
+    display: flex;
+  }
+}
+
+.ts-spotlight-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #1f2937;
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}

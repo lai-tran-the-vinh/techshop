@@ -263,7 +263,7 @@ function Header() {
         </div>
 
         {/* SEARCH (DESKTOP) */}
-        <div className="hidden lg:flex items-center flex-1 max-w-[460px]">
+        <div className="hidden lg:flex items-center flex-1 max-w-[500px]">
           <SearchBox />
         </div>
 
