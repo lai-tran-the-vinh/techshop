@@ -25,7 +25,7 @@ import {
 } from 'react-icons/hi2';
 import '@styles/product-detail.css';
 import Products from '@services/products';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Link,
   useLocation,
@@ -150,8 +150,29 @@ function ProductDetailContent({ id }) {
   const [showAllWarranties, setShowAllWarranties] = useState(
     () => initialSaved?.showAllWarranties ?? false,
   );
+  const buyBoxCtaRef = useRef(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
 
   const loading = isProductPending;
+
+  useEffect(() => {
+    if (loading) return;
+    const target = buyBoxCtaRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBar(!entry.isIntersecting);
+      },
+      {
+        rootMargin: '-68px 0px 0px 0px',
+        threshold: 0.05,
+      },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [loading, product?._id]);
 
   useEffect(() => {
     if (productData?.variants?.length > 0) {
@@ -922,8 +943,11 @@ function ProductDetailContent({ id }) {
               </div>
             )}
 
-            {/* Primary CTA Buttons inside Buy Box */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-auto pt-[4px]">
+            {/* Primary CTA Buttons inside Buy Box (sticky bar only appears when scrolled past this) */}
+            <div
+              ref={buyBoxCtaRef}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-auto pt-[4px]"
+            >
               <button
                 type="button"
                 disabled={!canPurchase}
@@ -1067,15 +1091,18 @@ function ProductDetailContent({ id }) {
         className="mt-[20px] px-[12px] sm:px-0"
       />
 
-      {/* Flat Sticky Bottom Purchase Bar */}
-      <div className="pd-sticky-bar">
-        <div className="w-full lg:w-5/6 mx-auto px-[12px] sm:px-[16px] lg:px-0 py-[10px] flex items-center justify-between gap-[12px]">
+      {/* Scroll-aware Flat Sticky Bottom Purchase Bar */}
+      <div
+        className={`pd-sticky-bar ${showStickyBar ? '' : 'is-hidden'}`}
+        aria-hidden={!showStickyBar}
+      >
+        <div className="w-full lg:w-5/6 mx-auto px-[12px] sm:px-[16px] lg:px-0 flex items-center justify-between gap-[12px]">
           {/* Product summary (Desktop) */}
           <div className="hidden lg:flex items-center gap-[12px] min-w-0 flex-1">
             <img
               src={variantImages?.[0] || product?.thumbnail}
               alt={product?.name}
-              className="w-[46px] h-[46px] object-contain rounded-[8px] border border-gray-100 bg-white p-[2px] shrink-0"
+              className="w-[44px] h-[44px] object-contain rounded-[8px] border border-gray-100 bg-white p-[2px] shrink-0"
             />
             <div className="min-w-0">
               <div className="text-[14px] font-semibold text-[#111827] truncate">
@@ -1105,7 +1132,7 @@ function ProductDetailContent({ id }) {
               type="button"
               disabled={!canPurchase}
               onClick={onAddToCartClick}
-              className="pd-btn-outline h-[41px]! px-[14px]! sm:px-[18px]! text-[14px]!"
+              className="pd-btn-outline h-[40px]! px-[14px]! sm:px-[18px]! text-[14px]!"
             >
               <IoCartOutline size={17} />
               <span className="hidden sm:inline">Thêm vào giỏ</span>
@@ -1115,7 +1142,7 @@ function ProductDetailContent({ id }) {
               type="button"
               disabled={!canPurchase}
               onClick={onBuyNowClick}
-              className="pd-btn-primary h-[41px]! px-[20px]! sm:px-[26px]! text-[14px]!"
+              className="pd-btn-primary h-[40px]! px-[20px]! sm:px-[26px]! text-[14px]!"
             >
               <span>Mua ngay</span>
             </button>
