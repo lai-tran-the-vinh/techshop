@@ -326,8 +326,8 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
         </div>
         <div className="ao-kpi-body">
           <Tooltip title={`${formatCurrency(stats.totalRevenue)} VNĐ`}>
-            <div className="ao-kpi-value emerald">
-              {formatCurrency(stats.totalRevenue)}₫
+            <div className="ao-kpi-value">
+              {formatCurrency(stats.totalRevenue)}đ
             </div>
           </Tooltip>
           <span className="ao-kpi-caption">Toàn hệ thống</span>
@@ -345,7 +345,7 @@ const OrderStatistics = ({ orders, filters, branches, onSelectStatus }) => {
           <div className="ao-kpi-body">
             <Tooltip title={`${formatCurrency(stats.branchRevenue)} VNĐ`}>
               <div className="ao-kpi-value">
-                {formatCurrency(stats.branchRevenue)}₫
+                {formatCurrency(stats.branchRevenue)}đ
               </div>
             </Tooltip>
             <span className="ao-kpi-caption">Theo chi nhánh đang lọc</span>
