@@ -1,7 +1,6 @@
-import { Spin, Drawer } from 'antd';
+import { Spin, Drawer, Tooltip } from 'antd';
 import {
   IoCallOutline,
-  IoCartOutline,
   IoCheckmark,
   IoCheckmarkCircle,
   IoChevronForward,
@@ -17,6 +16,7 @@ import {
 } from 'react-icons/io5';
 import { BsTruck } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
+import { LuShoppingCart } from 'react-icons/lu';
 import {
   HiCheck,
   HiChevronRight,
@@ -173,6 +173,29 @@ function ProductDetailContent({ id }) {
     observer.observe(target);
     return () => observer.disconnect();
   }, [loading, product?._id]);
+
+  // Đồng bộ trạng thái ẩn/hiện thanh mua hàng cố định với nút Chat tư vấn
+  useEffect(() => {
+    document.documentElement.dataset.pdStickyBar = showStickyBar
+      ? 'visible'
+      : 'hidden';
+    window.dispatchEvent(
+      new CustomEvent('techshop:sticky-bar-change', {
+        detail: { visible: showStickyBar },
+      }),
+    );
+  }, [showStickyBar]);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.dataset.pdStickyBar = 'hidden';
+      window.dispatchEvent(
+        new CustomEvent('techshop:sticky-bar-change', {
+          detail: { visible: false },
+        }),
+      );
+    };
+  }, []);
 
   useEffect(() => {
     if (productData?.variants?.length > 0) {
@@ -946,25 +969,43 @@ function ProductDetailContent({ id }) {
             {/* Primary CTA Buttons inside Buy Box (sticky bar only appears when scrolled past this) */}
             <div
               ref={buyBoxCtaRef}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] mt-auto pt-[4px]"
+              className="mt-auto pt-[14px] border-t border-[#f1f5f9] flex items-stretch gap-[8px]"
             >
-              <button
-                type="button"
-                disabled={!canPurchase}
-                onClick={onAddToCartClick}
-                className="pd-btn-outline w-full"
+              <Tooltip
+                title={
+                  !selectedColor
+                    ? 'Vui lòng chọn màu sắc'
+                    : isOutOfStock
+                      ? 'Chi nhánh này tạm hết hàng'
+                      : 'Thêm vào giỏ hàng'
+                }
+                placement="top"
               >
-                <IoCartOutline size={17} />
-                <span>Thêm vào giỏ</span>
-              </button>
+                <span className="inline-flex shrink-0">
+                  <button
+                    type="button"
+                    disabled={!canPurchase}
+                    onClick={onAddToCartClick}
+                    aria-label="Thêm vào giỏ hàng"
+                    className="pd-btn-outline pd-btn-cart-hero"
+                  >
+                    <LuShoppingCart size={20} strokeWidth={1.9} />
+                  </button>
+                </span>
+              </Tooltip>
 
               <button
                 type="button"
                 disabled={!canPurchase}
                 onClick={onBuyNowClick}
-                className="pd-btn-primary w-full"
+                className="pd-btn-primary pd-btn-buy-hero flex-1"
               >
-                <span>Mua ngay</span>
+                <span className="text-[14px] font-semibold leading-tight">
+                  Mua ngay
+                </span>
+                <span className="text-[11px] font-normal text-white/85 leading-tight">
+                  Giao tận nơi hoặc nhận tại cửa hàng
+                </span>
               </button>
             </div>
 
@@ -1127,14 +1168,14 @@ function ProductDetailContent({ id }) {
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-[8px] sm:gap-[10px] shrink-0">
+          <div className="flex items-center gap-[8px] shrink-0">
             <button
               type="button"
               disabled={!canPurchase}
               onClick={onAddToCartClick}
-              className="pd-btn-outline h-[40px]! px-[14px]! sm:px-[18px]! text-[14px]!"
+              className="pd-btn-outline px-[14px]! sm:px-[16px]!"
             >
-              <IoCartOutline size={17} />
+              <LuShoppingCart size={16} strokeWidth={1.9} />
               <span className="hidden sm:inline">Thêm vào giỏ</span>
             </button>
 
@@ -1142,7 +1183,7 @@ function ProductDetailContent({ id }) {
               type="button"
               disabled={!canPurchase}
               onClick={onBuyNowClick}
-              className="pd-btn-primary h-[40px]! px-[20px]! sm:px-[26px]! text-[14px]!"
+              className="pd-btn-primary px-[20px]! sm:px-[24px]!"
             >
               <span>Mua ngay</span>
             </button>

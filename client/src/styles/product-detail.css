@@ -347,18 +347,18 @@
 
 /* CTA Buttons */
 .pd-btn-primary {
-  height: 44px;
+  height: 40px;
   padding: 0 20px;
   border-radius: 8px;
   background-color: #cb1c22 !important;
   color: #ffffff !important;
   border: 1px solid #cb1c22 !important;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -378,18 +378,18 @@
 }
 
 .pd-btn-outline {
-  height: 44px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
   border-radius: 8px;
   background-color: #fef2f2 !important;
   color: #cb1c22 !important;
   border: 1px solid #fecaca !important;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -408,6 +408,23 @@
   border-color: #f5d5d7 !important;
   color: #d98a8e !important;
   cursor: not-allowed;
+}
+
+/* Buy Box 2-line primary CTA & height-matched cart button */
+.pd-btn-buy-hero {
+  height: auto;
+  min-height: 48px;
+  padding: 7px 16px;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.pd-btn-cart-hero {
+  width: 48px;
+  height: auto;
+  min-height: 48px;
+  padding: 0;
 }
 
 .pd-btn-secondary {
