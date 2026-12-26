@@ -14,7 +14,6 @@ import {
   Space,
   Tag,
   Segmented,
-  Empty,
 } from 'antd';
 import {
   HiOutlineArrowTrendingUp,
@@ -277,7 +276,8 @@ const Dashboard = () => {
     const isPositive = change > 0;
     const isNegative = change < 0;
 
-    const color = isPositive ? '#059669' : isNegative ? '#dc2626' : '#64748b';
+    const color = isPositive ? '#047857' : isNegative ? '#b91c1c' : '#374151';
+    const bg = isPositive ? '#ecfdf5' : isNegative ? '#fef2f2' : '#f1f5f9';
     const Icon = isPositive
       ? HiOutlineArrowTrendingUp
       : isNegative
@@ -285,15 +285,18 @@ const Dashboard = () => {
         : HiOutlineMinus;
 
     return (
-      <div className="inline-flex items-center gap-6 mt-2">
+      <div className="inline-flex items-center gap-[8px] mt-[2px]">
         <span
-          className="inline-flex items-center gap-4 text-[12px] font-medium tabular-nums"
-          style={{ color }}
+          className="inline-flex items-center gap-[4px] px-[7px] py-[2px] rounded-full text-[12px] font-semibold tabular-nums"
+          style={{ color, backgroundColor: bg }}
         >
           {showIcon && <Icon size={13} />}
+          {isPositive ? '+' : isNegative ? '-' : ''}
           {Math.abs(change).toFixed(1)}%
         </span>
-        <span className="text-[12px] text-[#94a3b8]">so với kỳ trước</span>
+        <span className="text-[12.5px] font-medium text-[#4b5563]">
+          so với kỳ trước
+        </span>
       </div>
     );
   };
@@ -403,39 +406,39 @@ const Dashboard = () => {
                   data={branchChartData?.length ? branchChartData : []}
                   margin={{ top: 16, right: 16, bottom: 12, left: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis
                     dataKey="date"
-                    stroke="#cbd5e1"
+                    stroke="#d1d5db"
                     fontSize={12}
-                    tick={{ fill: '#64748b' }}
+                    tick={{ fill: '#374151' }}
                   />
                   <YAxis
-                    stroke="#cbd5e1"
+                    stroke="#d1d5db"
                     fontSize={12}
-                    tick={{ fill: '#64748b' }}
+                    tick={{ fill: '#374151' }}
                     tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
                   />
                   <Legend
                     wrapperStyle={{
                       paddingTop: 12,
                       fontSize: 13,
-                      color: '#334155',
+                      color: '#1f2937',
                       fontWeight: 500,
                     }}
                   />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#ffffff',
-                      border: '1px solid #e5e7eb',
+                      border: '1px solid #d1d5db',
                       borderRadius: '8px',
-                      boxShadow: 'none',
+                      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                       padding: '10px 12px',
                       fontSize: '13px',
                     }}
                     formatter={(value, name) => {
                       if (name === 'Doanh thu' || name === 'Lợi nhuận') {
-                        return [`${formatCurrency(value)}₫`, name];
+                        return [`${formatCurrency(value)}đ`, name];
                       }
                       return [value.toLocaleString(), name];
                     }}
@@ -468,10 +471,12 @@ const Dashboard = () => {
             <div className="p-16">
               {pieChartData.length === 0 ? (
                 <div className="h-[260px] flex items-center justify-center">
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="Chưa có dữ liệu doanh thu chi nhánh"
-                  />
+                  <div className="adm-empty py-[24px]!">
+                    <p className="adm-empty-title">Chưa có dữ liệu chi nhánh</p>
+                    <p className="adm-empty-desc">
+                      Doanh thu phân bổ theo cửa hàng sẽ hiển thị tại đây khi phát sinh đơn hàng.
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -504,7 +509,7 @@ const Dashboard = () => {
                           fontSize: '13px',
                         }}
                         formatter={(value) => [
-                          `${formatCurrency(value)}₫`,
+                          `${formatCurrency(value)}đ`,
                           'Doanh thu',
                         ]}
                       />
@@ -534,7 +539,7 @@ const Dashboard = () => {
                           </span>
                         </div>
                         <span className="text-[#111827] font-semibold tabular-nums whitespace-nowrap ml-8">
-                          {formatCurrency(item.totalRevenue)}₫
+                          {formatCurrency(item.totalRevenue)}đ
                         </span>
                       </div>
                     ))}
@@ -643,7 +648,7 @@ const Dashboard = () => {
       width: 130,
       render: (value) => (
         <span className="text-[13.5px] font-semibold text-[#111827] tabular-nums whitespace-nowrap">
-          {formatCurrency(value || 0)}₫
+          {formatCurrency(value || 0)}đ
         </span>
       ),
     },
@@ -698,7 +703,7 @@ const Dashboard = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#ffffff',
+          backgroundColor: '#f4f5f7',
         }}
       >
         <Spin size="large" />
@@ -767,7 +772,7 @@ const Dashboard = () => {
             type="button"
             onClick={() => refetch()}
             className="adm-btn-default cursor-pointer border"
-            style={{ padding: '0 12px', height: 32, fontSize: 13 }}
+            style={{ padding: '0 13px', height: 34, fontSize: 13 }}
           >
             <HiOutlineArrowPath
               size={15}
@@ -788,7 +793,7 @@ const Dashboard = () => {
             </span>
           </div>
           <div className="adm-kpi-value">
-            {formatCurrency(Number(currentStats?.totalRevenue || 0))}₫
+            {formatCurrency(Number(currentStats?.totalRevenue || 0))}đ
           </div>
           {comparisonData?.comparison ? (
             <ChangeIndicator change={comparisonData.comparison.revenueChange} />
@@ -822,7 +827,7 @@ const Dashboard = () => {
             </span>
           </div>
           <div className="adm-kpi-value">
-            {formatCurrency(Number(currentStats?.totalProfit || 0))}₫
+            {formatCurrency(Number(currentStats?.totalProfit || 0))}đ
           </div>
           {comparisonData?.comparison ? (
             <ChangeIndicator
@@ -859,48 +864,49 @@ const Dashboard = () => {
                   data={chartData}
                   margin={{ top: 16, right: 8, bottom: 24, left: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis
                     dataKey="date"
-                    stroke="#cbd5e1"
+                    stroke="#d1d5db"
                     fontSize={12}
-                    tick={{ fill: '#64748b' }}
+                    tick={{ fill: '#374151' }}
                     padding={{ left: 10, right: 10 }}
                   />
                   <Brush
                     dataKey="date"
                     height={16}
-                    stroke="#94a3b8"
+                    stroke="#64748b"
+                    fill="#f8fafc"
                     travellerWidth={10}
                     traveller={false}
                     strokeDasharray="3 3"
                   />
                   <YAxis
                     yAxisId="left"
-                    stroke="#cbd5e1"
+                    stroke="#d1d5db"
                     fontSize={12}
                     tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
-                    tick={{ fill: '#64748b' }}
+                    tick={{ fill: '#374151' }}
                   />
                   <YAxis
                     yAxisId="right"
                     orientation="right"
-                    stroke="#cbd5e1"
+                    stroke="#d1d5db"
                     fontSize={12}
-                    tick={{ fill: '#64748b' }}
+                    tick={{ fill: '#374151' }}
                   />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#ffffff',
-                      border: '1px solid #e5e7eb',
+                      border: '1px solid #d1d5db',
                       borderRadius: '8px',
                       padding: '10px 12px',
-                      boxShadow: 'none',
+                      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                       fontSize: '13px',
                     }}
                     formatter={(value, name) => {
                       if (name === 'Doanh thu' || name === 'Lợi nhuận') {
-                        return [`${formatCurrency(value)}₫`, name];
+                        return [`${formatCurrency(value)}đ`, name];
                       }
                       return [value.toLocaleString(), name];
                     }}
@@ -909,7 +915,7 @@ const Dashboard = () => {
                     wrapperStyle={{
                       paddingTop: 10,
                       fontSize: 13,
-                      color: '#334155',
+                      color: '#1f2937',
                       fontWeight: 500,
                     }}
                   />
@@ -964,10 +970,14 @@ const Dashboard = () => {
             <div className="p-16">
               {paymentMethodData.length === 0 ? (
                 <div className="h-[340px] flex items-center justify-center">
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="Chưa có giao dịch trong kỳ này"
-                  />
+                  <div className="adm-empty py-[24px]!">
+                    <p className="adm-empty-title">
+                      Chưa có giao dịch trong kỳ này
+                    </p>
+                    <p className="adm-empty-desc">
+                      Tỉ trọng thanh toán tiền mặt và VNPay sẽ tự động cập nhật khi có đơn phát sinh.
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -997,7 +1007,7 @@ const Dashboard = () => {
                           fontSize: '13px',
                         }}
                         formatter={(value) => [
-                          `${formatCurrency(value)}₫`,
+                          `${formatCurrency(value)}đ`,
                           'Giá trị',
                         ]}
                       />
@@ -1033,7 +1043,7 @@ const Dashboard = () => {
                           </span>
                         </div>
                         <span className="text-[#111827] font-semibold tabular-nums">
-                          {formatCurrency(item.value)}₫
+                          {formatCurrency(item.value)}đ
                         </span>
                       </div>
                     ))}
@@ -1055,13 +1065,22 @@ const Dashboard = () => {
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">Top sản phẩm bán chạy</h2>
             </div>
-            <Table
-              className="adm-table is-compact"
-              dataSource={currentStats?.topSellingProducts || []}
-              columns={topProductsColumns}
-              pagination={false}
-              rowKey="productId"
-            />
+            {(currentStats?.topSellingProducts || []).length === 0 ? (
+              <div className="adm-empty py-[36px]!">
+                <p className="adm-empty-title">Chưa có sản phẩm bán ra</p>
+                <p className="adm-empty-desc">
+                  Danh sách bán chạy nhất sẽ tự động cập nhật khi có đơn hoàn tất trong kỳ.
+                </p>
+              </div>
+            ) : (
+              <Table
+                className="adm-table is-compact"
+                dataSource={currentStats?.topSellingProducts || []}
+                columns={topProductsColumns}
+                pagination={false}
+                rowKey="productId"
+              />
+            )}
           </div>
         </Col>
 
@@ -1070,21 +1089,30 @@ const Dashboard = () => {
             <div className="adm-panel-head">
               <h2 className="adm-panel-title">Sản phẩm được xem nhiều</h2>
             </div>
-            <Table
-              className="adm-table is-compact"
-              dataSource={currentStats?.mostViewedProducts || []}
-              columns={topViewCountColumns}
-              pagination={false}
-              rowKey="productId"
-            />
+            {(currentStats?.mostViewedProducts || []).length === 0 ? (
+              <div className="adm-empty py-[36px]!">
+                <p className="adm-empty-title">Chưa có dữ liệu lượt xem</p>
+                <p className="adm-empty-desc">
+                  Các sản phẩm được khách quan tâm nhiều nhất sẽ hiển thị tại đây.
+                </p>
+              </div>
+            ) : (
+              <Table
+                className="adm-table is-compact"
+                dataSource={currentStats?.mostViewedProducts || []}
+                columns={topViewCountColumns}
+                pagination={false}
+                rowKey="productId"
+              />
+            )}
           </div>
         </Col>
       </Row>
 
       {currentStats?.lastUpdated && (
-        <div className="text-center text-[12.5px] text-[#94a3b8] py-4">
+        <div className="text-center text-[12.5px] text-[#4b5563] py-4">
           Cập nhật lần cuối:{' '}
-          <span className="text-[#64748b] font-medium">
+          <span className="text-[#0f172a] font-semibold">
             {dayjs(currentStats.lastUpdated).format('DD/MM/YYYY · HH:mm:ss')}
           </span>
         </div>

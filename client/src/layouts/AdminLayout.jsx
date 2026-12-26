@@ -355,7 +355,7 @@ function AdminLayout() {
   const SidebarContent = () => (
     <div className="h-full flex flex-col bg-white">
       <div
-        className={`flex items-center border-b border-[#f1f5f9] ${
+        className={`flex items-center border-b border-[#e5e7eb] ${
           isCollapsedDesktop ? 'justify-center py-14 px-8' : 'gap-12 py-14 px-16'
         }`}
       >
@@ -369,10 +369,10 @@ function AdminLayout() {
           <>
             <UserAvatar name={user?.name} src={user?.avatar} size={40} />
             <div className="min-w-0 flex-1">
-              <div className="text-[#111827] font-medium text-[13.5px] leading-snug truncate">
+              <div className="text-[#0f172a] font-semibold text-[13.5px] leading-snug truncate">
                 {user?.name || 'Quản trị viên'}
               </div>
-              <div className="text-[#64748b] text-[12px] truncate">
+              <div className="text-[#4b5563] text-[12px] truncate">
                 {user?.email}
               </div>
             </div>
@@ -399,7 +399,7 @@ function AdminLayout() {
       </div>
 
       <div
-        className={`mt-auto py-10 border-t border-[#f1f5f9] flex flex-col gap-4 ${
+        className={`mt-auto py-10 border-t border-[#e5e7eb] flex flex-col gap-4 ${
           isCollapsedDesktop ? 'px-0 items-center' : 'px-10'
         }`}
       >
@@ -491,7 +491,7 @@ function AdminLayout() {
               left: 0,
               top: 60,
               background: '#ffffff',
-              borderRight: '1px solid #eaecf0',
+              borderRight: '1px solid #e2e6ec',
               transition: 'all 0.2s ease',
               zIndex: 999,
             }}
@@ -533,13 +533,13 @@ function AdminLayout() {
             marginLeft: isMobile ? 0 : collapsed ? 76 : 256,
             transition: 'margin-left 0.2s',
             minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
-            background: '#ffffff',
+            background: '#f4f5f7',
           }}
         >
           <Content
             style={{
               padding: isMobile ? '16px' : '24px 28px',
-              background: '#ffffff',
+              background: '#f4f5f7',
               minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
               overflowX: 'hidden',
             }}

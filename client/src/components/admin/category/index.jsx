@@ -158,7 +158,7 @@ const ModalCategory = (props) => {
       title={dataInit?._id ? 'Cập nhật danh mục' : 'Thêm danh mục mới'}
       open={visible}
       centered
-      width={860}
+      width={920}
       onCancel={handleReset}
       onOk={form.submit}
       confirmLoading={submitting}
@@ -313,89 +313,102 @@ const ModalCategory = (props) => {
                 Chưa có trường thông số bổ sung nào
               </div>
             ) : (
-              <div className="flex flex-col gap-10">
+              <div className="flex flex-col gap-[8px]">
+                <div className="hidden md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_112px_172px_94px_32px] gap-[8px] px-[10px] text-[12px] font-medium text-[#64748b]">
+                  <span>Nhãn hiển thị</span>
+                  <span>Mã trường (key)</span>
+                  <span>Kiểu dữ liệu</span>
+                  <span>Thuộc nhóm</span>
+                  <span>Bộ lọc</span>
+                  <span />
+                </div>
+
                 {extraFields.map((field, index) => (
                   <div
                     key={index}
-                    className="p-10 rounded-lg border border-[#f1f5f9] bg-[#fafbfc]"
+                    className="p-[10px] rounded-lg border border-[#e2e8f0] bg-[#fafbfc] grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_112px_172px_94px_32px] items-center gap-[8px]"
                   >
-                    <Row gutter={[10, 10]} align="middle">
-                      <Col xs={24} sm={12} md={5}>
-                        <Input
-                          placeholder="Nhãn hiển thị"
-                          value={field.label}
-                          onChange={(e) => {
-                            const updated = [...extraFields];
-                            updated[index] = { ...updated[index], label: e.target.value };
-                            setExtraFields(updated);
-                          }}
-                        />
-                      </Col>
-                      <Col xs={24} sm={12} md={5}>
-                        <Input
-                          placeholder="Mã trường (key)"
-                          value={field.name}
-                          onChange={(e) => {
-                            const updated = [...extraFields];
-                            updated[index] = { ...updated[index], name: e.target.value };
-                            setExtraFields(updated);
-                          }}
-                        />
-                      </Col>
-                      <Col xs={12} sm={8} md={4}>
-                        <Select
-                          placeholder="Kiểu"
-                          suffixIcon={<HiOutlineChevronDown size={15} />}
-                          value={field.type}
-                          style={{ width: '100%' }}
-                          onChange={(value) => {
-                            const updated = [...extraFields];
-                            updated[index] = { ...updated[index], type: value };
-                            setExtraFields(updated);
-                          }}
-                          options={fieldTypes}
-                        />
-                      </Col>
-                      <Col xs={12} sm={8} md={5}>
-                        <Select
-                          placeholder="Thuộc nhóm"
-                          suffixIcon={<HiOutlineChevronDown size={15} />}
-                          value={field.group}
-                          style={{ width: '100%' }}
-                          onChange={(value) => {
-                            const updated = [...extraFields];
-                            updated[index] = { ...updated[index], group: value };
-                            setExtraFields(updated);
-                          }}
-                          options={groupOptions}
-                        />
-                      </Col>
-                      <Col xs={16} sm={5} md={3}>
-                        <Checkbox
-                          checked={field.filterable}
-                          onChange={(e) => {
-                            const updated = [...extraFields];
-                            updated[index] = {
-                              ...updated[index],
-                              filterable: e.target.checked,
-                            };
-                            setExtraFields(updated);
-                          }}
-                        >
-                          Lọc được
-                        </Checkbox>
-                      </Col>
-                      <Col xs={8} sm={3} md={2} className="text-right">
-                        <Button
-                          className="adm-btn-icon is-danger"
-                          icon={<HiOutlineTrash size={15} />}
-                          onClick={() => {
-                            const updated = extraFields.filter((_, i) => i !== index);
-                            setExtraFields(updated);
-                          }}
-                        />
-                      </Col>
-                    </Row>
+                    <Input
+                      className="col-span-2 sm:col-span-1 md:col-span-1"
+                      placeholder="Nhãn hiển thị"
+                      value={field.label}
+                      onChange={(e) => {
+                        const updated = [...extraFields];
+                        updated[index] = {
+                          ...updated[index],
+                          label: e.target.value,
+                        };
+                        setExtraFields(updated);
+                      }}
+                    />
+
+                    <Input
+                      className="col-span-2 sm:col-span-1 md:col-span-1"
+                      placeholder="Mã trường (key)"
+                      value={field.name}
+                      onChange={(e) => {
+                        const updated = [...extraFields];
+                        updated[index] = {
+                          ...updated[index],
+                          name: e.target.value,
+                        };
+                        setExtraFields(updated);
+                      }}
+                    />
+
+                    <Select
+                      placeholder="Kiểu"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      value={field.type}
+                      style={{ width: '100%' }}
+                      onChange={(value) => {
+                        const updated = [...extraFields];
+                        updated[index] = { ...updated[index], type: value };
+                        setExtraFields(updated);
+                      }}
+                      options={fieldTypes}
+                    />
+
+                    <Select
+                      placeholder="Thuộc nhóm"
+                      suffixIcon={<HiOutlineChevronDown size={15} />}
+                      value={field.group}
+                      style={{ width: '100%' }}
+                      onChange={(value) => {
+                        const updated = [...extraFields];
+                        updated[index] = { ...updated[index], group: value };
+                        setExtraFields(updated);
+                      }}
+                      options={groupOptions}
+                    />
+
+                    <div className="col-span-2 md:contents flex items-center justify-between pt-[2px] md:pt-0">
+                      <Checkbox
+                        className="whitespace-nowrap!"
+                        checked={field.filterable}
+                        onChange={(e) => {
+                          const updated = [...extraFields];
+                          updated[index] = {
+                            ...updated[index],
+                            filterable: e.target.checked,
+                          };
+                          setExtraFields(updated);
+                        }}
+                      >
+                        Lọc được
+                      </Checkbox>
+
+                      <Button
+                        className="adm-btn-icon is-danger"
+                        icon={<HiOutlineTrash size={15} />}
+                        onClick={() => {
+                          const updated = extraFields.filter(
+                            (_, i) => i !== index,
+                          );
+                          setExtraFields(updated);
+                        }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
