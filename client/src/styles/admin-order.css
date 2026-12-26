@@ -84,9 +84,9 @@
 
 .ao-btn-create:disabled,
 .ao-btn-create.ant-btn-disabled {
-  background: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-  color: #94a3b8 !important;
+  background: rgba(203, 28, 34, 0.38) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
@@ -919,6 +919,7 @@
 /* ===== Admin Order Modals Polish ===== */
 .aod-modal .ant-modal-content {
   border-radius: 14px !important;
+  border: 1px solid #e2e8f0 !important;
   padding: 0 !important;
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
@@ -927,7 +928,7 @@
 .aod-modal .ant-modal-header {
   margin: 0 !important;
   padding: 16px 22px !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   background: #ffffff !important;
 }
 
@@ -955,8 +956,8 @@
 .aod-modal .ant-modal-footer {
   margin: 0 !important;
   padding: 13px 22px !important;
-  border-top: 1px solid #f1f5f9 !important;
-  background: #ffffff;
+  border-top: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1014,8 +1015,10 @@
 }
 
 .aod-modal .ant-modal-body > div > * + :not(.ant-alert) {
-  padding-top: 18px;
-  border-top: 1px solid #f1f5f9;
+  margin-left: -22px;
+  margin-right: -22px;
+  padding: 20px 22px 0;
+  border-top: 1px solid #e2e8f0;
 }
 
 .aod-section-card.is-flush {
@@ -1024,7 +1027,9 @@
 }
 
 .aod-modal .ant-modal-body > div > * + .aod-section-card.is-flush {
-  padding-top: 18px;
+  margin-left: -22px;
+  margin-right: -22px;
+  padding: 20px 22px 0;
 }
 
 .aod-section-head {
@@ -1070,7 +1075,7 @@
   gap: 14px;
   padding: 7px 0;
   font-size: 13px;
-  border-bottom: 1px dashed #f1f5f9;
+  border-bottom: 1px dashed #e2e8f0;
 }
 
 .aod-info-row:last-child {
@@ -1144,7 +1149,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 12px 0 0 0;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e2e8f0;
   background: transparent;
 }
 
@@ -1284,9 +1289,10 @@
 }
 
 .aoc-btn-add:disabled {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #94a3b8 !important;
+  background: #fff9f9 !important;
+  border-color: #f5d5d7 !important;
+  color: #d98a8e !important;
+  cursor: not-allowed !important;
 }
 
 .ao-page .ant-btn-icon,
@@ -1309,6 +1315,13 @@
 
   .aod-modal .ant-modal-body {
     padding: 14px 16px !important;
+  }
+
+  .aod-modal .ant-modal-body > div > * + :not(.ant-alert),
+  .aod-modal .ant-modal-body > div > * + .aod-section-card.is-flush {
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 16px 16px 0;
   }
 
   .aod-modal .ant-modal-footer {

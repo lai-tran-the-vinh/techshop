@@ -518,9 +518,9 @@
 }
 
 .cart-btn-primary:disabled {
-  background-color: #e5e7eb !important;
-  border-color: #e5e7eb !important;
-  color: #9ca3af !important;
+  background-color: rgba(203, 28, 34, 0.38) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
   cursor: not-allowed;
 }
 

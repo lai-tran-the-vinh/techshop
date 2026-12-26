@@ -371,9 +371,9 @@
 }
 
 .pd-btn-primary:disabled {
-  background-color: #e5e7eb !important;
-  border-color: #e5e7eb !important;
-  color: #9ca3af !important;
+  background-color: rgba(203, 28, 34, 0.38) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
   cursor: not-allowed;
 }
 
@@ -404,9 +404,9 @@
 }
 
 .pd-btn-outline:disabled {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  color: #94a3b8 !important;
+  background-color: #fff9f9 !important;
+  border-color: #f5d5d7 !important;
+  color: #d98a8e !important;
   cursor: not-allowed;
 }
 

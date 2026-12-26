@@ -144,7 +144,9 @@
 }
 
 .auth-submit-btn:disabled {
-  opacity: 0.65;
+  background-color: rgba(203, 28, 34, 0.38) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
   cursor: not-allowed;
 }
 
