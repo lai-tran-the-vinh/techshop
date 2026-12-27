@@ -4,10 +4,9 @@ import { useAppContext } from '@contexts';
 import { ChatBot } from '@components/users';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserInformation } from '@components/users';
-import { BsFillBagFill, BsGeoAltFill } from 'react-icons/bs';
+import { BsFillBagFill } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
-import { HiChevronDown, HiMapPin } from 'react-icons/hi2';
-import { IoPerson, IoSearch } from 'react-icons/io5';
+import { IoPerson } from 'react-icons/io5';
 import {
   Layout,
   Typography,
@@ -15,7 +14,6 @@ import {
   Flex,
   Spin,
   Dropdown,
-  Popover,
   Drawer,
   Image,
   Collapse,
@@ -30,8 +28,6 @@ import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 function Header() {
   const { user, message, logout } = useAppContext();
   const navigate = useNavigate();
-  const [branchOpen, setBranchOpen] = useState(false);
-  const [branchSearch, setBranchSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const Text = Typography;
 
@@ -77,15 +73,6 @@ function Header() {
     }
   };
 
-  const filteredBranches = allBrands.filter((branch) => {
-    if (!branchSearch.trim()) return true;
-    const q = branchSearch.trim().toLowerCase();
-    return (
-      branch.name?.toLowerCase().includes(q) ||
-      branch.address?.toLowerCase().includes(q)
-    );
-  });
-
   const renderBranchRow = (branch, index, isMobile = false) => (
     <div
       key={branch._id || index}
@@ -119,47 +106,6 @@ function Header() {
         <span>Chỉ đường</span>
         <FiArrowUpRight size={14} />
       </button>
-    </div>
-  );
-
-  const branchPopoverContent = (
-    <div className="w-[348px] font-inter bg-white">
-      <div className="px-[16px] py-[13px] bg-[#fafafa] border-b border-gray-200/80 flex items-center justify-between">
-        <span className="inline-flex items-center gap-[7px] text-[14.5px] font-bold text-[#111827]">
-          <BsGeoAltFill className="text-[#cb1c22] text-[15px]" />
-          <span>Hệ thống cửa hàng</span>
-        </span>
-        <span className="text-[12px] font-semibold text-[#cb1c22] bg-[#fef2f2] px-[9px] py-[2px] rounded-full">
-          {allBrands.length} chi nhánh
-        </span>
-      </div>
-
-      {allBrands.length >= 5 && (
-        <div className="px-[14px] pt-[10px] pb-[4px]">
-          <div className="flex items-center gap-[8px] px-[10px] py-[7px] rounded-full bg-[#f3f4f6] border border-transparent focus-within:bg-white focus-within:border-gray-300 transition-colors">
-            <IoSearch size={15} className="text-gray-400 shrink-0" />
-            <input
-              type="text"
-              value={branchSearch}
-              onChange={(e) => setBranchSearch(e.target.value)}
-              placeholder="Tìm cửa hàng..."
-              className="w-full bg-transparent border-none outline-none text-[12.5px] text-gray-800 placeholder:text-gray-400"
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="max-h-[320px] overflow-y-auto branch-list-scroll divide-y divide-gray-100">
-        {filteredBranches.length > 0 ? (
-          filteredBranches.map((branch, index) =>
-            renderBranchRow(branch, index),
-          )
-        ) : (
-          <div className="py-[24px] text-center text-[13px] text-gray-400">
-            Không tìm thấy chi nhánh phù hợp
-          </div>
-        )}
-      </div>
     </div>
   );
 
@@ -234,36 +180,8 @@ function Header() {
           </Link>
         </div>
 
-        {/* BRANCH (DESKTOP) */}
-        <div className="hidden lg:flex shrink-0">
-          <Popover
-            content={branchPopoverContent}
-            trigger={['hover', 'click']}
-            placement="bottomLeft"
-            arrow={false}
-            open={branchOpen}
-            onOpenChange={setBranchOpen}
-            overlayClassName="branch-popover"
-          >
-            <button
-              type="button"
-              className={`branch-trigger-btn ${branchOpen ? 'is-open' : ''}`}
-            >
-              <HiMapPin size={16} className="branch-trigger-icon shrink-0" />
-              <span className="text-[14px] font-semibold whitespace-nowrap">
-                Chi nhánh
-              </span>
-              <span className="branch-trigger-divider" aria-hidden="true" />
-              <HiChevronDown
-                size={14}
-                className="branch-trigger-chevron shrink-0"
-              />
-            </button>
-          </Popover>
-        </div>
-
         {/* SEARCH (DESKTOP) */}
-        <div className="hidden lg:flex items-center flex-1 max-w-[500px]">
+        <div className="hidden lg:flex items-center flex-1 max-w-[540px]">
           <SearchBox />
         </div>
 

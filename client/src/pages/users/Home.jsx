@@ -8,10 +8,14 @@ import BannerSlot, {
   trackBannerViewOnce,
 } from '@/components/app/BannerSlot';
 
-import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi2';
+import {
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+} from 'react-icons/hi2';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '@/contexts';
 import Recomment from '@/services/recommend';
+import { StoreLocatorSection } from '@/components/app';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys, STALE_TIME } from '@/lib/queryClient';
 import { useAllActiveBanners } from '@/hooks/useBanners';
@@ -259,6 +263,8 @@ function Home() {
           })()}
         </div>
       </section>
+      {/* Hệ thống cửa hàng TechShop (Interactive Split Sheet + Live Map) */}
+      <StoreLocatorSection />
     </div>
   );
 }
