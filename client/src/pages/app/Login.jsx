@@ -92,8 +92,8 @@ function Login() {
         </header>
 
         {/* Form Container */}
-        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[14px] sm:px-[32px] lg:px-[48px] pt-[16px] pb-[28px] sm:py-[36px]">
-          <div className="auth-card-shell mx-auto max-w-[420px] sm:max-w-[440px] lg:max-w-[390px]">
+        <div className="flex-1 flex flex-col px-[14px] sm:px-[32px] lg:px-[48px] py-[20px] sm:py-[36px]">
+          <div className="auth-card-shell mx-auto my-auto max-w-[420px] sm:max-w-[440px] lg:max-w-[390px]">
             {/* Heading */}
             <div className="auth-header">
               <h2 className="auth-title">Đăng nhập</h2>
@@ -195,12 +195,12 @@ function Login() {
               </Form.Item>
 
               {/* Divider */}
-              <div className="flex items-center gap-[12px] my-[18px]">
-                <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
-                <span className="text-[12px] text-[#6b7280] select-none">
-                  Hoặc
+              <div className="flex items-center gap-[12px] my-[16px]">
+                <span className="flex-1 h-[1px] bg-[#eef0f3]" />
+                <span className="text-[12px] text-[#9ca3af] select-none">
+                  hoặc
                 </span>
-                <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
+                <span className="flex-1 h-[1px] bg-[#eef0f3]" />
               </div>
 
               {/* Google Sign-In */}

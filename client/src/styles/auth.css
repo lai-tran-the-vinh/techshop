@@ -231,7 +231,9 @@
 }
 
 .auth-footer {
-  margin-top: 22px !important;
+  margin-top: 20px !important;
+  padding-top: 16px;
+  border-top: 1px solid #f1f3f6;
   text-align: center;
   font-size: 13.5px;
   color: #4b5563;
@@ -239,7 +241,8 @@
 
 @media (min-width: 640px) {
   .auth-footer {
-    margin-top: 26px !important;
+    margin-top: 22px !important;
+    padding-top: 18px;
     font-size: 14px;
   }
 }
@@ -263,12 +266,15 @@
 .auth-submit-btn {
   width: 100%;
   height: 42px;
-  border-radius: 9px;
-  border: none !important;
+  border-radius: 10px;
+  border: 1px solid #b5181e !important;
   background-color: #cb1c22 !important;
   color: #ffffff !important;
-  font-size: 14.5px;
-  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  box-shadow: none !important;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -276,22 +282,24 @@
   gap: 8px;
   transition:
     background-color 0.16s ease,
-    transform 0.12s ease;
+    border-color 0.16s ease;
 }
 
 @media (min-width: 640px) {
   .auth-submit-btn {
     height: 44px;
-    font-size: 15px;
+    font-size: 14.5px;
   }
 }
 
 .auth-submit-btn:hover:not(:disabled) {
-  background-color: #a6161b !important;
+  background-color: #b2181e !important;
+  border-color: #9e1419 !important;
 }
 
 .auth-submit-btn:active:not(:disabled) {
-  transform: scale(0.99);
+  background-color: #9c1419 !important;
+  border-color: #8a1115 !important;
 }
 
 .auth-submit-btn:disabled {
@@ -304,12 +312,15 @@
 .auth-google-btn {
   width: 100%;
   height: 42px;
-  border-radius: 9px;
-  background-color: #ffffff !important;
-  color: #111827 !important;
-  border: 1px solid #d1d5db !important;
+  border-radius: 10px;
+  background-color: #f8f9fb !important;
+  color: #1f2937 !important;
+  border: 1px solid #e2e6ec !important;
+  font-family: 'Inter', sans-serif;
   font-size: 13.5px;
   font-weight: 500;
+  letter-spacing: -0.005em;
+  box-shadow: none !important;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -317,7 +328,8 @@
   gap: 9px;
   transition:
     background-color 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 @media (min-width: 640px) {
@@ -328,8 +340,13 @@
 }
 
 .auth-google-btn:hover {
-  background-color: #f9fafb !important;
-  border-color: #9ca3af !important;
+  background-color: #f1f3f6 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.auth-google-btn:active {
+  background-color: #e8ecf1 !important;
 }
 
 .auth-switch-link {

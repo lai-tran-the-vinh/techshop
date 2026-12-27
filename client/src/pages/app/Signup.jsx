@@ -218,8 +218,8 @@ function Signup() {
         </header>
 
         {/* Form Container */}
-        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[14px] sm:px-[32px] lg:px-[48px] pt-[16px] pb-[28px] sm:py-[32px]">
-          <div className="auth-card-shell mx-auto max-w-[460px] sm:max-w-[540px] lg:max-w-[520px]">
+        <div className="flex-1 flex flex-col px-[14px] sm:px-[32px] lg:px-[48px] py-[20px] sm:py-[32px]">
+          <div className="auth-card-shell mx-auto my-auto max-w-[460px] sm:max-w-[540px] lg:max-w-[520px]">
             <Steps
               size="small"
               responsive={false}
@@ -516,11 +516,11 @@ function Signup() {
                   </Form.Item>
 
                   <div className="flex items-center gap-[12px] my-[16px]">
-                    <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
-                    <span className="text-[12px] text-[#6b7280] select-none">
-                      Hoặc
+                    <span className="flex-1 h-[1px] bg-[#eef0f3]" />
+                    <span className="text-[12px] text-[#9ca3af] select-none">
+                      hoặc
                     </span>
-                    <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
+                    <span className="flex-1 h-[1px] bg-[#eef0f3]" />
                   </div>
 
                   <button
