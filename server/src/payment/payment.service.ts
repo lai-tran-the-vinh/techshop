@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import * as querystring from 'querystring';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -14,13 +15,10 @@ import { OrderService } from 'src/order/order.service';
 @Injectable()
 export class PaymentService {
   private readonly logger = new Logger(PaymentService.name);
-  private readonly vnp_TmnCode = process.env.VNPAY_TMN_CODE || 'MOCK_TMN_CODE';
-  private readonly vnp_HashSecret =
-    process.env.VNPAY_HASH_SECRET || 'MOCK_HASH_SECRET';
-  private readonly vnp_Url =
-    'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
-  private readonly vnp_ReturnUrl =
-    'http://localhost:8080/api/v1/payment/vnpay/callback';
+  private readonly vnp_TmnCode: string;
+  private readonly vnp_HashSecret: string;
+  private readonly vnp_Url: string;
+  private readonly vnp_ReturnUrl: string;
 
   constructor(
     @InjectModel(Payment.name)
@@ -28,7 +26,19 @@ export class PaymentService {
     @InjectModel(Order.name)
     private readonly orderModel: SoftDeleteModel<OrderDocument>,
     private readonly orderService: OrderService,
-  ) {}
+    private readonly configService: ConfigService,
+  ) {
+    this.vnp_TmnCode =
+      this.configService.get<string>('VNPAY_TMN_CODE') || 'MOCK_TMN_CODE';
+    this.vnp_HashSecret =
+      this.configService.get<string>('VNPAY_HASH_SECRET') || 'MOCK_HASH_SECRET';
+    this.vnp_Url =
+      this.configService.get<string>('VNPAY_URL') ||
+      'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+    this.vnp_ReturnUrl =
+      this.configService.get<string>('VNPAY_RETURN_URL') ||
+      'http://localhost:8080/api/v1/payment/vnpay/callback';
+  }
 
   private formatVNPayDate(date: Date): string {
     const pad = (n: number) => (n < 10 ? `0${n}` : n.toString());
