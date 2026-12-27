@@ -2,7 +2,7 @@
    TechShop Auth Form (Login / Signup) — Clean, Flat, Refined (Mobile/Tablet/PC)
    ========================================================================== */
 
-/* Slim Mobile & Tablet Sticky Header (48px white bar with crimson wordmark) */
+/* Slim Mobile & Tablet Sticky Header (48px brand primary bar with white wordmark) */
 .auth-mobile-bar {
   position: sticky;
   top: 0;
@@ -11,10 +11,7 @@
   width: 100%;
   height: 48px;
   padding: 0 12px;
-  background-color: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e5e7eb;
+  background-color: #cb1c22;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -41,7 +38,7 @@
   border: none !important;
   border-radius: 8px;
   background-color: transparent !important;
-  color: #374151 !important;
+  color: rgba(255, 255, 255, 0.92) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -52,8 +49,8 @@
 }
 
 .auth-mobile-back:hover {
-  background-color: #f3f4f6 !important;
-  color: #111827 !important;
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
 }
 
 .auth-mobile-brand {
@@ -61,31 +58,41 @@
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #cb1c22;
+  color: #ffffff;
   line-height: 1;
   user-select: none;
 }
 
-/* Tablet Surface Framing (flat white card on subtle gray canvas, 640px–1023px) */
+/* Mobile & Tablet Calm #f4f5f7 Canvas + Crisp Flat White Card */
 .auth-pane-canvas {
-  background-color: #ffffff;
+  background-color: #f4f5f7;
 }
 
 .auth-card-shell {
   width: 100%;
   background-color: #ffffff;
+  border: 1px solid #e2e6ec;
+  border-radius: 14px;
+  padding: 22px 18px;
 }
 
 @media (min-width: 640px) and (max-width: 1023px) {
+  .auth-card-shell {
+    border-radius: 16px;
+    padding: 32px 36px;
+  }
+}
+
+@media (min-width: 1024px) {
   .auth-pane-canvas {
-    background-color: #f4f5f7;
+    background-color: #ffffff;
   }
 
   .auth-card-shell {
     background-color: #ffffff;
-    border: 1px solid #e2e6ec;
-    border-radius: 16px;
-    padding: 32px 36px;
+    border: none;
+    border-radius: 0;
+    padding: 0;
   }
 }
 

@@ -92,8 +92,8 @@ function Login() {
         </header>
 
         {/* Form Container */}
-        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[20px] sm:px-[32px] lg:px-[48px] pt-[24px] pb-[32px] sm:py-[36px]">
-          <div className="auth-card-shell mx-auto max-w-[400px] sm:max-w-[440px] lg:max-w-[390px]">
+        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[14px] sm:px-[32px] lg:px-[48px] pt-[16px] pb-[28px] sm:py-[36px]">
+          <div className="auth-card-shell mx-auto max-w-[420px] sm:max-w-[440px] lg:max-w-[390px]">
             {/* Heading */}
             <div className="auth-header">
               <h2 className="auth-title">Đăng nhập</h2>

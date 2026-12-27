@@ -218,7 +218,7 @@ function Signup() {
         </header>
 
         {/* Form Container */}
-        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[20px] sm:px-[32px] lg:px-[48px] pt-[20px] pb-[32px] sm:py-[32px]">
+        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[14px] sm:px-[32px] lg:px-[48px] pt-[16px] pb-[28px] sm:py-[32px]">
           <div className="auth-card-shell mx-auto max-w-[460px] sm:max-w-[540px] lg:max-w-[520px]">
             <Steps
               size="small"
