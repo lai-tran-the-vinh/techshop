@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BrandLogo from './BrandLogo';
 
 const TABLET_BREAKPOINT = 1024; // px — dưới lg coi là tablet/mobile
 
@@ -92,16 +93,8 @@ export default function MobileGuard({ children }) {
         </div>
 
         {/* Logo */}
-        <div
-          style={{
-            marginBottom: 16,
-            color: '#fff',
-            fontSize: 28,
-            fontWeight: 800,
-            letterSpacing: '-0.5px',
-          }}
-        >
-          TechShop
+        <div style={{ marginBottom: 18 }}>
+          <BrandLogo variant="light" className="h-[36px] w-auto" />
         </div>
 
         {/* Title */}

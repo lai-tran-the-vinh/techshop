@@ -1,6 +1,6 @@
 import { useAppContext } from '@contexts';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Layout, Typography, Menu, Button, Tooltip, Drawer, Dropdown } from 'antd';
+import { Layout, Menu, Button, Tooltip, Drawer, Dropdown } from 'antd';
 import '@styles/admin-layout.css';
 import '@styles/admin-common.css';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,7 +9,7 @@ import { clearUserQueries } from '@/lib/queryClient';
 import { clearAllPageStates } from '@/utils/pageState';
 import { hasPermission } from '@/helpers';
 import { Actions, Subjects } from '@/constants/permissions';
-import { UserAvatar } from '@/components/app';
+import { BrandLogo, UserAvatar } from '@/components/app';
 import {
   HiOutlineChartPie,
   HiOutlineCube,
@@ -51,7 +51,6 @@ const ROUTE_TO_MENU = [
 ];
 
 function AdminLayout() {
-  const { Text } = Typography;
   const { Header, Sider, Content } = Layout;
 
   const [collapsed, setCollapsed] = useState(false);
@@ -476,12 +475,14 @@ function AdminLayout() {
           <Link
             to="/admin/dashboard"
             className="inline-flex items-center gap-[10px] leading-none"
+            aria-label="TechShop Quản trị"
           >
-            <Text className="font-bold! text-[21px]! lg:text-[22px]! leading-none! m-0! text-[#cb1c22]! tracking-tight">
-              TechShop
-            </Text>
+            <BrandLogo
+              variant="color"
+              className="h-[28px] sm:h-[30px] lg:h-[32px] w-auto"
+            />
             <span
-              className="hidden sm:inline-block w-[1px] h-[14px] bg-[#d1d5db]"
+              className="hidden sm:inline-block w-[1px] h-[16px] bg-[#d1d5db]"
               aria-hidden="true"
             />
             <span className="hidden sm:inline-block text-[12.5px] font-medium text-[#4b5563]">
@@ -555,11 +556,9 @@ function AdminLayout() {
         {isMobile && (
           <Drawer
             title={
-              <span className="inline-flex items-center gap-[8px] leading-none">
-                <Text className="font-bold! text-[20px]! m-0! text-[#cb1c22]! tracking-tight">
-                  TechShop
-                </Text>
-                <span className="w-[1px] h-[13px] bg-[#d1d5db]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-[9px] leading-none">
+                <BrandLogo variant="color" className="h-[26px] w-auto" />
+                <span className="w-[1px] h-[14px] bg-[#d1d5db]" aria-hidden="true" />
                 <span className="text-[12px] font-medium text-[#4b5563]">
                   Quản trị
                 </span>

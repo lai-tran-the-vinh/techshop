@@ -26,6 +26,7 @@ import {
   HiOutlineInformationCircle,
 } from 'react-icons/hi2';
 import { useAppContext } from '@/contexts';
+import { BrandLogo } from '@/components/app';
 import UserService from '@/services/users';
 import { set } from 'react-hook-form';
 
@@ -161,9 +162,9 @@ const ForgotPasswordModal = () => {
           <span className="text-lg font-medium">Trở về</span>
         </div>
         <div className="max-w-md z-10">
-          <Title level={1} className="text-white! mb-6!">
-            TechShop
-          </Title>
+          <div className="mb-6">
+            <BrandLogo variant="light" className="h-[36px] w-auto" />
+          </div>
           <Title level={2} className="text-white! mb-6!">
             Khôi phục mật khẩu
           </Title>

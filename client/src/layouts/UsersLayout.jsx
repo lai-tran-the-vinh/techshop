@@ -1,4 +1,4 @@
-import { BannerSlot, SearchBox, UserAvatar } from '@/components/app';
+import { BannerSlot, BrandLogo, SearchBox, UserAvatar } from '@/components/app';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '@contexts';
 import { ChatBot } from '@components/users';
@@ -173,10 +173,15 @@ function Header() {
 
         {/* LOGO */}
         <div className="flex-shrink-0 flex-1 lg:flex-none flex justify-center lg:justify-start">
-          <Link to="/" className="inline-flex items-center leading-none">
-            <Typography.Text className="font-inter! font-bold! text-[22px]! md:text-[24px]! xl:text-[26px]! leading-none! tracking-tight! cursor-pointer! text-white! m-0!">
-              TechShop
-            </Typography.Text>
+          <Link
+            to="/"
+            className="inline-flex items-center leading-none"
+            aria-label="TechShop - Trang chủ"
+          >
+            <BrandLogo
+              variant="light"
+              className="h-[30px] sm:h-[32px] lg:h-[34px] xl:h-[36px] w-auto cursor-pointer"
+            />
           </Link>
         </div>
 
@@ -240,9 +245,7 @@ function Header() {
       {/* MOBILE DRAWER */}
       <Drawer
         title={
-          <Typography.Text className="font-inter! font-bold! m-0! text-[20px]! tracking-tight! text-white!">
-            TechShop
-          </Typography.Text>
+          <BrandLogo variant="light" className="h-[28px] w-auto" />
         }
         placement="left"
         onClose={() => setMobileMenuOpen(false)}

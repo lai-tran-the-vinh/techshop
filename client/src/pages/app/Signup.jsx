@@ -10,7 +10,8 @@ import { FcGoogle } from 'react-icons/fc';
 import Users from '@services/users';
 import Address from '@services/address';
 import { useAppContext } from '@contexts';
-import { useNavigate } from 'react-router-dom';
+import { BrandLogo } from '@/components/app';
+import { Link, useNavigate } from 'react-router-dom';
 import '@styles/auth.css';
 
 const { Option } = Select;
@@ -213,7 +214,16 @@ function Signup() {
           >
             <HiOutlineArrowLeft size={19} />
           </button>
-          <span className="auth-mobile-brand">TechShop</span>
+          <Link
+            to="/"
+            className="inline-flex items-center leading-none"
+            aria-label="TechShop - Trang chủ"
+          >
+            <BrandLogo
+              variant="light"
+              className="h-[27px] sm:h-[30px] w-auto"
+            />
+          </Link>
           <span className="w-[34px]" aria-hidden="true" />
         </header>
 

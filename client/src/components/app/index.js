@@ -6,4 +6,5 @@ export { default as SuccessToast } from './SuccessToast';
 export { default as LoadingToast } from './LoadingToast';
 export { default as UserAvatar } from './UserAvatar';
 export { default as BannerSlot } from './BannerSlot';
+export { default as BrandLogo } from './BrandLogo';
 export { default as StoreLocatorSection } from './StoreLocatorSection';

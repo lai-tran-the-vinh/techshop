@@ -53,16 +53,6 @@
   color: #ffffff !important;
 }
 
-.auth-mobile-brand {
-  font-family: 'Inter', sans-serif;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: #ffffff;
-  line-height: 1;
-  user-select: none;
-}
-
 /* Mobile & Tablet Calm #f4f5f7 Canvas + Crisp Flat White Card */
 .auth-pane-canvas {
   background-color: #f4f5f7;
