@@ -265,7 +265,7 @@ const Chatbot = () => {
       : 'bottom-[24px]';
 
   const panelPositionClass = isFullScreen
-    ? `top-[84px] right-[16px] sm:right-[24px] ${
+    ? `top-[72px] right-[16px] sm:right-[24px] ${
         hasProductStickyBar
           ? 'bottom-[80px] sm:bottom-[84px]'
           : isCartPage

@@ -14,7 +14,7 @@ function UserInformation() {
 
   function renderTrigger() {
     if (loading) {
-      return <Skeleton.Avatar active size={44} shape="circle" />;
+      return <Skeleton.Avatar active size={38} shape="circle" />;
     }
 
     if (user?.avatar && !imgError) {
@@ -23,14 +23,14 @@ function UserInformation() {
           src={user.avatar}
           alt={user?.name || 'Tài khoản'}
           onError={() => setImgError(true)}
-          className="w-[44px] h-[44px] rounded-full object-cover block ring-2 ring-white/30 hover:ring-white/70 transition-all"
+          className="w-[38px] h-[38px] rounded-full object-cover block ring-2 ring-white/30 hover:ring-white/70 transition-all"
         />
       );
     }
 
     return (
-      <span className="w-[44px] h-[44px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white flex items-center justify-center leading-none transition-colors">
-        <IoPerson size={19} />
+      <span className="w-[38px] h-[38px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white flex items-center justify-center leading-none transition-colors">
+        <IoPerson size={17} />
       </span>
     );
   }

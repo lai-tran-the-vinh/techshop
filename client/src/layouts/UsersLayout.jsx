@@ -131,17 +131,17 @@ function Header() {
   return (
     <Layout.Header
       id="main-header"
-      className="print:hidden! font-inter! p-8! lg:px-4! w-full! fixed! top-0! left-0! right-0! z-[99]! lg:p-10! bg-gradient-primary-to-secondary! xl:h-70! flex! flex-col! lg:flex-row! items-center! justify-center! border-b! border-gray-200! h-auto! min-h-[60px]! lg:h-20!"
+      className="print:hidden! font-inter! px-[12px]! py-[8px]! lg:px-[16px]! lg:py-0! w-full! fixed! top-0! left-0! right-0! z-[99]! bg-gradient-primary-to-secondary! flex! flex-col! lg:flex-row! items-center! justify-center! border-b! border-gray-200! h-auto! lg:h-[58px]! leading-normal!"
     >
-      <div className="w-full lg:w-5/6 flex items-center justify-between gap-[8px] lg:gap-[28px] mb-2 lg:mb-0">
+      <div className="w-full lg:w-5/6 flex items-center justify-between gap-[8px] lg:gap-[28px]">
         {/* HAMBURGER MENU (MOBILE) */}
         <div className="lg:hidden flex items-center">
           <Button
             type="text"
             icon={
               <svg
-                width="21"
-                height="15"
+                width="20"
+                height="14"
                 viewBox="0 0 21 15"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -167,7 +167,7 @@ function Header() {
               </svg>
             }
             onClick={() => setMobileMenuOpen(true)}
-            className="text-white! rounded-xl! w-[44px]! h-[44px]! flex! items-center! justify-center!"
+            className="text-white! rounded-xl! w-[38px]! h-[38px]! flex! items-center! justify-center!"
           />
         </div>
 
@@ -209,8 +209,8 @@ function Header() {
                   ],
                 }}
               >
-                <span className="w-[44px] h-[44px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white flex items-center justify-center leading-none cursor-pointer transition-colors">
-                  <IoPerson size={19} />
+                <span className="w-[38px] h-[38px] rounded-full bg-[#7d161c] hover:bg-[#661217] text-white flex items-center justify-center leading-none cursor-pointer transition-colors">
+                  <IoPerson size={17} />
                 </span>
               </Dropdown>
             </div>
@@ -225,16 +225,15 @@ function Header() {
               }
             }}
             type="primary"
-            size="large"
-            icon={<BsFillBagFill />}
-            className="text-white! bg-[#7d161c]! rounded-full! lg:bg-black! hover:bg-primary/80 sm:w-full! w-[44px]! h-[44px]! border-none"
+            icon={<BsFillBagFill size={14} />}
+            className="text-white! bg-[#7d161c]! hover:bg-[#661217]! rounded-full! lg:bg-black! lg:hover:bg-[#222222]! w-[38px]! lg:w-auto! lg:px-[16px]! h-[38px]! text-[13.5px]! font-medium! border-none! shadow-none! inline-flex! items-center! justify-center! transition-colors!"
           >
-            <span className="hidden lg:inline ml-2 ">Giỏ hàng</span>
+            <span className="hidden lg:inline ml-2">Giỏ hàng</span>
           </Button>
         </div>
       </div>
 
-      <div className="lg:hidden w-full px-2 mt-8">
+      <div className="lg:hidden w-full mt-[8px]">
         <SearchBox />
       </div>
 
@@ -369,7 +368,7 @@ function Header() {
 function UsersLayout() {
   const { loading } = useAppContext();
   const { pathname } = useLocation();
-  const [headerHeight, setHeaderHeight] = useState(80);
+  const [headerHeight, setHeaderHeight] = useState(58);
   const hideFooterBanner =
     pathname.startsWith('/cart') ||
     pathname.startsWith('/order') ||
