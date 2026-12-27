@@ -186,65 +186,127 @@
   border-bottom: 1px solid #f1f5f9;
 }
 
-/* Refined Variant & Color Selectors */
-.pd-variant-chip {
-  min-width: 118px;
-  padding: 9px 13px !important;
-  border-radius: 9px;
+/* Apple-Inspired Adaptive Variant Tiles & Circular Color Swatches */
+.pd-variant-tile {
+  width: 100%;
+  border-radius: 11px;
   background-color: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1px solid #e2e6ec !important;
   color: #111827 !important;
   text-align: left;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease;
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.pd-variant-chip:hover {
-  border-color: #94a3b8 !important;
-  background-color: #fafafa !important;
-}
-
-.pd-variant-chip.is-selected {
-  border: 1.5px solid #cb1c22 !important;
-  background-color: #fff8f8 !important;
-}
-
-.pd-color-chip {
-  min-height: 44px;
-  padding: 5px 12px 5px 6px !important;
-  border-radius: 9px;
-  background-color: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  color: #374151 !important;
-  display: inline-flex;
+.pd-variant-tile.is-single {
+  padding: 12px 15px !important;
+  display: flex;
   align-items: center;
-  gap: 9px;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.pd-color-chip:hover {
+.pd-variant-tile.is-compact {
+  padding: 10px 13px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pd-variant-tile:hover:not(.is-selected) {
   border-color: #94a3b8 !important;
   background-color: #fafafa !important;
 }
 
-.pd-color-chip.is-selected {
-  border: 1.5px solid #cb1c22 !important;
-  background-color: #fff8f8 !important;
+.pd-variant-tile.is-selected {
+  border-color: #cb1c22 !important;
+  box-shadow: inset 0 0 0 0.5px #cb1c22;
+  background-color: #fffcfc !important;
 }
 
-.pd-color-thumb {
-  width: 32px;
-  height: 32px;
+.pd-variant-scroll {
+  max-height: 276px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+.pd-variant-more-btn {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px !important;
+  border-radius: 8px;
+  border: 1px dashed #d1d5db !important;
+  background-color: transparent !important;
+  color: #4b5563 !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  gap: 5px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pd-variant-more-btn:hover {
+  border-color: #cb1c22 !important;
+  color: #cb1c22 !important;
+  background-color: #fffafa !important;
+}
+
+.pd-swatch-btn {
+  width: 38px;
+  height: 38px;
+  padding: 3px !important;
+  border-radius: 9999px;
+  background-color: #ffffff !important;
+  border: 1.5px solid transparent !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.pd-swatch-btn:hover:not(.is-selected) {
+  border-color: #cbd5e1 !important;
+}
+
+.pd-swatch-btn.is-selected {
+  border-color: #cb1c22 !important;
+}
+
+.pd-swatch-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.pd-swatch-fill.is-hex {
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.pd-swatch-fill.is-img {
+  background-color: #f5f5f7;
+  padding: 2px;
 }
 
 .pd-option-chip {
@@ -301,25 +363,27 @@
 /* Branch selector item */
 .pd-branch-item {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 11px 14px;
+  border-radius: 11px;
   background-color: #ffffff !important;
-  border: 1px solid #e5e7eb !important;
+  border: 1px solid #e2e6ec !important;
   text-align: left;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease;
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.pd-branch-item:hover {
+.pd-branch-item:hover:not(.is-selected) {
   border-color: #cbd5e1 !important;
   background-color: #fafafa !important;
 }
 
 .pd-branch-item.is-selected {
-  border: 1.5px solid #cb1c22 !important;
-  background-color: #fff8f8 !important;
+  border-color: #cb1c22 !important;
+  box-shadow: inset 0 0 0 0.5px #cb1c22;
+  background-color: #fffcfc !important;
 }
 
 .pd-branch-item.is-out {
@@ -343,6 +407,36 @@
 
 .pd-inline-link:hover {
   opacity: 0.8;
+}
+
+/* Compact Soft Secondary Button (e.g. Chỉ đường) */
+.pd-btn-soft-sm {
+  height: 28px;
+  padding: 0 10px !important;
+  border-radius: 7px;
+  background-color: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #cb1c22 !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pd-btn-soft-sm:hover {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
 }
 
 /* CTA Buttons */

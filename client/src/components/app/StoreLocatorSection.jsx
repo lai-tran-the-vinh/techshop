@@ -473,15 +473,9 @@ function StoreLocatorSection() {
             Hệ thống cửa hàng
           </h2>
 
-          <div className="flex items-center gap-[10px] shrink-0">
+          <div className="flex items-center gap-[12px] shrink-0">
             <span className="hidden sm:inline text-[13px] text-[#6b7280] tabular-nums">
               08:00 – 21:30 · {activeBranches.length} chi nhánh
-            </span>
-            <span
-              className="hidden sm:inline text-[#d1d5db]"
-              aria-hidden="true"
-            >
-              |
             </span>
             <button
               type="button"
@@ -490,7 +484,7 @@ function StoreLocatorSection() {
               className={`ts-store-near-link ${userCoords ? 'is-located' : ''}`}
               title="Tìm chi nhánh gần vị trí của bạn nhất"
             >
-              <HiOutlineMapPin size={15} />
+              <HiOutlineMapPin size={14} />
               <span>{locating ? 'Đang tìm...' : 'Tìm gần tôi'}</span>
             </button>
           </div>

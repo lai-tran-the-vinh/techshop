@@ -18,9 +18,11 @@ import { BsTruck } from 'react-icons/bs';
 import { FiArrowUpRight } from 'react-icons/fi';
 import { LuShoppingCart } from 'react-icons/lu';
 import {
-  HiCheck,
+  HiChevronDown,
   HiChevronRight,
+  HiChevronUp,
   HiOutlineAdjustmentsHorizontal,
+  HiOutlineMapPin,
   HiStar,
 } from 'react-icons/hi2';
 import '@styles/product-detail.css';
@@ -150,8 +152,13 @@ function ProductDetailContent({ id }) {
   const [showAllWarranties, setShowAllWarranties] = useState(
     () => initialSaved?.showAllWarranties ?? false,
   );
+  const [showAllVariants, setShowAllVariants] = useState(false);
   const buyBoxCtaRef = useRef(null);
   const [showStickyBar, setShowStickyBar] = useState(false);
+
+  useEffect(() => {
+    setShowAllVariants(false);
+  }, [product?._id]);
 
   const loading = isProductPending;
 
@@ -687,126 +694,237 @@ function ProductDetailContent({ id }) {
               )}
             </div>
 
-            {/* Memory Selector */}
-            {uniqueMemoryVariants.length > 0 && (
-              <div>
-                <div className="text-[13px] font-medium text-[#374151] mb-[8px]">
-                  Phiên bản
-                </div>
-                <div className="flex flex-wrap gap-[8px]">
-                  {uniqueMemoryVariants.map((variant, index) => {
-                    const isSelected =
-                      selectedMemory?.ram === variant.memory?.ram &&
-                      selectedMemory?.storage === variant.memory?.storage;
-                    const label =
-                      variant.memory?.storage && variant.memory?.ram
-                        ? `${variant.memory.storage} · ${variant.memory.ram}`
-                        : variant.memory?.storage ||
-                          variant.memory?.ram ||
-                          'Tiêu chuẩn';
-                    const variantFinalPrice =
-                      (variant.price || 0) -
-                      (variant.price || 0) * (discountPercent / 100);
-                    const showVariantPrice = uniqueMemoryVariants.length > 1;
+            {/* Memory / Edition Selector — Adaptive Apple-Inspired Layout (1 / 2-4 / 5+) */}
+            {uniqueMemoryVariants.length > 0 &&
+              (() => {
+                const MAX_VISIBLE_VARIANTS = 4;
+                const totalVariants = uniqueMemoryVariants.length;
+                const isSingleVariant = totalVariants === 1;
+                const hasMoreVariants = totalVariants > MAX_VISIBLE_VARIANTS;
+                const selectedVariantIdx = uniqueMemoryVariants.findIndex(
+                  (v) =>
+                    selectedMemory?.ram === v.memory?.ram &&
+                    selectedMemory?.storage === v.memory?.storage,
+                );
+                const visibleVariants =
+                  hasMoreVariants && !showAllVariants
+                    ? selectedVariantIdx >= MAX_VISIBLE_VARIANTS
+                      ? [
+                          ...uniqueMemoryVariants.slice(
+                            0,
+                            MAX_VISIBLE_VARIANTS - 1,
+                          ),
+                          uniqueMemoryVariants[selectedVariantIdx],
+                        ]
+                      : uniqueMemoryVariants.slice(0, MAX_VISIBLE_VARIANTS)
+                    : uniqueMemoryVariants;
+                const hiddenCount = totalVariants - MAX_VISIBLE_VARIANTS;
 
-                    return (
-                      <button
-                        type="button"
-                        key={`memory-${index}`}
-                        onClick={() => {
-                          setSelectedMemory(variant.memory);
-                          setSelectedColor(variant.color?.[0]?.colorName || '');
-                        }}
-                        className={`pd-variant-chip ${
-                          isSelected ? 'is-selected' : ''
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-[8px]">
-                          <span
-                            className={`text-[13.5px] leading-snug ${
-                              isSelected
-                                ? 'font-semibold text-[#cb1c22]'
-                                : 'font-medium text-[#111827]'
+                return (
+                  <div>
+                    <div className="flex items-center justify-between gap-[8px] mb-[10px]">
+                      <span className="text-[13px] font-semibold text-[#111827]">
+                        Phiên bản
+                      </span>
+                      {hasMoreVariants && (
+                        <span className="text-[12px] text-[#6b7280] tabular-nums">
+                          {totalVariants} cấu hình
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      className={
+                        isSingleVariant
+                          ? 'grid grid-cols-1'
+                          : `grid grid-cols-2 gap-[10px] ${
+                              showAllVariants && totalVariants > 6
+                                ? 'pd-variant-scroll'
+                                : ''
+                            }`
+                      }
+                    >
+                      {visibleVariants.map((variant, index) => {
+                        const isSelected =
+                          selectedMemory?.ram === variant.memory?.ram &&
+                          selectedMemory?.storage === variant.memory?.storage;
+                        const storageText =
+                          variant.memory?.storage?.trim() || '';
+                        const rawRam = variant.memory?.ram?.trim() || '';
+                        const ramText = rawRam
+                          ? /^ram\b/i.test(rawRam)
+                            ? rawRam
+                            : `RAM ${rawRam}`
+                          : '';
+                        const primaryLabel =
+                          storageText || ramText || 'Tiêu chuẩn';
+                        const secondaryLabel =
+                          storageText && ramText ? ramText : '';
+                        const compactRam = rawRam
+                          ? rawRam.replace(/^ram\s*/i, '')
+                          : '';
+                        const variantFinalPrice =
+                          (variant.price || 0) -
+                          (variant.price || 0) * (discountPercent / 100);
+
+                        if (isSingleVariant) {
+                          return (
+                            <button
+                              type="button"
+                              key={`memory-${index}`}
+                              onClick={() => {
+                                setSelectedMemory(variant.memory);
+                                setSelectedColor(
+                                  variant.color?.[0]?.colorName || '',
+                                );
+                              }}
+                              className={`pd-variant-tile is-single ${
+                                isSelected ? 'is-selected' : ''
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[14.5px] font-semibold leading-tight tracking-[-0.015em] text-[#111827] truncate">
+                                  {primaryLabel}
+                                </div>
+                                {secondaryLabel && (
+                                  <div className="text-[12px] text-[#6b7280] leading-snug mt-[3px]">
+                                    {secondaryLabel}
+                                  </div>
+                                )}
+                              </div>
+
+                              {variant.price > 0 && (
+                                <span className="text-[13.5px] font-semibold text-[#cb1c22] tabular-nums shrink-0">
+                                  {formatCurrency(variantFinalPrice)}đ
+                                </span>
+                              )}
+                            </button>
+                          );
+                        }
+
+                        return (
+                          <button
+                            type="button"
+                            key={`memory-${index}`}
+                            onClick={() => {
+                              setSelectedMemory(variant.memory);
+                              setSelectedColor(
+                                variant.color?.[0]?.colorName || '',
+                              );
+                            }}
+                            className={`pd-variant-tile is-compact ${
+                              isSelected ? 'is-selected' : ''
                             }`}
                           >
-                            {label}
-                          </span>
-                          {isSelected && (
-                            <HiCheck
-                              size={14}
-                              className="text-[#cb1c22] shrink-0"
-                            />
-                          )}
-                        </div>
-                        {showVariantPrice && variant.price > 0 && (
-                          <div className="text-[12px] text-[#64748b] tabular-nums mt-[2px]">
-                            {formatCurrency(variantFinalPrice)}₫
-                          </div>
+                            <div className="flex flex-wrap items-baseline gap-x-[5px] gap-y-[1px] min-w-0">
+                              <span
+                                className={`text-[13.5px] leading-snug tracking-[-0.01em] ${
+                                  isSelected
+                                    ? 'font-semibold text-[#111827]'
+                                    : 'font-medium text-[#1f2937]'
+                                }`}
+                              >
+                                {primaryLabel}
+                              </span>
+                              {storageText && compactRam && (
+                                <span className="text-[12px] text-[#6b7280] whitespace-nowrap">
+                                  · {compactRam}
+                                </span>
+                              )}
+                            </div>
+
+                            {variant.price > 0 && (
+                              <div
+                                className={`text-[12.5px] tabular-nums mt-[4px] ${
+                                  isSelected
+                                    ? 'font-semibold text-[#cb1c22]'
+                                    : 'font-medium text-[#4b5563]'
+                                }`}
+                              >
+                                {formatCurrency(variantFinalPrice)}đ
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {hasMoreVariants && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllVariants((prev) => !prev)}
+                        className="pd-variant-more-btn mt-[10px]"
+                      >
+                        {showAllVariants ? (
+                          <>
+                            <span>Thu gọn phiên bản</span>
+                            <HiChevronUp size={14} />
+                          </>
+                        ) : (
+                          <>
+                            <span>Xem thêm {hiddenCount} phiên bản</span>
+                            <HiChevronDown size={14} />
+                          </>
                         )}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                    )}
+                  </div>
+                );
+              })()}
 
-            {/* Color Selector */}
+            {/* Color Selector — Apple Circular Swatches with Brand Ring */}
             {selectedVariant?.color?.length > 0 && (
               <div>
-                <div className="flex items-center gap-[6px] text-[13px] mb-[8px]">
-                  <span className="font-medium text-[#374151]">Màu sắc</span>
-                  <span className="text-[#cbd5e1]">·</span>
-                  <span className="font-medium text-[#111827]">
+                <div className="flex items-baseline gap-[6px] text-[13px] mb-[10px]">
+                  <span className="font-semibold text-[#111827]">Màu sắc</span>
+                  <span className="text-[#cbd5e1]" aria-hidden="true">
+                    —
+                  </span>
+                  <span className="font-medium text-[#4b5563]">
                     {selectedColor || 'Chưa chọn'}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap gap-[8px]">
+                <div className="flex flex-wrap items-center gap-[10px]">
                   {selectedVariant.color.map((color, index) => {
                     const isSelected = selectedColor === color.colorName;
-                    return (
-                      <button
-                        type="button"
-                        key={`color-${index}`}
-                        onClick={() => setSelectedColor(color.colorName)}
-                        className={`pd-color-chip ${
-                          isSelected ? 'is-selected' : ''
-                        }`}
-                      >
-                        {color.images?.[0] ? (
-                          <span className="pd-color-thumb">
-                            <img
-                              src={color.images[0]}
-                              alt={color.colorName}
-                              className="w-full h-full object-contain block"
-                            />
-                          </span>
-                        ) : (
-                          <span
-                            className="w-[20px] h-[20px] rounded-full border border-black/15 shrink-0"
-                            style={{
-                              backgroundColor: color.colorHex || '#e5e7eb',
-                            }}
-                          />
-                        )}
+                    const hasHex =
+                      typeof color.colorHex === 'string' &&
+                      color.colorHex.trim().length > 0;
 
-                        <span
-                          className={`text-[13px] leading-snug whitespace-nowrap ${
-                            isSelected
-                              ? 'font-semibold text-[#111827]'
-                              : 'font-medium text-[#374151]'
+                    return (
+                      <Tooltip
+                        key={`color-${index}`}
+                        title={color.colorName}
+                        placement="top"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedColor(color.colorName)}
+                          aria-label={color.colorName}
+                          aria-pressed={isSelected}
+                          className={`pd-swatch-btn ${
+                            isSelected ? 'is-selected' : ''
                           }`}
                         >
-                          {color.colorName}
-                        </span>
-
-                        {isSelected && (
-                          <HiCheck
-                            size={14}
-                            className="text-[#cb1c22] shrink-0 ml-[2px]"
-                          />
-                        )}
-                      </button>
+                          {hasHex ? (
+                            <span
+                              className="pd-swatch-fill is-hex"
+                              style={{ backgroundColor: color.colorHex.trim() }}
+                            />
+                          ) : color.images?.[0] ? (
+                            <span className="pd-swatch-fill is-img">
+                              <img
+                                src={color.images[0]}
+                                alt={color.colorName}
+                                className="w-full h-full object-contain block"
+                              />
+                            </span>
+                          ) : (
+                            <span className="pd-swatch-fill is-hex bg-[#e5e7eb]" />
+                          )}
+                        </button>
+                      </Tooltip>
                     );
                   })}
                 </div>
@@ -856,7 +974,7 @@ function ProductDetailContent({ id }) {
                           {warranty.name}
                         </span>
                         <span className="text-[12.5px] font-semibold text-[#cb1c22] tabular-nums shrink-0">
-                          +{formatCurrency(warranty.price || 0)}₫
+                          +{formatCurrency(warranty.price || 0)}đ
                         </span>
                       </button>
                     );
@@ -868,13 +986,13 @@ function ProductDetailContent({ id }) {
             {/* Branch Selector inside Buy Box */}
             {branchs.length > 0 && (
               <div className="pt-[14px] border-t border-[#f1f5f9]">
-                <div className="flex items-center justify-between gap-[8px] mb-[8px]">
+                <div className="flex items-center justify-between gap-[8px] mb-[10px]">
                   <div className="flex items-baseline gap-[6px]">
-                    <span className="text-[13px] font-medium text-[#6b7280]">
+                    <span className="text-[13px] font-semibold text-[#111827]">
                       Chi nhánh nhận hàng
                     </span>
                     {Object.keys(branchStocks).length > 0 && (
-                      <span className="text-[12px] text-[#9ca3af] tabular-nums">
+                      <span className="text-[12px] text-[#6b7280] tabular-nums">
                         ({inStockBranchCount}/{branchs.length} còn hàng)
                       </span>
                     )}
@@ -883,9 +1001,9 @@ function ProductDetailContent({ id }) {
                   <button
                     type="button"
                     onClick={() => setDrawerAddessVisible(true)}
-                    className="pd-inline-link text-[12.5px]!"
+                    className="pd-btn-soft-sm"
                   >
-                    <IoLocationOutline size={14} />
+                    <HiOutlineMapPin size={13.5} />
                     <span>Chỉ đường</span>
                   </button>
                 </div>

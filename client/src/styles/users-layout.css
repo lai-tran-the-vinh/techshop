@@ -1088,33 +1088,38 @@
 }
 
 .ts-store-near-link {
-  padding: 0 !important;
-  border: none !important;
-  background-color: transparent !important;
+  height: 32px;
+  padding: 0 12px !important;
+  border-radius: 8px;
+  border: 1px solid #fecaca !important;
+  background-color: #fef2f2 !important;
   color: #cb1c22 !important;
   font-family: 'Inter', sans-serif;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 5px;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-@media (min-width: 640px) {
-  .ts-store-near-link {
-    font-size: 14px;
-  }
-}
-
-.ts-store-near-link:hover:not(:disabled) {
-  text-decoration: underline;
+.ts-store-near-link:hover:not(:disabled):not(.is-located) {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
 }
 
 .ts-store-near-link.is-located {
-  font-weight: 600;
+  background-color: #cb1c22 !important;
+  border-color: #cb1c22 !important;
+  color: #ffffff !important;
 }
 
 .ts-store-near-link:disabled {
@@ -1286,25 +1291,31 @@
 
 .ts-store-dir-subtle {
   height: 30px;
-  padding: 0 4px !important;
-  border: none !important;
+  padding: 0 11px !important;
+  border: 1px solid #fecaca !important;
   border-radius: 6px;
-  background-color: transparent !important;
-  color: #4b5563 !important;
+  background-color: #fef2f2 !important;
+  color: #cb1c22 !important;
   font-family: 'Inter', sans-serif;
   font-size: 12.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 4px;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: color 0.14s ease;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .ts-store-dir-subtle:hover {
-  color: #cb1c22 !important;
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b2181e !important;
 }
 
 .ts-store-foot {
