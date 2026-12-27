@@ -95,7 +95,7 @@ function Login() {
           >
             <BrandLogo
               variant="light"
-              className="h-[27px] sm:h-[30px] w-auto"
+              className="h-[30px] sm:h-[32px] w-auto"
             />
           </Link>
           <span className="w-[34px]" aria-hidden="true" />
