@@ -401,11 +401,17 @@
   margin-top: 6px;
 }
 
-/* Product Card — Flat FPTShop / TGDĐ hover (zero clipped shadow) */
+/* Product Card — Flat FPTShop / TGDĐ hover (crisp hairline on mobile) */
 .product-card.ant-card {
-  border: 1px solid transparent !important;
+  border: 1px solid #eceff2 !important;
   box-shadow: none !important;
   transition: border-color 0.2s ease !important;
+}
+
+@media (min-width: 640px) {
+  .product-card.ant-card {
+    border-color: transparent !important;
+  }
 }
 
 .product-card.ant-card:hover {

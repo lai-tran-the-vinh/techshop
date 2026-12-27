@@ -131,7 +131,7 @@ function Header() {
   return (
     <Layout.Header
       id="main-header"
-      className="print:hidden! font-inter! px-[12px]! py-[8px]! lg:px-[16px]! lg:py-0! w-full! fixed! top-0! left-0! right-0! z-[99]! bg-gradient-primary-to-secondary! flex! flex-col! lg:flex-row! items-center! justify-center! border-b! border-gray-200! h-auto! lg:h-[58px]! leading-normal!"
+      className="print:hidden! font-inter! px-[14px]! pt-[8px]! pb-[10px]! lg:px-[16px]! lg:py-0! w-full! fixed! top-0! left-0! right-0! z-[99]! bg-gradient-primary-to-secondary! flex! flex-col! lg:flex-row! items-center! justify-center! border-b-0! h-auto! lg:h-[58px]! leading-normal!"
     >
       <div className="w-full lg:w-5/6 flex items-center justify-between gap-[8px] lg:gap-[28px]">
         {/* HAMBURGER MENU (MOBILE) */}

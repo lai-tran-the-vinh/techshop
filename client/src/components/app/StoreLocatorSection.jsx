@@ -465,11 +465,11 @@ function StoreLocatorSection() {
   if (activeBranches.length === 0) return null;
 
   return (
-    <section className="w-full pb-[22px]">
+    <section className="w-full pb-[14px] sm:pb-[22px]">
       <div className="ts-store-stage">
         {/* Card-Level Header — Matches PreviewListProducts Category Sections */}
         <div className="ts-store-top-header">
-          <h2 className="m-0! text-[19px]! sm:text-[21px]! lg:text-[24px]! font-semibold! tracking-[-0.015em]! text-[#111827]! leading-snug!">
+          <h2 className="m-0! text-[17px]! sm:text-[21px]! lg:text-[24px]! font-semibold! tracking-[-0.015em]! text-[#111827]! leading-snug!">
             Hệ thống cửa hàng
           </h2>
 

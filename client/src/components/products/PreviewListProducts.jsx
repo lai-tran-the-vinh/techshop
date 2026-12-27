@@ -55,7 +55,7 @@ function PreviewListProducts({
       {
         breakpoint: 640,
         settings: {
-          slidesToShow: 2.1,
+          slidesToShow: products.length > 2 ? 2.15 : 2,
           slidesToScroll: 1,
           arrows: false,
         },
@@ -93,10 +93,10 @@ function PreviewListProducts({
 
   return (
     <div
-      className={`w-full sm:bg-white rounded-none sm:rounded-[12px] sm:border sm:border-gray-200 sm:pb-[10px] overflow-hidden ${className}`}
+      className={`w-full bg-white border-y border-[#e5e7eb] rounded-none sm:rounded-[12px] sm:border sm:border-gray-200 sm:pb-[10px] overflow-hidden ${className}`}
     >
-      <div className="flex items-center justify-between px-[16px] sm:px-[22px] pt-[16px] sm:pt-[22px] pb-[6px]">
-        <h2 className="m-0! text-[19px]! sm:text-[21px]! lg:text-[24px]! font-semibold! tracking-[-0.015em]! text-[#111827]! leading-snug!">
+      <div className="flex items-center justify-between gap-[10px] px-[16px] sm:px-[22px] pt-[16px] sm:pt-[22px] pb-[10px] sm:pb-[6px]">
+        <h2 className="m-0! text-[17px]! sm:text-[21px]! lg:text-[24px]! font-semibold! tracking-[-0.015em]! text-[#111827]! leading-snug!">
           {title}
         </h2>
 
@@ -106,7 +106,7 @@ function PreviewListProducts({
               const id = category._id;
               navigate(`/product/all/${id}`);
             }}
-            className="cursor-pointer text-[13.5px] sm:text-[14px] font-medium text-[#cb1c22] hover:underline shrink-0"
+            className="cursor-pointer text-[13px] sm:text-[14px] font-medium text-[#cb1c22] hover:underline shrink-0"
           >
             Xem tất cả
           </span>
@@ -134,11 +134,11 @@ function PreviewListProducts({
         >
           <Slider
             {...settings}
-            className="sm:bg-white px-2! sm:px-4! py-4! sm:py-12! w-full sm:rounded-xl! h-full [&_.slick-track]:!ml-0 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:!h-full [&_.slick-list]:!py-2 sm:[&_.slick-list]:!py-4"
+            className="bg-white px-[11px]! sm:px-[14px]! pt-[2px]! pb-[16px]! sm:py-[12px]! w-full sm:rounded-xl! h-full [&_.slick-track]:!ml-0 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:!h-full [&_.slick-list]:!py-2 sm:[&_.slick-list]:!py-4"
           >
             {products.map((product, index) => {
               return (
-                <div key={index} className="px-3 sm:px-8 h-full">
+                <div key={index} className="px-[5px] sm:px-[8px] h-full">
                   <CardProduct
                     product={product}
                     loading={loading}

@@ -112,11 +112,11 @@ function Home() {
   }
 
   return (
-    <div className="w-full min-h-screen px-4 sm:px-8 lg:px-0">
+    <div className="w-full min-h-screen px-0 sm:px-[16px] lg:px-0 pt-[10px] sm:pt-[14px] flex flex-col gap-[10px] sm:gap-[16px]">
       {mainBanners.length > 0 && (
-        <section className="w-full my-[14px]">
+        <section className="w-full px-[12px] sm:px-0">
           <div
-            className="banner-slot-carousel relative"
+            className="banner-slot-carousel relative rounded-[12px] overflow-hidden"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
@@ -134,7 +134,7 @@ function Home() {
               {mainBanners.map((banner, index) => (
                 <div
                   key={banner._id || index}
-                  className="relative h-[200px] sm:h-[320px] md:h-[400px] lg:h-[480px] cursor-pointer"
+                  className="relative h-[180px] sm:h-[320px] md:h-[400px] lg:h-[480px] cursor-pointer"
                   onClick={() => handleBannerClick(banner)}
                 >
                   <img
@@ -150,27 +150,52 @@ function Home() {
       )}
 
       {!loading && recommentProducts.length > 0 && (
-        <>
-          <PreviewListProducts
-            key="recommended_products"
-            loading={false}
-            products={recommentProducts}
-            viewAll={false}
-            title={'Sản phẩm có thể phù hợp với bạn'}
-            className="mt-4 sm:mt-8"
-          />
-        </>
+        <PreviewListProducts
+          key="recommended_products"
+          loading={false}
+          products={recommentProducts}
+          viewAll={false}
+          title={'Sản phẩm có thể phù hợp với bạn'}
+        />
       )}
 
-      {/* Danh sách danh mục */}
-      <section className="w-full mt-12">
-        <div className="mx-auto ">
-          <Row justify="center" gutter={[10]} className="flex! flex-1/2">
-            {categories?.map((category, index) => {
-              return (
+      {/* Danh sách danh mục — Native Compact Strip (Mobile) + Flat Cards (Desktop) */}
+      {categories?.length > 0 && (
+        <section className="w-full">
+          {/* Mobile: Clean White Full-Bleed Category Strip */}
+          <div className="sm:hidden bg-white border-y border-[#e5e7eb] px-[16px] py-[14px]">
+            <div className="text-[15px] font-semibold text-[#111827] tracking-[-0.015em] mb-[12px]">
+              Danh mục
+            </div>
+            <div className="flex items-start gap-[14px] overflow-x-auto pb-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {categories.map((category, index) => (
+                <button
+                  type="button"
+                  key={category._id || index}
+                  onClick={() => navigate(`/product/all/${category._id}`)}
+                  className="w-[74px] shrink-0 p-0! border-none! bg-transparent! flex flex-col items-center gap-[7px] cursor-pointer group"
+                >
+                  <span className="w-[62px] h-[62px] rounded-[14px] bg-[#f5f6f8] border border-[#eceff2] flex items-center justify-center p-[8px] overflow-hidden transition-colors group-active:border-[#cb1c22]">
+                    <img
+                      src={category.logo || 'https://via.placeholder.com/150'}
+                      alt={category.name}
+                      className="w-full h-full object-contain block"
+                    />
+                  </span>
+                  <span className="text-[12.5px] font-medium text-[#1f2937] leading-tight text-center line-clamp-2">
+                    {category.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tablet / Desktop: Original FPTShop-Style Category Cards */}
+          <div className="hidden sm:block mx-auto">
+            <Row justify="center" gutter={[10]} className="flex! flex-1/2">
+              {categories.map((category, index) => (
                 <Col
-                  key={index}
-                  xs={12}
+                  key={category._id || index}
                   sm={12}
                   md={8}
                   lg={6}
@@ -178,12 +203,8 @@ function Home() {
                   className="mb-6"
                 >
                   <div
-                    key={index}
-                    onClick={() => {
-                      const id = category._id;
-                      navigate(`/product/all/${id}`);
-                    }}
-                    className={`bg-white group cursor-pointer flex w-full h-full p-16 rounded-xl sm:border sm:border-gray-200 hover:shadow-md transition-shadow`}
+                    onClick={() => navigate(`/product/all/${category._id}`)}
+                    className="bg-white group cursor-pointer flex w-full h-full p-16 rounded-xl sm:border sm:border-gray-200 hover:shadow-md transition-shadow"
                   >
                     <div className="w-[50%] flex justify-start">
                       <Typography.Text
@@ -202,22 +223,22 @@ function Home() {
                     </div>
                   </div>
                 </Col>
-              );
-            })}
-          </Row>
-        </div>
-      </section>
+              ))}
+            </Row>
+          </div>
+        </section>
+      )}
 
       <BannerSlot
         position="HOME_FEATURE"
         variant="feature"
         heading="Ưu đãi nổi bật"
         maxItems={3}
-        className="mt-[20px] mb-[8px]"
+        className="px-[12px] sm:px-0"
       />
 
-      <section className="w-full pb-12">
-        <div className="mx-auto space-y-12">
+      <section className="w-full">
+        <div className="mx-auto flex flex-col gap-[10px] sm:gap-[16px]">
           {(() => {
             const visibleSections = (categories || [])
               .map((category) => ({
@@ -236,26 +257,25 @@ function Home() {
                   position="HORIZONTAL_BANNER"
                   variant="horizontal"
                   heading="Chương trình khuyến mãi"
-                  className="mt-[20px]"
+                  className="px-[12px] sm:px-0"
                 />
               );
             }
 
             return visibleSections.map(({ category, filteredProducts }, idx) => (
-              <div key={category._id}>
+              <div key={category._id} className="flex flex-col gap-[10px] sm:gap-[16px]">
                 <PreviewListProducts
                   loading={false}
                   category={category}
                   products={filteredProducts}
                   title={category.name}
-                  className="mt-4 sm:mt-8"
                 />
                 {idx === 0 && (
                   <BannerSlot
                     position="HORIZONTAL_BANNER"
                     variant="horizontal"
                     heading="Chương trình khuyến mãi"
-                    className="mt-[20px]"
+                    className="px-[12px] sm:px-0"
                   />
                 )}
               </div>
@@ -263,7 +283,8 @@ function Home() {
           })()}
         </div>
       </section>
-      {/* Hệ thống cửa hàng TechShop (Interactive Split Sheet + Live Map) */}
+
+      {/* Hệ thống cửa hàng TechShop (Interactive 3:7 Split + Hybrid Satellite Map) */}
       <StoreLocatorSection />
     </div>
   );
