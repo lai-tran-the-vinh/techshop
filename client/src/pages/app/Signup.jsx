@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Form, Input, Select, Row, Col, Steps, InputNumber } from 'antd';
-import { IoEye, IoEyeOff, IoChevronDown } from 'react-icons/io5';
+import {
+  HiOutlineArrowLeft,
+  HiOutlineChevronDown,
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+} from 'react-icons/hi2';
 import { FcGoogle } from 'react-icons/fc';
-import { BsArrowLeft } from 'react-icons/bs';
 import Users from '@services/users';
 import Address from '@services/address';
 import { useAppContext } from '@contexts';
@@ -166,7 +170,7 @@ function Signup() {
           className="absolute top-32 left-32 cursor-pointer flex items-center gap-8 transition-transform hover:-translate-x-4 text-gray-600 hover:text-gray-900 z-20"
           onClick={() => navigate('/')}
         >
-          <BsArrowLeft className="text-2xl" />{' '}
+          <HiOutlineArrowLeft size={20} />{' '}
           <span className="text-lg font-medium">Trở về</span>
         </div>
         <div className="z-10 w-full max-w-3xl mx-auto flex flex-row items-center justify-between gap-32">
@@ -198,27 +202,30 @@ function Signup() {
       </div>
 
       {/* Right side - Refined Signup Form */}
-      <div className="flex-1 flex flex-col bg-white relative max-h-screen overflow-y-auto">
-        {/* Mobile Header */}
-        <div className="lg:hidden shrink-0 sticky top-0 left-0 w-full h-[60px] bg-gradient-primary-to-secondary flex items-center justify-between px-16 sm:px-24 z-50">
-          <div
-            className="cursor-pointer flex items-center text-white"
+      <div className="auth-pane-canvas flex-1 flex flex-col relative min-h-[100dvh] lg:max-h-screen lg:overflow-y-auto">
+        {/* Slim Mobile & Tablet Header */}
+        <header className="lg:hidden auth-mobile-bar">
+          <button
+            type="button"
+            className="auth-mobile-back"
             onClick={() => navigate('/')}
+            aria-label="Quay về trang chủ"
           >
-            <BsArrowLeft className="text-2xl" />
-          </div>
-          <div className="text-white text-2xl font-bold font-sf">TechShop</div>
-          <div className="w-[24px]" />
-        </div>
+            <HiOutlineArrowLeft size={19} />
+          </button>
+          <span className="auth-mobile-brand">TechShop</span>
+          <span className="w-[34px]" aria-hidden="true" />
+        </header>
 
         {/* Form Container */}
-        <div className="flex-1 flex flex-col px-[24px] sm:px-[48px] py-[24px]">
-          <div className="mx-auto my-auto w-full max-w-[520px]">
+        <div className="flex-1 flex flex-col justify-start sm:justify-center px-[20px] sm:px-[32px] lg:px-[48px] pt-[20px] pb-[32px] sm:py-[32px]">
+          <div className="auth-card-shell mx-auto max-w-[460px] sm:max-w-[540px] lg:max-w-[520px]">
             <Steps
               size="small"
-              className="auth-steps mb-[18px]!"
+              responsive={false}
+              className="auth-steps"
               current={currentStep}
-              items={[{ title: 'Thông tin tài khoản' }, { title: 'Xác thực OTP' }]}
+              items={[{ title: 'Thông tin' }, { title: 'Xác thực OTP' }]}
             />
 
             {currentStep === 0 ? (
@@ -317,14 +324,14 @@ function Signup() {
                       placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)"
                       iconRender={(visible) =>
                         visible ? (
-                          <IoEye
-                            size={18}
-                            className="text-[#6b7280] cursor-pointer"
+                          <HiOutlineEye
+                            size={17}
+                            className="text-[#4b5563] cursor-pointer"
                           />
                         ) : (
-                          <IoEyeOff
-                            size={18}
-                            className="text-[#9ca3af] cursor-pointer"
+                          <HiOutlineEyeSlash
+                            size={17}
+                            className="text-[#6b7280] cursor-pointer"
                           />
                         )
                       }
@@ -367,9 +374,9 @@ function Signup() {
                           placeholder="Chọn"
                           className="auth-select"
                           suffixIcon={
-                            <IoChevronDown
+                            <HiOutlineChevronDown
                               size={15}
-                              className="text-[#9ca3af]"
+                              className="text-[#6b7280]"
                             />
                           }
                         >
@@ -421,9 +428,9 @@ function Signup() {
                               setShowAddressDropdown((prev) => !prev)
                             }
                             suffix={
-                              <IoChevronDown
+                              <HiOutlineChevronDown
                                 size={15}
-                                className={`text-[#9ca3af] transition-transform duration-150 ${
+                                className={`text-[#6b7280] transition-transform duration-150 ${
                                   showAddressDropdown ? 'rotate-180' : ''
                                 }`}
                               />
@@ -508,9 +515,9 @@ function Signup() {
                     </button>
                   </Form.Item>
 
-                  <div className="flex items-center gap-[12px] my-[18px]">
+                  <div className="flex items-center gap-[12px] my-[16px]">
                     <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
-                    <span className="text-[12.5px] text-[#9ca3af] select-none">
+                    <span className="text-[12px] text-[#6b7280] select-none">
                       Hoặc
                     </span>
                     <span className="flex-1 h-[1px] bg-[#e5e7eb]" />
@@ -521,7 +528,7 @@ function Signup() {
                     className="auth-google-btn"
                     onClick={handleGoogleSignup}
                   >
-                    <FcGoogle size={20} />
+                    <FcGoogle size={19} />
                     <span>Tiếp tục với Google</span>
                   </button>
                 </Form>
