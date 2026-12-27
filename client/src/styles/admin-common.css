@@ -2083,6 +2083,12 @@
   border-color: #9ca3af !important;
 }
 
+.adm-page .sun-editor {
+  max-width: 100% !important;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
 /* Subtle Variant / Nested Form Group (Flat Bordered) */
 .adm-sub-box {
   background: #ffffff;
@@ -2177,6 +2183,34 @@
 }
 
 @media (max-width: 768px) {
+  .adm-page {
+    gap: 12px;
+  }
+
+  .adm-title {
+    font-size: 19px;
+  }
+
+  .adm-subtitle {
+    font-size: 12.5px;
+  }
+
+  .adm-panel-padded {
+    padding: 14px;
+  }
+
+  .adm-sub-box-head {
+    padding: 10px 12px;
+  }
+
+  .adm-sub-box-body {
+    padding: 12px;
+  }
+
+  .adm-color-item {
+    padding: 12px;
+  }
+
   .adm-kpi-grid,
   .adm-kpi-grid.cols-3,
   .adm-kpi-grid.cols-5 {
@@ -2184,8 +2218,18 @@
     gap: 10px;
   }
 
+  .adm-kpi-grid.cols-3 > .adm-kpi-card:last-child,
+  .adm-kpi-grid.cols-5 > .adm-kpi-card:last-child {
+    grid-column: 1 / -1;
+  }
+
   .adm-kpi-card {
     padding: 12px 14px;
+    gap: 6px;
+  }
+
+  .adm-kpi-value {
+    font-size: 20px;
   }
 
   /* Clean mobile toolbar grid: full-width search + tidy 2-col selects + bottom meta row */
@@ -2217,8 +2261,14 @@
     min-width: 0 !important;
   }
 
-  .adm-toolbar-left > .adm-select:last-child:nth-child(even) {
+  .adm-toolbar-left > .adm-select:last-child:nth-child(even),
+  .adm-toolbar-left:not(:has(.adm-select + .adm-select)) .adm-select {
     grid-column: 1 / -1;
+  }
+
+  .adm-toolbar-left > .ant-checkbox-wrapper {
+    grid-column: 1 / -1;
+    margin-inline-start: 0 !important;
   }
 
   .adm-range {
@@ -2230,20 +2280,38 @@
   .adm-toolbar-right {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     padding-top: 2px;
+  }
+
+  .adm-toolbar-right .ant-btn {
+    margin-left: auto;
   }
 
   .adm-header-actions {
     width: 100%;
   }
 
-  .adm-header-actions .ant-btn {
+  .adm-header-actions .ant-btn,
+  .adm-header-actions > button {
     flex: 1;
+    min-width: 0;
   }
 
   .adm-header-actions .ant-segmented {
+    width: 100%;
     max-width: 100%;
     overflow-x: auto;
+  }
+
+  .adm-header-actions .ant-segmented-group {
+    width: 100%;
+  }
+
+  .adm-header-actions .ant-segmented-item {
+    flex: 1;
+    text-align: center;
   }
 
   .adm-panel-head {
@@ -2285,11 +2353,24 @@
     padding: 10px 16px !important;
   }
 
+  .adm-drawer .ant-drawer-header {
+    padding: 12px 16px !important;
+  }
+
+  .adm-drawer .ant-drawer-body {
+    padding: 14px 16px !important;
+  }
+
   .adm-modal-stack > * + .adm-modal-section,
   .adm-modal-stack > * + .adm-modal-section.is-flush {
     margin-left: -16px;
     margin-right: -16px;
     padding: 16px 16px 0;
+  }
+
+  .adm-kv-row {
+    gap: 10px;
+    font-size: 13px;
   }
 
   /* Expanded row: rock-steady inside AntD's fixed wrapper, crisp left-aligned prices */
@@ -2327,5 +2408,42 @@
     grid-template-columns: 135px minmax(0, 1fr);
     gap: 12px;
     padding: 9px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Prevent AntD RangePicker dual calendars from overflowing narrow mobile viewports */
+  .ant-picker-dropdown .ant-picker-panels {
+    flex-direction: column !important;
+  }
+
+  .ant-picker-dropdown .ant-picker-panel-container {
+    max-width: calc(100vw - 16px) !important;
+    max-height: 75vh !important;
+    overflow: auto !important;
+  }
+
+  .ant-picker-dropdown .ant-picker-presets {
+    display: none !important;
+  }
+
+  /* Keep horizontal Steps compact & readable inside mobile modals */
+  .adm-modal .ant-steps,
+  .aod-modal .ant-steps {
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .adm-modal .ant-steps::-webkit-scrollbar,
+  .aod-modal .ant-steps::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .adm-modal .ant-row,
+  .adm-drawer .ant-row {
+    row-gap: 12px !important;
   }
 }

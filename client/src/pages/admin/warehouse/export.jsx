@@ -736,7 +736,7 @@ const WarehouseOutbound = () => {
                 Tạo phiếu xuất kho
               </h2>
             </div>
-            <div className="p-18">
+            <div className="p-14 sm:p-18">
               <Form form={form} layout="vertical">
                 <Row gutter={[12, 0]}>
                   <Col span={24}>

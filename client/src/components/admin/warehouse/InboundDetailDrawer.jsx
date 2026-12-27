@@ -616,8 +616,9 @@ const InboundDetailDrawer = ({
                 `${record.variantId?._id || record.variantId}-${record.variantColor}-${index}`
               }
               pagination={false}
+              scroll={{ x: 440 }}
             />
-            <div className="px-16 py-12 border-t border-[#f1f5f9] bg-[#fafbfc] flex items-center justify-between gap-12">
+            <div className="px-16 py-12 border-t border-[#f1f5f9] bg-[#fafbfc] flex flex-wrap items-center justify-between gap-8">
               <span className="text-[13px] text-[#64748b]">
                 Tổng số lượng:{' '}
                 <strong className="text-[#111827] tabular-nums">

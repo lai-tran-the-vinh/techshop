@@ -573,7 +573,7 @@ const WarehouseTransferManagement = () => {
                   Kho xuất & Kho nhập
                 </span>
               </div>
-              <Row gutter={14}>
+              <Row gutter={[14, 12]}>
                 <Col xs={24} sm={12}>
                   <Form.Item
                     label="Từ kho"
@@ -675,7 +675,7 @@ const WarehouseTransferManagement = () => {
                 </Col>
               </Row>
 
-              <Row gutter={14} align="bottom">
+              <Row gutter={[14, 12]} align="bottom">
                 <Col xs={24} sm={9}>
                   <Form.Item
                     name="quantity"
@@ -727,6 +727,7 @@ const WarehouseTransferManagement = () => {
                   dataSource={items}
                   rowKey={(record, index) => index}
                   pagination={false}
+                  scroll={{ x: 460 }}
                   columns={[
                     {
                       title: '#',
@@ -936,7 +937,7 @@ const WarehouseTransferManagement = () => {
                 </span>
               </div>
 
-              <Row gutter={12} align="middle">
+              <Row gutter={[12, 10]} align="middle">
                 <Col xs={24} sm={17}>
                   <Select
                     style={{ width: '100%' }}
@@ -1010,6 +1011,7 @@ const WarehouseTransferManagement = () => {
                 dataSource={viewingTransfer.items}
                 rowKey="_id"
                 pagination={false}
+                scroll={{ x: 460 }}
                 columns={[
                   {
                     title: '#',

@@ -285,16 +285,16 @@ const Dashboard = () => {
         : HiOutlineMinus;
 
     return (
-      <div className="inline-flex items-center gap-[8px] mt-[2px]">
+      <div className="inline-flex flex-wrap items-center gap-x-[6px] gap-y-[2px] mt-[2px]">
         <span
-          className="inline-flex items-center gap-[4px] px-[7px] py-[2px] rounded-full text-[12px] font-semibold tabular-nums"
+          className="inline-flex items-center gap-[4px] px-[7px] py-[2px] rounded-full text-[11.5px] sm:text-[12px] font-semibold tabular-nums shrink-0"
           style={{ color, backgroundColor: bg }}
         >
           {showIcon && <Icon size={13} />}
           {isPositive ? '+' : isNegative ? '-' : ''}
           {Math.abs(change).toFixed(1)}%
         </span>
-        <span className="text-[12.5px] font-medium text-[#4b5563]">
+        <span className="text-[12px] sm:text-[12.5px] font-medium text-[#4b5563]">
           so với kỳ trước
         </span>
       </div>
@@ -373,14 +373,7 @@ const Dashboard = () => {
     }
 
     return (
-      <Row
-        gutter={[
-          { xs: 0, sm: 16 },
-          { xs: 4, sm: 16 },
-        ]}
-        className="max-md:!mb-[4px]"
-        style={{ marginBottom: '16px' }}
-      >
+      <Row gutter={[12, 12]}>
         <Col xs={24} lg={16}>
           <div className="adm-panel h-full">
             <div className="adm-panel-head">
@@ -400,22 +393,23 @@ const Dashboard = () => {
                 ))}
               </Select>
             </div>
-            <div className="p-16">
-              <ResponsiveContainer width="100%" height={330}>
+            <div className="p-12 sm:p-16">
+              <ResponsiveContainer width="100%" height={300}>
                 <ComposedChart
                   data={branchChartData?.length ? branchChartData : []}
-                  margin={{ top: 16, right: 16, bottom: 12, left: 8 }}
+                  margin={{ top: 12, right: 8, bottom: 8, left: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis
                     dataKey="date"
                     stroke="#d1d5db"
-                    fontSize={12}
+                    fontSize={11.5}
                     tick={{ fill: '#374151' }}
                   />
                   <YAxis
+                    width={42}
                     stroke="#d1d5db"
-                    fontSize={12}
+                    fontSize={11.5}
                     tick={{ fill: '#374151' }}
                     tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
                   />
@@ -840,7 +834,7 @@ const Dashboard = () => {
       </div>
 
       {/* Charts Row */}
-      <Row gutter={[14, 14]}>
+      <Row gutter={[12, 12]}>
         <Col xs={24} lg={16}>
           <div className="adm-panel h-full">
             <div className="adm-panel-head">
@@ -858,19 +852,19 @@ const Dashboard = () => {
                 allowClear
               />
             </div>
-            <div className="p-16">
-              <ResponsiveContainer width="100%" height={410}>
+            <div className="p-12 sm:p-16">
+              <ResponsiveContainer width="100%" height={360}>
                 <ComposedChart
                   data={chartData}
-                  margin={{ top: 16, right: 8, bottom: 24, left: 8 }}
+                  margin={{ top: 12, right: 0, bottom: 16, left: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis
                     dataKey="date"
                     stroke="#d1d5db"
-                    fontSize={12}
+                    fontSize={11.5}
                     tick={{ fill: '#374151' }}
-                    padding={{ left: 10, right: 10 }}
+                    padding={{ left: 6, right: 6 }}
                   />
                   <Brush
                     dataKey="date"
@@ -883,16 +877,18 @@ const Dashboard = () => {
                   />
                   <YAxis
                     yAxisId="left"
+                    width={42}
                     stroke="#d1d5db"
-                    fontSize={12}
+                    fontSize={11.5}
                     tickFormatter={(value) => `${(value / 1000000).toFixed(0)}M`}
                     tick={{ fill: '#374151' }}
                   />
                   <YAxis
                     yAxisId="right"
+                    width={32}
                     orientation="right"
                     stroke="#d1d5db"
-                    fontSize={12}
+                    fontSize={11.5}
                     tick={{ fill: '#374151' }}
                   />
                   <Tooltip
@@ -1059,7 +1055,7 @@ const Dashboard = () => {
       <BranchOverview />
 
       {/* Product Tables */}
-      <Row gutter={[14, 14]}>
+      <Row gutter={[12, 12]}>
         <Col xs={24} lg={12}>
           <div className="adm-panel h-full">
             <div className="adm-panel-head">
@@ -1079,6 +1075,7 @@ const Dashboard = () => {
                 columns={topProductsColumns}
                 pagination={false}
                 rowKey="productId"
+                scroll={{ x: 460 }}
               />
             )}
           </div>
@@ -1103,6 +1100,7 @@ const Dashboard = () => {
                 columns={topViewCountColumns}
                 pagination={false}
                 rowKey="productId"
+                scroll={{ x: 360 }}
               />
             )}
           </div>

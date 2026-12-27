@@ -577,9 +577,9 @@ function EditProduct() {
           />
         </div>
 
-        <div className="flex justify-end gap-10 pb-8">
+        <div className="flex items-center justify-end gap-10 pb-8">
           <Button
-            className="adm-btn-default"
+            className="adm-btn-default flex-1 sm:flex-none"
             disabled={submitting}
             onClick={() => navigate(-1)}
           >
@@ -587,7 +587,7 @@ function EditProduct() {
           </Button>
           <Button
             type="primary"
-            className="adm-btn-primary"
+            className="adm-btn-primary flex-1 sm:flex-none"
             loading={submitting}
             htmlType="submit"
           >

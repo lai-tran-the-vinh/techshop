@@ -456,9 +456,9 @@ function AddProduct() {
           />
         </div>
 
-        <div className="flex justify-end gap-10 pb-8">
+        <div className="flex items-center justify-end gap-10 pb-8">
           <Button
-            className="adm-btn-default"
+            className="adm-btn-default flex-1 sm:flex-none"
             disabled={loading}
             onClick={() => navigate(-1)}
           >
@@ -466,7 +466,7 @@ function AddProduct() {
           </Button>
           <Button
             type="primary"
-            className="adm-btn-primary"
+            className="adm-btn-primary flex-1 sm:flex-none"
             loading={loading}
             onClick={onSubmit}
           >

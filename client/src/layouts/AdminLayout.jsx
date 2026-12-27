@@ -596,7 +596,7 @@ function AdminLayout() {
         >
           <Content
             style={{
-              padding: isMobile ? '16px' : '24px 28px',
+              padding: isMobile ? '12px' : '24px 28px',
               background: '#f4f5f7',
               minHeight: `calc(100vh - ${isMobile ? 56 : 60}px)`,
               overflowX: 'hidden',

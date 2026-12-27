@@ -267,6 +267,7 @@ const WarehouseManagement = () => {
             dataSource={record.variants || []}
             rowKey={(variant, index) => `${record._id}-${index}`}
             pagination={false}
+            scroll={{ x: 480 }}
           />
         </div>
       </div>

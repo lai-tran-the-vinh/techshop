@@ -631,7 +631,7 @@ const WarehouseInbound = () => {
                 Tạo phiếu nhập kho
               </h2>
             </div>
-            <div className="p-18">
+            <div className="p-14 sm:p-18">
               <InboundForm
                 permissions={permissions}
                 form={form}

@@ -54,8 +54,8 @@ const InboundForm = ({
 
   return (
     <Form form={form} layout="vertical">
-      <Row gutter={16}>
-        <Col span={12}>
+      <Row gutter={[12, 0]}>
+        <Col xs={24} sm={12}>
           <Form.Item
             name="branchId"
             label="Chi nhánh"
@@ -73,7 +73,7 @@ const InboundForm = ({
             </Select>
           </Form.Item>
         </Col>
-        <Col span={12}>
+        <Col xs={24} sm={12}>
           <Form.Item label="Sản phẩm" name="productId">
             <Form.Item name="productId" style={{ display: 'none' }}>
               <Input type="hidden" />
@@ -90,8 +90,8 @@ const InboundForm = ({
         </Col>
       </Row>
 
-      <Row gutter={16}>
-        <Col span={12}>
+      <Row gutter={[12, 0]}>
+        <Col xs={24} sm={12}>
           <Form.Item
             name="variant"
             label="Biến thể"
@@ -125,7 +125,7 @@ const InboundForm = ({
             </Select>
           </Form.Item>
         </Col>
-        <Col span={12}>
+        <Col xs={24} sm={12}>
           <Form.Item
             name="variantColor"
             label="Màu biến thể"

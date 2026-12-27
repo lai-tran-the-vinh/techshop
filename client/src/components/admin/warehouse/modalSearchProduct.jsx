@@ -108,7 +108,7 @@ const ModalSearchProduct = ({
             dataSource={filteredProducts}
             rowKey="_id"
             pagination={{ pageSize: 8, hideOnSinglePage: true }}
-            scroll={{ y: 360 }}
+            scroll={{ x: 520, y: 360 }}
             locale={{
               emptyText: (
                 <Empty
